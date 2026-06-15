@@ -2,8 +2,7 @@
 
 Select text anywhere, press a hotkey, get a clear explanation in a floating overlay.
 
-This is the **Windows** edition of Clarify, built with **C# / WPF on .NET 8**. The original
-**macOS** version lives in a separate repository: https://github.com/symphotonn/Clarify
+Clarify for Windows is built with **C# / WPF on .NET 8**.
 
 ## Features
 
