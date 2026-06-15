@@ -16,6 +16,10 @@ public sealed class AppSettings
     public HotkeyBinding Hotkey { get; set; } = HotkeyBinding.Default;
     public HotkeyBinding ScreenshotHotkey { get; set; } = HotkeyBinding.ScreenshotDefault;
     public bool HistoryEnabled { get; set; } = true;
+
+    /// <summary>When true, explanations use the surrounding text to interpret the selection in
+    /// context. When false, the selection is explained on its own (dictionary-style).</summary>
+    public bool UseContext { get; set; } = true;
     public List<OverlayPlacementState> OverlayPlacements { get; set; } = [];
 
     /// <summary>User-customizable reader modes (overlay tabs). Seeded with the built-in defaults;

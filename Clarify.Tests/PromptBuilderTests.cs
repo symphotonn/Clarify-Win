@@ -31,6 +31,17 @@ public sealed class PromptBuilderTests
     }
 
     [Fact]
+    public void Build_UseContextToggle_ChangesGroundingInstructions()
+    {
+        var withCtx = PromptBuilder.Build(Context, Mode(ReaderModeDefaults.ExplainId), useContext: true);
+        var noCtx = PromptBuilder.Build(Context, Mode(ReaderModeDefaults.ExplainId), useContext: false);
+
+        Assert.Contains("surrounding context to interpret", withCtx.Instructions);
+        Assert.DoesNotContain("surrounding context to interpret", noCtx.Instructions);
+        Assert.Contains("on its own", noCtx.Instructions);
+    }
+
+    [Fact]
     public void Build_Simplify_UsesRewriteConstraints()
     {
         var prompt = PromptBuilder.Build(Context, Mode(ReaderModeDefaults.SimplifyId));

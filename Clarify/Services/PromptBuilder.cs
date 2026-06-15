@@ -37,7 +37,7 @@ public static class PromptBuilder
     private static readonly Regex CamelCaseRegex = new(@"^[a-z]+(?:[A-Z][a-z0-9]+)+$", RegexOptions.Compiled);
     private static readonly Regex PascalCaseRegex = new(@"^[A-Z][a-z0-9]+(?:[A-Z][a-z0-9]+)+$", RegexOptions.Compiled);
 
-    public static PromptParts Build(ContextInfo context, ReaderMode mode)
+    public static PromptParts Build(ContextInfo context, ReaderMode mode, bool useContext = true)
     {
         if (context.CaptureKind == CaptureKind.Screenshot)
             return BuildScreenshot(context);
@@ -45,8 +45,8 @@ public static class PromptBuilder
         var intent = InferIntent(context);
         var selectedWordCount = WordCount(context.SelectedText);
 
-        var instructions = BuildInstructions(context, mode, intent);
-        var input = BuildInput(context, mode, intent);
+        var instructions = BuildInstructions(context, mode, intent, useContext);
+        var input = BuildInput(context, mode, intent, useContext);
 
         var maxTokens = ReaderModeDefaults.MaxTokensFor(mode.Length);
         if (selectedWordCount <= 4)
@@ -55,7 +55,7 @@ public static class PromptBuilder
         return new PromptParts(instructions, input, maxTokens);
     }
 
-    public static string BuildChatSystemMessage(ContextInfo context, ReaderMode currentMode)
+    public static string BuildChatSystemMessage(ContextInfo context, ReaderMode currentMode, bool useContext = true)
     {
         var parts = new List<string>
         {
@@ -72,12 +72,15 @@ public static class PromptBuilder
         if (extracted is not null)
             parts.Add($"Extracted screenshot content:\n{extracted}");
 
-        var occurrenceContext = Trimmed(context.SelectedOccurrenceContext);
-        if (occurrenceContext is not null)
-            parts.Add($"Selected occurrence context:\n{occurrenceContext}");
-        var nearest = NearestContextSnippet(context);
-        if (nearest is not null)
-            parts.Add($"Nearest context lines:\n{nearest}");
+        if (useContext)
+        {
+            var occurrenceContext = Trimmed(context.SelectedOccurrenceContext);
+            if (occurrenceContext is not null)
+                parts.Add($"Selected occurrence context:\n{occurrenceContext}");
+            var nearest = NearestContextSnippet(context);
+            if (nearest is not null)
+                parts.Add($"Nearest context lines:\n{nearest}");
+        }
 
         if (context.IsConversationContext)
             parts.Add("Treat chat-like source context as lower confidence.");
@@ -110,19 +113,28 @@ public static class PromptBuilder
         return new PromptParts(instructions, input, 220);
     }
 
-    private static string BuildInstructions(ContextInfo context, ReaderMode mode, ExplanationIntent intent)
+    private static string BuildInstructions(ContextInfo context, ReaderMode mode, ExplanationIntent intent, bool useContext)
     {
         var parts = new List<string>
         {
             $"You are Clarify, a fast reading assistant for {AudienceFor(context)} readers.",
             $"Primary task: {mode.Instruction}",
-            "Use the provided source context before general knowledge.",
-            "Keep the answer grounded in the selected text. Do not invent facts that are not supported by the selection or nearby context.",
+            "Explain the user's SELECTED TEXT specifically: what it means or what it refers to.",
             "Optimize for instant understanding. Shorter and simpler is better.",
             "The response must be complete. Never stop mid-sentence."
         };
 
-        if (intent == ExplanationIntent.IdentifierLookup)
+        if (useContext)
+        {
+            parts.Insert(3, "Use the surrounding context to interpret the selection in context. Do NOT explain other terms or concepts from the surrounding text, even if they seem more interesting.");
+            parts.Insert(4, "Use the provided source context before general knowledge. Do not invent facts that are not supported by the selection or nearby context.");
+        }
+        else
+        {
+            parts.Insert(3, "Explain the selection on its own (dictionary-style); no surrounding context is provided.");
+        }
+
+        if (useContext && intent == ExplanationIntent.IdentifierLookup)
             parts.Add("If the selection looks like an identifier or term, use the nearby context to disambiguate it.");
 
         if (SourceLooksCodeLike(context))
@@ -134,31 +146,33 @@ public static class PromptBuilder
         return string.Join("\n\n", parts);
     }
 
-    private static string BuildInput(ContextInfo context, ReaderMode mode, ExplanationIntent intent)
+    private static string BuildInput(ContextInfo context, ReaderMode mode, ExplanationIntent intent, bool useContext)
     {
-        var parts = new List<string>
-        {
-            $"Reader action: {mode.Name}",
-            $"Intent: {(intent == ExplanationIntent.IdentifierLookup ? "Identifier lookup" : "Concept explanation")}",
-            $"Source: {SourceSummary(context)}",
-            $"Context quality: {ContextQualitySummary(context)}",
-            $"Nearby context available: {(HasNearbyContext(context) ? "yes" : "no")}"
-        };
+        var parts = new List<string> { $"Reader action: {mode.Name}" };
 
-        var occurrenceContext = Trimmed(context.SelectedOccurrenceContext);
-        if (occurrenceContext is not null)
-            parts.Add($"Selected occurrence context:\n{occurrenceContext}");
-
-        var nearest = NearestContextSnippet(context);
-        if (nearest is not null)
-            parts.Add($"Nearest context lines:\n{nearest}");
-
+        // Lead with the thing to explain so the model can't drift onto a nearby concept.
         if (context.SelectedText is not null)
         {
             var text = context.SelectedText.Trim();
-            parts.Add($"Selected text:\n{text}");
+            parts.Add($"TEXT TO EXPLAIN (the user's selection):\n{text}");
             if (WordCount(text) <= 4)
-                parts.Add("Constraint: explain in 1-2 sentences.");
+                parts.Add("Constraint: explain this selected term itself as used here (e.g. what it refers to), not the surrounding passage. 1-2 sentences.");
+        }
+
+        parts.Add($"Intent: {(intent == ExplanationIntent.IdentifierLookup ? "Identifier lookup" : "Concept explanation")}");
+        parts.Add($"Source: {SourceSummary(context)}");
+
+        if (useContext)
+        {
+            parts.Add($"Context quality: {ContextQualitySummary(context)}");
+
+            var occurrenceContext = Trimmed(context.SelectedOccurrenceContext);
+            if (occurrenceContext is not null)
+                parts.Add($"Surrounding context (only to interpret the selection — do not explain it):\n{occurrenceContext}");
+
+            var nearest = NearestContextSnippet(context);
+            if (nearest is not null)
+                parts.Add($"Nearby context lines (only to interpret the selection):\n{nearest}");
         }
 
         parts.AddRange(ModeConstraints(mode));
@@ -237,9 +251,6 @@ public static class PromptBuilder
             return "nearby lines available";
         return "no nearby context";
     }
-
-    private static bool HasNearbyContext(ContextInfo context) =>
-        Trimmed(context.SelectedOccurrenceContext) is not null || Trimmed(context.SurroundingLines) is not null;
 
     private static string? NearestContextSnippet(ContextInfo context)
     {

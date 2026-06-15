@@ -83,6 +83,7 @@ public partial class SettingsWindow : Window
         ScreenshotHotkeyDisplay.Text = _pendingScreenshotHotkey.DisplayText;
         AutoStartCheck.IsChecked = AutoStartHelper.IsEnabled;
         HistoryEnabledCheck.IsChecked = settings.HistoryEnabled;
+        UseContextCheck.IsChecked = settings.UseContext;
 
         LoadVoiceSettings(settings);
     }
@@ -315,6 +316,7 @@ public partial class SettingsWindow : Window
             s.BaseUrl = BaseUrlBox.Text.Trim();
             s.ThemeName = themeName;
             s.HistoryEnabled = HistoryEnabledCheck.IsChecked != false;
+            s.UseContext = UseContextCheck.IsChecked != false;
             ApplyVoiceControlsTo(s);
             if (hotkeyOk)
             {
@@ -415,6 +417,7 @@ public partial class SettingsWindow : Window
         HotkeyError.Visibility = Visibility.Collapsed;
         ScreenshotHotkeyError.Visibility = Visibility.Collapsed;
         HistoryEnabledCheck.IsChecked = true;
+        UseContextCheck.IsChecked = true;
     }
 
     protected override void OnClosed(EventArgs e)
