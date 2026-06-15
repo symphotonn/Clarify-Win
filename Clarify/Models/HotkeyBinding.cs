@@ -4,18 +4,23 @@ namespace Clarify.Windows.Models;
 
 public sealed class HotkeyBinding
 {
-    public bool UseAlt { get; set; } = true;
-    public bool UseCtrl { get; set; }
-    public bool UseShift { get; set; }
+    // Defaults are Ctrl+Shift modifiers — Alt+Space is the Windows window system menu,
+    // so it's a poor global hotkey (it fights every window).
+    public bool UseAlt { get; set; }
+    public bool UseCtrl { get; set; } = true;
+    public bool UseShift { get; set; } = true;
     public bool UseWin { get; set; }
     public uint VirtualKey { get; set; } = 0x20;
 
+    /// <summary>Capture-and-explain hotkey: Ctrl+Shift+Space.</summary>
     public static HotkeyBinding Default => new();
 
+    /// <summary>Screenshot-and-explain hotkey: Ctrl+Alt+Space.</summary>
     public static HotkeyBinding ScreenshotDefault => new()
     {
+        UseCtrl = true,
         UseAlt = true,
-        UseShift = true,
+        UseShift = false,
         VirtualKey = 0x20
     };
 

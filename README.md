@@ -8,9 +8,9 @@ This is the **Windows** edition of Clarify, built with **C# / WPF on .NET 8**. T
 ## Features
 
 - **System-tray app** — no main window, just a tray icon (Settings / History / Quit).
-- **Global hotkey** (default **Alt+Space**) captures the selected text and opens a floating overlay
-  with a streaming explanation. A second hotkey (**Alt+Shift+Space**) captures a screenshot region
-  for vision-based explanations.
+- **Global hotkey** (default **Ctrl+Shift+Space**) captures the selected text and opens a floating
+  overlay with a streaming explanation. A second hotkey (**Ctrl+Alt+Space**) captures a screenshot
+  region for vision-based explanations.
 - **Layered text capture**: UI Automation `TextPattern` → `ValuePattern` → clipboard fallback.
 - **Customizable reader modes** — Explain / Simplify / Summarize out of the box, plus your own
   (rename, reorder, edit the prompt + length, set a default). Up to 5 show as overlay tabs;
@@ -40,7 +40,7 @@ dotnet test            # run the unit suite
 ```
 
 Then launch `Clarify.exe` from `Clarify/bin/Debug/net8.0-windows/`. A tray icon appears; select
-text in any app and press **Alt+Space**.
+text in any app and press **Ctrl+Shift+Space**.
 
 > Building/driving from WSL? See `.claude/skills/run-clarify-windows/` — a driver script that builds,
 > tests, launches, screenshots, and triggers the overlay against the Windows host.
@@ -60,8 +60,8 @@ Settings and history are stored as JSON under `%LOCALAPPDATA%\Clarify\`.
 
 | Key | Action |
 | --- | --- |
-| **Alt+Space** | Capture selected text → explain |
-| **Alt+Shift+Space** | Capture a screenshot region → explain |
+| **Ctrl+Shift+Space** | Capture selected text → explain |
+| **Ctrl+Alt+Space** | Capture a screenshot region → explain |
 | **Enter** | Enter follow-up chat from a result |
 | **Ctrl+C** | Copy the explanation |
 | **1–9** | Switch reader mode |

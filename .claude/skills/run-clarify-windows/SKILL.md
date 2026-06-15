@@ -6,8 +6,8 @@ description: Build, test, launch, screenshot, and drive the Clarify Windows app 
 # Run Clarify (Windows)
 
 Clarify Windows is a **WPF / .NET 8** desktop app: a system-tray utility with a global hotkey
-(default **Alt+Space**) that captures selected text and shows a streaming explanation in a floating
-overlay. There is **no main window** — just a tray icon.
+(default **Ctrl+Shift+Space**) that captures selected text and shows a streaming explanation in a
+floating overlay. There is **no main window** — just a tray icon.
 
 **WPF is Windows-only — it cannot run under Linux/xvfb.** This skill is driven from WSL but acts on
 the **Windows host**: it builds/tests with the *Windows* .NET SDK (`dotnet.exe`), launches/stops the
@@ -44,7 +44,7 @@ Clarify window. To see the actual overlay UI, trigger it:
 .claude/skills/run-clarify-windows/driver.sh trigger  # fire hotkey on a text selection -> tmp_overlay.png
 ```
 
-`trigger` opens Notepad with sample text, selects it, fires **Alt+Space** via `keybd_event`, waits for
+`trigger` opens Notepad with sample text, selects it, fires **Ctrl+Shift+Space** via `keybd_event`, waits for
 the overlay to open and stream, then screenshots to `tmp_overlay.png`. Confirm it fired by checking the
 log (see Gotchas) for `Capture succeeded` / `Streaming ... response`.
 
@@ -71,11 +71,14 @@ Useless headless — it just spawns the tray app and returns.
   before building; `driver.sh build` does this (`taskkill.exe /F /IM Clarify.exe; sleep 2`).
 - **Tray app, no window.** Launching shows only a tray icon. Don't expect a window in `shot`; use
   `trigger` (overlay) or open Settings from the tray menu manually.
-- **Overlay needs the global hotkey + a foreground text selection.** `trigger` injects Alt+Space, but:
+- **Overlay needs the global hotkey + a foreground text selection.** `trigger` injects Ctrl+Shift+Space
+  (the default), but:
   - **Only one instance may hold the hotkey.** If multiple `Clarify.exe` are running, later ones log
-    `Hotkeys registered: False` and Alt+Space falls through to the foreground window's system menu (no
-    overlay). Fix: `driver.sh stop` then `run` exactly one instance; confirm `Hotkeys registered: True`
-    in the log.
+    `Hotkeys registered: False` and the keystroke falls through to the foreground app (no overlay). Fix:
+    `driver.sh stop` then `run` exactly one instance; confirm `Hotkeys registered: True` in the log.
+  - **The active hotkey comes from saved settings**, not this default — an existing
+    `%LOCALAPPDATA%\Clarify\settings.json` keeps whatever hotkey was configured. Reset it in Settings or
+    match `trigger` to it if the overlay doesn't open.
   - **It captures whatever text is selected in the *foreground* window.** `AppActivate('Notepad')` is
     unreliable — focus may stay on a browser/Discord, so the captured text (and explanation) may not be
     Notepad's. The overlay still opens; only the source text differs.

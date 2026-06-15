@@ -71,7 +71,7 @@ cmd_shot() {
 }
 
 cmd_trigger() {
-  # Opens Notepad with sample text, selects it, fires the global hotkey (Alt+Space) via
+  # Opens Notepad with sample text, selects it, fires the global hotkey (Ctrl+Shift+Space) via
   # keybd_event, waits for the overlay to open + stream, then screenshots.
   # NOTE: needs a single running instance with "Hotkeys registered: True" (see Gotchas),
   # and a configured API key for a real explanation to stream.
@@ -87,10 +87,12 @@ Start-Process notepad; Start-Sleep -Milliseconds 1200;
 \$ws.AppActivate('Notepad') | Out-Null; Start-Sleep -Milliseconds 400;
 \$ws.SendKeys('Photosynthesis is the process plants use to convert light into energy.'); Start-Sleep -Milliseconds 400;
 \$ws.SendKeys('^a'); Start-Sleep -Milliseconds 400;
-\$k::keybd_event(0x12,0,0,[System.UIntPtr]::Zero);
-\$k::keybd_event(0x20,0,0,[System.UIntPtr]::Zero); Start-Sleep -Milliseconds 60;
-\$k::keybd_event(0x20,0,2,[System.UIntPtr]::Zero);
-\$k::keybd_event(0x12,0,2,[System.UIntPtr]::Zero);
+\$k::keybd_event(0x11,0,0,[System.UIntPtr]::Zero);   # Ctrl down
+\$k::keybd_event(0x10,0,0,[System.UIntPtr]::Zero);   # Shift down
+\$k::keybd_event(0x20,0,0,[System.UIntPtr]::Zero); Start-Sleep -Milliseconds 60;  # Space down
+\$k::keybd_event(0x20,0,2,[System.UIntPtr]::Zero);   # Space up
+\$k::keybd_event(0x10,0,2,[System.UIntPtr]::Zero);   # Shift up
+\$k::keybd_event(0x11,0,2,[System.UIntPtr]::Zero);   # Ctrl up
 Start-Sleep -Seconds 4;
 \$b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds;
 \$bmp=New-Object System.Drawing.Bitmap \$b.Width,\$b.Height;
