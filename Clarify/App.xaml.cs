@@ -1,0 +1,356 @@
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.IO;
+using System.Windows;
+using Clarify.Windows.Models;
+using Clarify.Windows.Services;
+using Clarify.Windows.Theme;
+using Clarify.Windows.Utilities;
+using Clarify.Windows.ViewModels;
+using Clarify.Windows.Views;
+using H.NotifyIcon;
+
+namespace Clarify.Windows;
+
+public partial class App : Application
+{
+    private TaskbarIcon? _trayIcon;
+    private HotkeyManager? _hotkeyManager;
+    private SettingsManager? _settingsManager;
+    private OpenAIStreamingClient? _streamingClient;
+    private HistoryStore? _historyStore;
+    private OverlayPlacementResolver? _overlayPlacementResolver;
+    private IScreenshotCaptureService? _screenshotCaptureService;
+    private ISpeechService? _speechService;
+    private AppViewModel? _viewModel;
+    private OverlayWindow? _overlayWindow;
+    private SettingsWindow? _settingsWindow;
+    private HistoryWindow? _historyWindow;
+
+    protected override async void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+
+        DispatcherUnhandledException += (_, args) =>
+        {
+            Logger.Error($"Unhandled UI exception: {args.Exception}");
+            MessageBox.Show(args.Exception.ToString(), "Clarify Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            args.Handled = true;
+        };
+
+        AppDomain.CurrentDomain.UnhandledException += (_, args) =>
+        {
+            Logger.Error($"Fatal unhandled exception: {args.ExceptionObject}");
+            MessageBox.Show(args.ExceptionObject.ToString(), "Clarify Fatal Error", MessageBoxButton.OK, MessageBoxImage.Error);
+        };
+
+        try
+        {
+            Logger.Info("Clarify starting up");
+            Logger.PruneLogs();
+
+            _settingsManager = new SettingsManager();
+            await _settingsManager.LoadAsync();
+
+            if (_settingsManager.SettingsWereReset)
+                Logger.Warn("Settings were corrupt and reset to defaults");
+
+            Logger.Info($"Settings loaded (theme: {_settingsManager.ThemeName})");
+            ThemeManager.Apply(_settingsManager.ThemeName);
+
+            var captureService = new TextCaptureService();
+            _screenshotCaptureService = new ScreenshotCaptureService();
+            _streamingClient = new OpenAIStreamingClient();
+            _historyStore = new HistoryStore();
+            _overlayPlacementResolver = new OverlayPlacementResolver();
+            _speechService = new SpeechService(_settingsManager);
+            _viewModel = new AppViewModel(captureService, _screenshotCaptureService, _streamingClient, _settingsManager, _historyStore, _speechService);
+
+            _viewModel.OverlayShowRequested += OnOverlayShowRequested;
+            _viewModel.OverlayDismissRequested += OnOverlayDismissRequested;
+
+            _hotkeyManager = new HotkeyManager();
+            _hotkeyManager.Initialize();
+            _hotkeyManager.HotkeyPressed += OnHotkeyPressed;
+
+            var hotkeyRegistered = TryRegisterHotkeys(_settingsManager.Hotkey, _settingsManager.ScreenshotHotkey);
+            Logger.Info($"Hotkeys registered: {hotkeyRegistered}");
+
+            SetupTrayIcon();
+
+            // Show notifications for issues detected at startup
+            if (_settingsManager.SettingsWereReset)
+            {
+                ShowTrayNotification("Settings were corrupt and have been reset to defaults.");
+            }
+
+            if (!hotkeyRegistered)
+            {
+                ShowTrayNotification("Could not register one or more hotkeys \u2014 they may be in use by another app.");
+            }
+
+            // First-run: welcome the user, then open Settings to add an API key.
+            if (string.IsNullOrWhiteSpace(_settingsManager.ApiKey))
+            {
+                ShowOnboarding();
+                OpenSettings();
+            }
+
+            Logger.Info("Clarify started successfully");
+        }
+        catch (Exception ex)
+        {
+            Logger.Error($"Startup failed: {ex}");
+            MessageBox.Show(ex.ToString(), "Clarify Startup Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            Shutdown(1);
+        }
+    }
+
+    private void SetupTrayIcon()
+    {
+        // Generate a .ico file in temp, then load as Icon
+        var icoPath = CreateTrayIconFile();
+
+        _trayIcon = new TaskbarIcon
+        {
+            Icon = new Icon(icoPath),
+            ToolTipText = DefaultTrayTooltip(),
+            ContextMenu = CreateTrayContextMenu(),
+        };
+        _trayIcon.ForceCreate();
+        _trayIcon.TrayMouseDoubleClick += (_, _) => OpenSettings();
+    }
+
+    private static string CreateTrayIconFile()
+    {
+        var dir = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "Clarify");
+        Directory.CreateDirectory(dir);
+        var icoPath = Path.Combine(dir, "tray.ico");
+
+        using var bitmap = new Bitmap(32, 32, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+        using (var g = Graphics.FromImage(bitmap))
+        {
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.Clear(System.Drawing.Color.Transparent);
+
+            using var bgBrush = new SolidBrush(System.Drawing.Color.FromArgb(255, 127, 90, 240));
+            g.FillEllipse(bgBrush, 0, 0, 31, 31);
+
+            using var font = new Font("Segoe UI", 14, System.Drawing.FontStyle.Bold);
+            using var textBrush = new SolidBrush(System.Drawing.Color.White);
+            var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+            g.DrawString("C", font, textBrush, new RectangleF(0, 0, 32, 32), sf);
+        }
+
+        // Save as .ico via PNG-in-ICO format
+        using var pngStream = new MemoryStream();
+        bitmap.Save(pngStream, System.Drawing.Imaging.ImageFormat.Png);
+        var pngBytes = pngStream.ToArray();
+
+        using var fs = new FileStream(icoPath, FileMode.Create);
+        using var bw = new BinaryWriter(fs);
+        // ICONDIR
+        bw.Write((short)0);       // Reserved
+        bw.Write((short)1);       // Type: icon
+        bw.Write((short)1);       // Count
+        // ICONDIRENTRY
+        bw.Write((byte)32);       // Width
+        bw.Write((byte)32);       // Height
+        bw.Write((byte)0);        // Color count
+        bw.Write((byte)0);        // Reserved
+        bw.Write((short)1);       // Planes
+        bw.Write((short)32);      // Bit count
+        bw.Write(pngBytes.Length); // Size
+        bw.Write(22);             // Offset (6 + 16)
+        // PNG data
+        bw.Write(pngBytes);
+
+        return icoPath;
+    }
+
+    private System.Windows.Controls.ContextMenu CreateTrayContextMenu()
+    {
+        var itemStyle = (Style)Application.Current.FindResource("ThemedMenuItem");
+        var menu = new System.Windows.Controls.ContextMenu
+        {
+            Style = (Style)Application.Current.FindResource("ThemedContextMenu")
+        };
+
+        System.Windows.Controls.MenuItem Item(string header, RoutedEventHandler onClick)
+        {
+            var item = new System.Windows.Controls.MenuItem { Header = header, Style = itemStyle };
+            item.Click += onClick;
+            menu.Items.Add(item);
+            return item;
+        }
+
+        Item("About", (_, _) => ShowAbout());
+        Item("Settings", (_, _) => OpenSettings());
+        Item("History", (_, _) => OpenHistory());
+        Item("Screenshot Explain", (_, _) => _ = _viewModel?.HandleScreenshotHotkeyAsync());
+        Item("Reset Overlay Position", async (_, _) => await ResetOverlayPositionAsync());
+
+        menu.Items.Add(new System.Windows.Controls.Separator
+        {
+            Style = (Style)Application.Current.FindResource("ThemedMenuSeparator")
+        });
+
+        Item("Quit", (_, _) => QuitApplication());
+
+        return menu;
+    }
+
+    private void OnHotkeyPressed(object? sender, HotkeyPressedEventArgs e)
+    {
+        Dispatcher.Invoke(() =>
+        {
+            if (_viewModel is null)
+                return;
+
+            _ = e.Command switch
+            {
+                HotkeyCommand.ScreenshotExplain => _viewModel.HandleScreenshotHotkeyAsync(),
+                _ => _viewModel.HandleHotkeyAsync()
+            };
+        });
+    }
+
+    private void OnOverlayShowRequested(object? sender, EventArgs e)
+    {
+        Dispatcher.Invoke(() =>
+        {
+            _overlayWindow ??= CreateOverlayWindow();
+
+            var anchorX = _viewModel?.OverlayAnchorX;
+            var anchorY = _viewModel?.OverlayAnchorY;
+            NativeMethods.GetCursorPos(out var pt);
+            var placement = _overlayPlacementResolver!.ResolveForPoint(
+                anchorX ?? pt.X,
+                anchorY ?? pt.Y,
+                _overlayWindow.PlacementWidth,
+                _overlayWindow.PlacementHeight,
+                _settingsManager!.OverlayPlacements);
+            _overlayWindow.ShowAtPlacement(placement);
+        });
+    }
+
+    private void OnOverlayDismissRequested(object? sender, EventArgs e)
+    {
+        Dispatcher.Invoke(() => _overlayWindow?.Hide());
+    }
+
+    private OverlayWindow CreateOverlayWindow()
+    {
+        var window = new OverlayWindow();
+        window.Bind(_viewModel!);
+        window.ManualPlacementCommitted += OnOverlayManualPlacementCommitted;
+        return window;
+    }
+
+    private async void OnOverlayManualPlacementCommitted(object? sender, EventArgs e)
+    {
+        if (_overlayWindow is null || _overlayPlacementResolver is null || _settingsManager is null)
+            return;
+
+        var monitor = _overlayPlacementResolver.GetMonitorWorkAreaForOverlay(
+            _overlayWindow.Left,
+            _overlayWindow.Top,
+            _overlayWindow.PlacementWidth,
+            _overlayWindow.PlacementHeight);
+
+        await _settingsManager.SaveOverlayPlacementAsync(
+            monitor.MonitorKey,
+            _overlayWindow.Left,
+            _overlayWindow.Top,
+            isUserDefined: true);
+    }
+
+    private void OpenSettings()
+    {
+        if (_settingsWindow is not null && _settingsWindow.IsVisible)
+        {
+            _settingsWindow.Activate();
+            return;
+        }
+
+        _settingsWindow = new SettingsWindow(_settingsManager!, TryRegisterHotkeys);
+        _settingsWindow.Closed += (_, _) => _settingsWindow = null;
+        _settingsWindow.Show();
+    }
+
+    private bool TryRegisterHotkeys(HotkeyBinding textBinding, HotkeyBinding screenshotBinding)
+    {
+        return _hotkeyManager?.RegisterBindings(textBinding, screenshotBinding) ?? false;
+    }
+
+    private void ShowTrayNotification(string message)
+    {
+        if (_trayIcon is null) return;
+        _trayIcon.ToolTipText = $"Clarify \u2014 {message}";
+        // Restore default tooltip after a delay
+        Dispatcher.InvokeAsync(async () =>
+        {
+            await Task.Delay(10000);
+            if (_trayIcon is not null)
+                _trayIcon.ToolTipText = DefaultTrayTooltip();
+        });
+    }
+
+    private string DefaultTrayTooltip()
+    {
+        var hotkey = _settingsManager?.Hotkey.DisplayText;
+        return string.IsNullOrWhiteSpace(hotkey)
+            ? "Clarify \u2014 Select text, press your hotkey, get an explanation"
+            : $"Clarify \u2014 Select text, press {hotkey} to explain";
+    }
+
+    private void ShowAbout()
+    {
+        var about = new AboutWindow(_settingsManager?.Hotkey.DisplayText);
+        about.ShowDialog();
+    }
+
+    private void ShowOnboarding()
+    {
+        var hotkey = _settingsManager?.Hotkey.DisplayText ?? string.Empty;
+        var onboarding = new OnboardingWindow(hotkey);
+        onboarding.ShowDialog();
+    }
+
+    private async Task ResetOverlayPositionAsync()
+    {
+        if (_settingsManager is null) return;
+
+        await _settingsManager.ResetOverlayPlacementsAsync();
+        ShowTrayNotification("Overlay position reset.");
+        _overlayWindow?.Hide();
+    }
+
+    private void OpenHistory()
+    {
+        if (_historyWindow is not null && _historyWindow.IsVisible)
+        {
+            _historyWindow.Activate();
+            _ = _historyWindow.RefreshAsync();
+            return;
+        }
+
+        _historyWindow = new HistoryWindow(_historyStore!, _viewModel!, _settingsManager!);
+        _historyWindow.Closed += (_, _) => _historyWindow = null;
+        _historyWindow.Show();
+    }
+
+    private void QuitApplication()
+    {
+        _hotkeyManager?.Dispose();
+        _streamingClient?.Dispose();
+        _speechService?.Dispose();
+        _trayIcon?.Dispose();
+        _overlayWindow?.Close();
+        _settingsWindow?.Close();
+        _historyWindow?.Close();
+        Shutdown();
+    }
+}

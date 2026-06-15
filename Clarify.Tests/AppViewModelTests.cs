@@ -1,0 +1,314 @@
+using Clarify.Windows.Models;
+using Clarify.Windows.Services;
+using Clarify.Windows.ViewModels;
+using Xunit;
+
+namespace Clarify.Windows.Tests;
+
+public sealed class AppViewModelTests : IDisposable
+{
+    private readonly string _tempDirectory = Path.Combine(Path.GetTempPath(), "clarify-viewmodel-tests-" + Guid.NewGuid().ToString("N"));
+
+    [Fact]
+    public async Task SwitchReaderAction_ReusesCapturedContext()
+    {
+        Directory.CreateDirectory(_tempDirectory);
+        var captureService = new FakeTextCaptureService(new ContextInfo(
+            CaptureKind: CaptureKind.TextSelection,
+            SelectedText: "entropy",
+            AppName: "Edge",
+            WindowTitle: "Physics article",
+            SurroundingTextBefore: null,
+            SurroundingTextAfter: null,
+            CaptureMethod: CaptureMethod.Clipboard,
+            ContextConfidence: ContextConfidence.SelectionOnly,
+            AnchorX: 10,
+            AnchorY: 20));
+        var streamingClient = new FakeStreamingClient();
+        var settings = new SettingsManager(Path.Combine(_tempDirectory, "settings.json"));
+        await settings.UpdateAsync(s =>
+        {
+            s.ApiKey = "test-key";
+            s.ModelName = "gpt-test";
+            s.HistoryEnabled = true;
+        });
+        var history = new HistoryStore(Path.Combine(_tempDirectory, "history.json"));
+        var speech = new FakeSpeechService();
+        var screenshotCapture = new FakeScreenshotCaptureService(null);
+
+        var viewModel = new AppViewModel(captureService, screenshotCapture, streamingClient, settings, history, speech);
+
+        var simplify = settings.Modes.First(m => m.Id == ReaderModeDefaults.SimplifyId);
+
+        await viewModel.HandleHotkeyAsync();
+        await viewModel.SwitchModeAsync(simplify);
+
+        Assert.Equal(1, captureService.CallCount);
+        Assert.Equal(2, streamingClient.Requests.Count);
+        Assert.Contains("entropy", streamingClient.Requests[0].Input);
+        Assert.Contains("entropy", streamingClient.Requests[1].Input);
+        Assert.Equal(ReaderModeDefaults.SimplifyId, viewModel.CurrentMode.Id);
+    }
+
+    [Fact]
+    public async Task HandleHotkeyAsync_SetsLowConfidenceHint_ForSelectionOnlyContext()
+    {
+        Directory.CreateDirectory(_tempDirectory);
+        var captureService = new FakeTextCaptureService(new ContextInfo(
+            CaptureKind: CaptureKind.TextSelection,
+            SelectedText: "entropy",
+            AppName: "Edge",
+            WindowTitle: "Physics article",
+            SurroundingTextBefore: null,
+            SurroundingTextAfter: null,
+            CaptureMethod: CaptureMethod.Clipboard,
+            ContextConfidence: ContextConfidence.SelectionOnly,
+            AnchorX: 10,
+            AnchorY: 20));
+        var streamingClient = new FakeStreamingClient();
+        var settings = new SettingsManager(Path.Combine(_tempDirectory, "settings.json"));
+        await settings.UpdateAsync(s => s.ApiKey = "test-key");
+        var speech = new FakeSpeechService();
+        var screenshotCapture = new FakeScreenshotCaptureService(null);
+
+        var viewModel = new AppViewModel(captureService, screenshotCapture, streamingClient, settings, new HistoryStore(Path.Combine(_tempDirectory, "history.json")), speech);
+
+        await viewModel.HandleHotkeyAsync();
+
+        Assert.Equal("Answer is based only on the selected text.", viewModel.ConfidenceHint);
+        Assert.Contains("Edge", viewModel.SourceBadge);
+        Assert.True(viewModel.CanSpeakSelection);
+    }
+
+    [Fact]
+    public async Task ToggleSelectionSpeechAsync_SpeaksSelectedText()
+    {
+        Directory.CreateDirectory(_tempDirectory);
+        var captureService = new FakeTextCaptureService(new ContextInfo(
+            CaptureKind: CaptureKind.TextSelection,
+            SelectedText: "branch",
+            AppName: "Chrome",
+            WindowTitle: "Glossary",
+            SurroundingTextBefore: null,
+            SurroundingTextAfter: null,
+            CaptureMethod: CaptureMethod.Clipboard,
+            ContextConfidence: ContextConfidence.SelectionOnly,
+            AnchorX: 10,
+            AnchorY: 20));
+        var streamingClient = new FakeStreamingClient();
+        var settings = new SettingsManager(Path.Combine(_tempDirectory, "settings.json"));
+        await settings.UpdateAsync(s => s.ApiKey = "test-key");
+        var speech = new FakeSpeechService();
+        var screenshotCapture = new FakeScreenshotCaptureService(null);
+
+        var viewModel = new AppViewModel(captureService, screenshotCapture, streamingClient, settings, new HistoryStore(Path.Combine(_tempDirectory, "history.json")), speech);
+
+        await viewModel.HandleHotkeyAsync();
+        await viewModel.ToggleSelectionSpeechAsync();
+
+        Assert.Equal("branch", speech.SpokenText);
+        Assert.False(viewModel.IsSpeakingSelection);
+    }
+
+    [Fact]
+    public async Task ToggleExplanationSpeechAsync_SpeaksExplanationText()
+    {
+        Directory.CreateDirectory(_tempDirectory);
+        var captureService = new FakeTextCaptureService(new ContextInfo(
+            CaptureKind: CaptureKind.TextSelection,
+            SelectedText: "branch",
+            AppName: "Chrome",
+            WindowTitle: "Glossary",
+            SurroundingTextBefore: null,
+            SurroundingTextAfter: null,
+            CaptureMethod: CaptureMethod.Clipboard,
+            ContextConfidence: ContextConfidence.SelectionOnly,
+            AnchorX: 10,
+            AnchorY: 20));
+        var streamingClient = new FakeStreamingClient();
+        var settings = new SettingsManager(Path.Combine(_tempDirectory, "settings.json"));
+        await settings.UpdateAsync(s => s.ApiKey = "test-key");
+        var speech = new FakeSpeechService();
+        var screenshotCapture = new FakeScreenshotCaptureService(null);
+
+        var viewModel = new AppViewModel(captureService, screenshotCapture, streamingClient, settings, new HistoryStore(Path.Combine(_tempDirectory, "history.json")), speech);
+
+        await viewModel.HandleHotkeyAsync();
+
+        Assert.True(viewModel.CanSpeakExplanation);
+
+        await viewModel.ToggleExplanationSpeechAsync();
+
+        // "Hear" reads the answer, not the original selection.
+        Assert.Equal(viewModel.ExplanationText, speech.SpokenText);
+        Assert.NotEqual("branch", speech.SpokenText);
+        Assert.False(viewModel.IsSpeakingExplanation);
+    }
+
+    [Fact]
+    public async Task HandleScreenshotHotkeyAsync_UsesVisionPath_AndLocksReaderActions()
+    {
+        Directory.CreateDirectory(_tempDirectory);
+        var captureService = new FakeTextCaptureService(new ContextInfo(
+            CaptureKind: CaptureKind.TextSelection,
+            SelectedText: "ignored",
+            AppName: "Edge",
+            WindowTitle: "Article",
+            SurroundingTextBefore: null,
+            SurroundingTextAfter: null,
+            CaptureMethod: CaptureMethod.Clipboard,
+            ContextConfidence: ContextConfidence.SelectionOnly,
+            AnchorX: 10,
+            AnchorY: 20));
+        var screenshotCapture = new FakeScreenshotCaptureService(new ContextInfo(
+            CaptureKind: CaptureKind.Screenshot,
+            SelectedText: null,
+            AppName: "Edge",
+            WindowTitle: "Formula page",
+            SurroundingTextBefore: null,
+            SurroundingTextAfter: null,
+            CaptureMethod: CaptureMethod.Screenshot,
+            ContextConfidence: ContextConfidence.SelectionOnly,
+            AnchorX: 100,
+            AnchorY: 120,
+            ImageBytes: [1, 2, 3],
+            ImageMimeType: "image/png"));
+        var streamingClient = new FakeStreamingClient();
+        var settings = new SettingsManager(Path.Combine(_tempDirectory, "settings.json"));
+        await settings.UpdateAsync(s => s.ApiKey = "test-key");
+
+        var viewModel = new AppViewModel(
+            captureService,
+            screenshotCapture,
+            streamingClient,
+            settings,
+            new HistoryStore(Path.Combine(_tempDirectory, "history.json")),
+            new FakeSpeechService());
+
+        await viewModel.HandleScreenshotHotkeyAsync();
+
+        Assert.Single(streamingClient.VisionRequests);
+        Assert.False(viewModel.SupportsReaderActionSwitching);
+        Assert.Equal("Extracted content", viewModel.PreviewLabel);
+        Assert.Equal("x^2 + y^2 = 1", viewModel.SelectedPreview);
+        Assert.Equal("It means the points that form a circle with radius 1.", viewModel.ExplanationText);
+    }
+
+    [Fact]
+    public async Task HandleHotkeyAsync_OpensInConfiguredDefaultMode()
+    {
+        Directory.CreateDirectory(_tempDirectory);
+        var captureService = new FakeTextCaptureService(new ContextInfo(
+            CaptureKind: CaptureKind.TextSelection,
+            SelectedText: "entropy",
+            AppName: "Edge",
+            WindowTitle: "Physics article",
+            SurroundingTextBefore: null,
+            SurroundingTextAfter: null,
+            CaptureMethod: CaptureMethod.Clipboard,
+            ContextConfidence: ContextConfidence.SelectionOnly,
+            AnchorX: 10,
+            AnchorY: 20));
+        var streamingClient = new FakeStreamingClient();
+        var settings = new SettingsManager(Path.Combine(_tempDirectory, "settings.json"));
+        await settings.UpdateAsync(s =>
+        {
+            s.ApiKey = "test-key";
+            s.DefaultModeId = ReaderModeDefaults.SimplifyId;
+        });
+
+        var viewModel = new AppViewModel(captureService, new FakeScreenshotCaptureService(null), streamingClient, settings, new HistoryStore(Path.Combine(_tempDirectory, "history.json")), new FakeSpeechService());
+
+        await viewModel.HandleHotkeyAsync();
+
+        Assert.Equal(ReaderModeDefaults.SimplifyId, viewModel.CurrentMode.Id);
+    }
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_tempDirectory))
+            Directory.Delete(_tempDirectory, recursive: true);
+    }
+
+    private sealed class FakeTextCaptureService : TextCaptureService
+    {
+        private readonly ContextInfo _context;
+
+        public FakeTextCaptureService(ContextInfo context)
+            : base(new NoOpProvider(), new NoOpProvider(), new NoOpProvider(), () => new CaptureRequest(new IntPtr(1), "Edge", "Article", 10, 10))
+        {
+            _context = context;
+        }
+
+        public int CallCount { get; private set; }
+
+        public override Task<ContextInfo> CaptureAsync(CancellationToken cancellationToken)
+        {
+            CallCount++;
+            return Task.FromResult(_context);
+        }
+    }
+
+    private sealed class FakeStreamingClient : OpenAIStreamingClient
+    {
+        public List<(string Instructions, string Input)> Requests { get; } = [];
+        public List<(string Instructions, string Input, string MimeType, byte[] ImageBytes)> VisionRequests { get; } = [];
+
+        public override async IAsyncEnumerable<StreamEvent> StreamAsync(string apiKey, string model, string instructions, string input, int maxOutputTokens, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
+        {
+            Requests.Add((instructions, input));
+            yield return new DeltaEvent("Test response.");
+            await Task.CompletedTask;
+        }
+
+        public override async IAsyncEnumerable<StreamEvent> StreamVisionAsync(string apiKey, string model, string instructions, string input, string imageMimeType, byte[] imageBytes, int maxOutputTokens, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
+        {
+            VisionRequests.Add((instructions, input, imageMimeType, imageBytes));
+            yield return new DeltaEvent("Extracted content: x^2 + y^2 = 1\nExplanation: It means the points that form a circle with radius 1.");
+            await Task.CompletedTask;
+        }
+    }
+
+    private sealed class NoOpProvider : ITextCaptureProvider
+    {
+        public string Name => "noop";
+
+        public Task<CapturePayload?> TryCaptureAsync(CaptureRequest request, CancellationToken cancellationToken) =>
+            Task.FromResult<CapturePayload?>(null);
+    }
+
+    private sealed class FakeSpeechService : ISpeechService
+    {
+        public bool IsAvailable => true;
+        public string? SpokenText { get; private set; }
+
+        public IReadOnlyList<string> GetLocalVoices() => Array.Empty<string>();
+
+        public Task SpeakAsync(string text, CancellationToken cancellationToken = default)
+        {
+            SpokenText = text;
+            return Task.CompletedTask;
+        }
+
+        public void Stop()
+        {
+        }
+
+        public void Dispose()
+        {
+        }
+    }
+
+    private sealed class FakeScreenshotCaptureService : IScreenshotCaptureService
+    {
+        private readonly ContextInfo? _context;
+
+        public FakeScreenshotCaptureService(ContextInfo? context)
+        {
+            _context = context;
+        }
+
+        public Task<ContextInfo?> CaptureAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult(_context);
+    }
+}

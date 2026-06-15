@@ -1,0 +1,131 @@
+<Window x:Class="Clarify.Windows.Views.HistoryWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:models="clr-namespace:Clarify.Windows.Models"
+        Title="Clarify History"
+        Width="560"
+        Height="560"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource ClarifyBackground}">
+
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TextBlock Text="Recent History"
+                   FontSize="22"
+                   FontWeight="SemiBold"
+                   Foreground="{DynamicResource ClarifyHeadline}" />
+
+        <TextBlock x:Name="HistoryStatus"
+                   Grid.Row="1"
+                   Margin="0,6,0,12"
+                   Foreground="{DynamicResource ClarifyTertiary}"
+                   FontSize="12"
+                   AutomationProperties.LiveSetting="Polite"
+                   Text="Loading..." />
+
+        <Border Grid.Row="2"
+                BorderBrush="{DynamicResource ClarifyDivider}"
+                BorderThickness="1"
+                CornerRadius="10"
+                Padding="8">
+            <Grid>
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ItemsControl x:Name="HistoryItems">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type models:HistoryEntry}">
+                            <Border Margin="0,0,0,8"
+                                    Padding="12"
+                                    CornerRadius="8"
+                                    Background="{DynamicResource ClarifySurface}">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="{Binding ModeName}"
+                                                   Foreground="{DynamicResource ClarifyHeadline}"
+                                                   FontWeight="SemiBold" />
+                                        <TextBlock Text="  •  "
+                                                   Foreground="{DynamicResource ClarifyTertiary}" />
+                                        <TextBlock Text="{Binding SourceLabel}"
+                                                   Foreground="{DynamicResource ClarifyTertiary}"
+                                                   TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+
+                                    <TextBlock Text="{Binding SelectedPreview}"
+                                               Margin="0,8,0,0"
+                                               Foreground="{DynamicResource ClarifyBody}"
+                                               FontWeight="SemiBold"
+                                               TextWrapping="Wrap" />
+
+                                    <TextBlock Text="{Binding ResponsePreview}"
+                                               Margin="0,6,0,0"
+                                               Foreground="{DynamicResource ClarifyBody}"
+                                               TextWrapping="Wrap" />
+
+                                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                        <Button Content="Open"
+                                                Style="{StaticResource SecondaryButton}"
+                                                Tag="{Binding}"
+                                                AutomationProperties.Name="Open this entry in the overlay"
+                                                Click="OnOpenClick" />
+                                        <Button Content="Copy"
+                                                Style="{StaticResource SecondaryButton}"
+                                                Margin="8,0,0,0"
+                                                Tag="{Binding}"
+                                                AutomationProperties.Name="Copy this entry"
+                                                Click="OnCopyClick" />
+                                        <TextBlock Text="{Binding Timestamp}"
+                                                   Margin="12,0,0,0"
+                                                   VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource ClarifyTertiary}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+
+            <StackPanel x:Name="EmptyState"
+                        VerticalAlignment="Center"
+                        HorizontalAlignment="Center"
+                        Visibility="Collapsed">
+                <TextBlock Text="&#x1F552;"
+                           FontSize="32"
+                           HorizontalAlignment="Center"
+                           Foreground="{DynamicResource ClarifyTertiary}" />
+                <TextBlock Text="No history yet"
+                           FontSize="14"
+                           FontWeight="SemiBold"
+                           HorizontalAlignment="Center"
+                           Foreground="{DynamicResource ClarifyHeadline}"
+                           Margin="0,8,0,0" />
+                <TextBlock x:Name="EmptyStateDetail"
+                           Text="Captures you make will appear here."
+                           HorizontalAlignment="Center"
+                           TextAlignment="Center"
+                           Foreground="{DynamicResource ClarifyTertiary}"
+                           Margin="0,4,0,0" />
+            </StackPanel>
+            </Grid>
+        </Border>
+
+        <StackPanel Grid.Row="3"
+                    Orientation="Horizontal"
+                    HorizontalAlignment="Right"
+                    Margin="0,12,0,0">
+            <Button Content="Refresh"
+                    Style="{StaticResource SecondaryButton}"
+                    Click="OnRefreshClick" />
+            <Button Content="Clear All"
+                    Style="{StaticResource SubtleButton}"
+                    Margin="8,0,0,0"
+                    AutomationProperties.Name="Clear all history"
+                    Click="OnClearClick" />
+        </StackPanel>
+    </Grid>
+</Window>

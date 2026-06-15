@@ -1,0 +1,93 @@
+using System.Text;
+
+namespace Clarify.Windows.Models;
+
+public sealed class HotkeyBinding
+{
+    public bool UseAlt { get; set; } = true;
+    public bool UseCtrl { get; set; }
+    public bool UseShift { get; set; }
+    public bool UseWin { get; set; }
+    public uint VirtualKey { get; set; } = 0x20;
+
+    public static HotkeyBinding Default => new();
+
+    public static HotkeyBinding ScreenshotDefault => new()
+    {
+        UseAlt = true,
+        UseShift = true,
+        VirtualKey = 0x20
+    };
+
+    public uint ModifierMask
+    {
+        get
+        {
+            uint modifiers = 0;
+            if (UseAlt) modifiers |= 0x0001;
+            if (UseCtrl) modifiers |= 0x0002;
+            if (UseShift) modifiers |= 0x0004;
+            if (UseWin) modifiers |= 0x0008;
+            return modifiers;
+        }
+    }
+
+    public string DisplayText
+    {
+        get
+        {
+            var builder = new StringBuilder();
+            if (UseCtrl) builder.Append("Ctrl+");
+            if (UseAlt) builder.Append("Alt+");
+            if (UseShift) builder.Append("Shift+");
+            if (UseWin) builder.Append("Win+");
+            builder.Append(VirtualKeyName);
+            return builder.ToString();
+        }
+    }
+
+    public bool HasSameGestureAs(HotkeyBinding? other)
+    {
+        if (other is null)
+            return false;
+
+        return UseAlt == other.UseAlt &&
+               UseCtrl == other.UseCtrl &&
+               UseShift == other.UseShift &&
+               UseWin == other.UseWin &&
+               VirtualKey == other.VirtualKey;
+    }
+
+    public HotkeyBinding Clone() =>
+        new()
+        {
+            UseAlt = UseAlt,
+            UseCtrl = UseCtrl,
+            UseShift = UseShift,
+            UseWin = UseWin,
+            VirtualKey = VirtualKey
+        };
+
+    private string VirtualKeyName => VirtualKey switch
+    {
+        0x20 => "Space",
+        0x08 => "Backspace",
+        0x09 => "Tab",
+        0x0D => "Enter",
+        0x1B => "Escape",
+        0x21 => "PageUp",
+        0x22 => "PageDown",
+        0x23 => "End",
+        0x24 => "Home",
+        0x25 => "Left",
+        0x26 => "Up",
+        0x27 => "Right",
+        0x28 => "Down",
+        0x2D => "Insert",
+        0x2E => "Delete",
+        >= 0x70 and <= 0x87 => $"F{VirtualKey - 0x70 + 1}",
+        >= 0x30 and <= 0x39 => ((char)VirtualKey).ToString(),
+        >= 0x41 and <= 0x5A => ((char)VirtualKey).ToString(),
+        _ => $"0x{VirtualKey:X2}"
+    };
+}

@@ -1,0 +1,726 @@
+using System.Collections.ObjectModel;
+using System.IO;
+using System.Net.Http;
+using System.Text.RegularExpressions;
+using System.Windows;
+using Clarify.Windows.Models;
+using Clarify.Windows.Services;
+using Clarify.Windows.Utilities;
+
+namespace Clarify.Windows.ViewModels;
+
+public sealed class AppViewModel : ObservableObject
+{
+    private readonly TextCaptureService _captureService;
+    private readonly IScreenshotCaptureService _screenshotCaptureService;
+    private readonly OpenAIStreamingClient _streamingClient;
+    private readonly SettingsManager _settingsManager;
+    private readonly HistoryStore _historyStore;
+    private readonly ISpeechService _speechService;
+
+    private CancellationTokenSource? _requestCts;
+    private Task _activeRequest = Task.CompletedTask;
+    private ContextInfo? _currentContext;
+    private ChatSession? _chatSession;
+
+    private OverlayPhase _phase = OverlayPhase.Empty;
+    private string _explanationText = string.Empty;
+    private string _rawStreamText = string.Empty;
+    private string _errorMessage = string.Empty;
+    private string _chatInput = string.Empty;
+    private bool _isBusy;
+    private ReaderMode _currentMode;
+    private string _sourceBadge = string.Empty;
+    private string? _confidenceHint;
+    private SpeechTarget _speakingTarget = SpeechTarget.None;
+
+    private enum SpeechTarget { None, Selection, Explanation }
+
+    public AppViewModel(
+        TextCaptureService captureService,
+        IScreenshotCaptureService screenshotCaptureService,
+        OpenAIStreamingClient streamingClient,
+        SettingsManager settingsManager,
+        HistoryStore historyStore,
+        ISpeechService? speechService = null)
+    {
+        _captureService = captureService;
+        _screenshotCaptureService = screenshotCaptureService;
+        _streamingClient = streamingClient;
+        _settingsManager = settingsManager;
+        _historyStore = historyStore;
+        _speechService = speechService ?? new SpeechService(settingsManager);
+        _currentMode = _settingsManager.ResolveDefaultMode();
+
+        Messages = new ObservableCollection<ConversationMessage>();
+    }
+
+    public ObservableCollection<ConversationMessage> Messages { get; }
+
+    public OverlayPhase Phase
+    {
+        get => _phase;
+        private set
+        {
+            if (SetProperty(ref _phase, value))
+                RaisePropertyChanged(nameof(IsOverlayVisible));
+        }
+    }
+
+    public bool IsBusy
+    {
+        get => _isBusy;
+        private set => SetProperty(ref _isBusy, value);
+    }
+
+    public string ExplanationText
+    {
+        get => _explanationText;
+        private set
+        {
+            if (SetProperty(ref _explanationText, value))
+                RaisePropertyChanged(nameof(CanSpeakExplanation));
+        }
+    }
+
+    public string ErrorMessage
+    {
+        get => _errorMessage;
+        private set => SetProperty(ref _errorMessage, value);
+    }
+
+    public string ChatInput
+    {
+        get => _chatInput;
+        set => SetProperty(ref _chatInput, value);
+    }
+
+    public ReaderMode CurrentMode
+    {
+        get => _currentMode;
+        private set => SetProperty(ref _currentMode, value);
+    }
+
+    /// <summary>Enabled modes in order — the overlay builds its tabs from this.</summary>
+    public IReadOnlyList<ReaderMode> EnabledModes => _settingsManager.EnabledModes;
+
+    public string SourceBadge
+    {
+        get => _sourceBadge;
+        private set => SetProperty(ref _sourceBadge, value);
+    }
+
+    public string? ConfidenceHint
+    {
+        get => _confidenceHint;
+        private set => SetProperty(ref _confidenceHint, value);
+    }
+
+    public string SelectedPreview => BuildSelectionPreview(_currentContext?.PreviewText);
+
+    public string PreviewLabel => _currentContext?.PreviewLabel ?? "Selection";
+
+    public bool SupportsReaderActionSwitching => _currentContext?.CaptureKind != CaptureKind.Screenshot;
+
+    public double? OverlayAnchorX => _currentContext?.AnchorX;
+
+    public double? OverlayAnchorY => _currentContext?.AnchorY;
+
+    public bool CanSpeakSelection =>
+        _speechService.IsAvailable &&
+        _currentContext?.CaptureKind != CaptureKind.Screenshot &&
+        !string.IsNullOrWhiteSpace(_currentContext?.SelectedText);
+
+    public bool CanSpeakExplanation =>
+        _speechService.IsAvailable &&
+        !string.IsNullOrWhiteSpace(ExplanationText);
+
+    public bool IsSpeakingSelection => _speakingTarget == SpeechTarget.Selection;
+
+    public bool IsSpeakingExplanation => _speakingTarget == SpeechTarget.Explanation;
+
+    private void SetSpeakingTarget(SpeechTarget target)
+    {
+        if (_speakingTarget == target)
+            return;
+        _speakingTarget = target;
+        RaisePropertyChanged(nameof(IsSpeakingSelection));
+        RaisePropertyChanged(nameof(IsSpeakingExplanation));
+    }
+
+    public bool IsOverlayVisible => Phase != OverlayPhase.Empty;
+
+    public event EventHandler? OverlayShowRequested;
+    public event EventHandler? OverlayDismissRequested;
+    public event EventHandler? ChatModeEntered;
+    public event EventHandler? ChatModeExited;
+
+    public async Task HandleHotkeyAsync()
+    {
+        if (IsBusy && Phase is OverlayPhase.LoadingPreToken or OverlayPhase.LoadingStreaming)
+        {
+            _requestCts?.Cancel();
+            return;
+        }
+
+        await CancelAndDrainActiveRequestAsync();
+
+        _requestCts = new CancellationTokenSource();
+        _currentContext = null;
+        CurrentMode = _settingsManager.ResolveDefaultMode();
+        StopSpeech();
+        RaisePropertyChanged(nameof(CanSpeakSelection));
+        RaisePropertyChanged(nameof(SelectedPreview));
+
+        PrepareForRequest(OverlayPhase.LoadingPreToken);
+        OverlayShowRequested?.Invoke(this, EventArgs.Empty);
+        Logger.Info("Hotkey pressed, capturing text");
+
+        _activeRequest = CaptureAndRunAsync(_requestCts.Token);
+        await _activeRequest;
+    }
+
+    public async Task HandleScreenshotHotkeyAsync()
+    {
+        if (IsBusy && Phase is OverlayPhase.LoadingPreToken or OverlayPhase.LoadingStreaming)
+        {
+            _requestCts?.Cancel();
+            return;
+        }
+
+        await CancelAndDrainActiveRequestAsync();
+
+        _requestCts = new CancellationTokenSource();
+        _currentContext = null;
+        CurrentMode = _settingsManager.ResolveDefaultMode();
+        StopSpeech();
+        RaisePropertyChanged(nameof(CanSpeakSelection));
+        RaisePropertyChanged(nameof(SelectedPreview));
+        RaisePropertyChanged(nameof(PreviewLabel));
+        RaisePropertyChanged(nameof(SupportsReaderActionSwitching));
+
+        Logger.Info("Screenshot hotkey pressed, capturing snip");
+        _activeRequest = CaptureScreenshotAndRunAsync(_requestCts.Token);
+        await _activeRequest;
+    }
+
+    public async Task SwitchModeAsync(ReaderMode mode)
+    {
+        if (_currentContext is null || IsBusy || CurrentMode.Id == mode.Id)
+            return;
+
+        // Screenshot captures use the dedicated vision prompt; mode switching is disabled there.
+        if (_currentContext.CaptureKind == CaptureKind.Screenshot)
+            return;
+
+        await CancelAndDrainActiveRequestAsync();
+        _requestCts = new CancellationTokenSource();
+
+        CurrentMode = mode;
+        PrepareForRequest(OverlayPhase.LoadingStreaming, preserveText: false);
+        OverlayShowRequested?.Invoke(this, EventArgs.Empty);
+
+        _activeRequest = RunPromptAsync(_currentContext, mode, _requestCts.Token);
+        await _activeRequest;
+    }
+
+    public async Task RetryCurrentActionAsync()
+    {
+        if (_currentContext is null || IsBusy)
+            return;
+
+        await CancelAndDrainActiveRequestAsync();
+        _requestCts = new CancellationTokenSource();
+        PrepareForRequest(OverlayPhase.LoadingStreaming, preserveText: false);
+        OverlayShowRequested?.Invoke(this, EventArgs.Empty);
+
+        _activeRequest = RunPromptAsync(_currentContext, CurrentMode, _requestCts.Token);
+        await _activeRequest;
+    }
+
+    public void LoadHistoryEntry(HistoryEntry entry)
+    {
+        _currentContext = new ContextInfo(
+            CaptureKind: entry.CaptureKind,
+            SelectedText: entry.SelectedText,
+            AppName: entry.AppName,
+            WindowTitle: entry.WindowTitle,
+            SurroundingTextBefore: entry.SurroundingTextBefore,
+            SurroundingTextAfter: entry.SurroundingTextAfter,
+            CaptureMethod: entry.CaptureMethod,
+            ContextConfidence: entry.ContextConfidence,
+            AnchorX: _currentContext?.AnchorX,
+            AnchorY: _currentContext?.AnchorY,
+            VisualTranscript: entry.VisualTranscript,
+            VisualSummary: entry.VisualSummary);
+
+        CurrentMode = _settingsManager.Modes.FirstOrDefault(m => m.Name == entry.ModeName)
+            ?? _settingsManager.ResolveDefaultMode();
+        ExplanationText = entry.ResponseText;
+        ErrorMessage = string.Empty;
+        SourceBadge = _currentContext.ContextBadge;
+        ConfidenceHint = _currentContext.ConfidenceHint;
+        RaisePropertyChanged(nameof(CanSpeakSelection));
+        RaisePropertyChanged(nameof(PreviewLabel));
+        RaisePropertyChanged(nameof(SupportsReaderActionSwitching));
+        Messages.Clear();
+        Phase = OverlayPhase.Result;
+        RaisePropertyChanged(nameof(SelectedPreview));
+        OverlayShowRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    public async Task SendChatMessageAsync()
+    {
+        if (_chatSession is null || string.IsNullOrWhiteSpace(ChatInput)) return;
+
+        var input = ChatInput.Trim();
+        ChatInput = string.Empty;
+        IsBusy = true;
+
+        var userMessage = new ConversationMessage { Role = ConversationRole.User, Content = input };
+        var assistantMessage = new ConversationMessage { Role = ConversationRole.Assistant, Content = string.Empty };
+
+        _chatSession.Messages.Add(userMessage);
+        _chatSession.Messages.Add(assistantMessage);
+        Messages.Add(userMessage);
+        Messages.Add(assistantMessage);
+
+        try
+        {
+            _streamingClient.BaseUrl = _settingsManager.BaseUrl;
+            await foreach (var item in _streamingClient.StreamChatAsync(
+                               _settingsManager.ApiKey,
+                               _settingsManager.ModelName,
+                               _chatSession.Messages,
+                               CancellationToken.None))
+            {
+                switch (item)
+                {
+                    case DeltaEvent delta:
+                        assistantMessage.Content += delta.Text;
+                        break;
+                    case ErrorEvent error:
+                        ErrorMessage = error.Message;
+                        return;
+                }
+            }
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    public void EnterChatMode()
+    {
+        if (_currentContext is null || Phase != OverlayPhase.Result) return;
+
+        _chatSession = new ChatSession();
+        _chatSession.Messages.Add(new ConversationMessage
+        {
+            Role = ConversationRole.System,
+            Content = PromptBuilder.BuildChatSystemMessage(_currentContext, CurrentMode)
+        });
+        _chatSession.Messages.Add(new ConversationMessage
+        {
+            Role = ConversationRole.Assistant,
+            Content = ExplanationText
+        });
+
+        Messages.Clear();
+        Messages.Add(_chatSession.Messages[1]);
+        Phase = OverlayPhase.Chat;
+        ChatModeEntered?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void ExitChatMode()
+    {
+        Phase = OverlayPhase.Result;
+        ChatModeExited?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void CopyToClipboard()
+    {
+        if (!string.IsNullOrWhiteSpace(ExplanationText))
+        {
+            try
+            {
+                Clipboard.SetText(ExplanationText);
+            }
+            catch
+            {
+                // Clipboard may be locked.
+            }
+        }
+    }
+
+    public void Dismiss()
+    {
+        _requestCts?.Cancel();
+        StopSpeech();
+        RaisePropertyChanged(nameof(CanSpeakSelection));
+        Phase = OverlayPhase.Empty;
+        OverlayDismissRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Reads the selected word/phrase aloud (pronunciation), toggling on a second press.</summary>
+    public Task ToggleSelectionSpeechAsync()
+    {
+        if (!CanSpeakSelection)
+            return Task.CompletedTask;
+        return ToggleSpeechAsync(SpeechTarget.Selection, _currentContext!.SelectedText!);
+    }
+
+    /// <summary>Reads the explanation (or latest chat answer) aloud, toggling on a second press.</summary>
+    public Task ToggleExplanationSpeechAsync()
+    {
+        if (!CanSpeakExplanation)
+            return Task.CompletedTask;
+        return ToggleSpeechAsync(SpeechTarget.Explanation, ExplanationText);
+    }
+
+    private async Task ToggleSpeechAsync(SpeechTarget target, string text)
+    {
+        // A second press on the active control stops it; pressing the other switches.
+        if (_speakingTarget == target)
+        {
+            StopSpeech();
+            return;
+        }
+
+        SetSpeakingTarget(target);
+        try
+        {
+            await _speechService.SpeakAsync(text);
+        }
+        catch (OperationCanceledException)
+        {
+            // Expected when user stops playback.
+        }
+        finally
+        {
+            // Only clear if this playback is still the active one (a newer press may have taken over).
+            if (_speakingTarget == target)
+                SetSpeakingTarget(SpeechTarget.None);
+        }
+    }
+
+    private async Task CaptureAndRunAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            _currentContext = await _captureService.CaptureAsync(cancellationToken);
+            UpdateContextMetadata(_currentContext);
+            RaisePropertyChanged(nameof(SelectedPreview));
+            RaisePropertyChanged(nameof(CanSpeakSelection));
+            RaisePropertyChanged(nameof(PreviewLabel));
+            RaisePropertyChanged(nameof(SupportsReaderActionSwitching));
+
+            if (_currentContext.CaptureError is not null)
+            {
+                Phase = OverlayPhase.Error;
+                ErrorMessage = _currentContext.CaptureError;
+                Logger.Warn($"Capture error: {_currentContext.CaptureError}");
+                return;
+            }
+
+            if (!_currentContext.HasUsableSelection)
+            {
+                Phase = OverlayPhase.Error;
+                ErrorMessage = "Highlight some text, then press the hotkey again.";
+                return;
+            }
+
+            await RunPromptAsync(_currentContext, CurrentMode, cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            if (Phase is OverlayPhase.LoadingPreToken or OverlayPhase.LoadingStreaming)
+                Dismiss();
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private async Task CaptureScreenshotAndRunAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            var context = await _screenshotCaptureService.CaptureAsync(cancellationToken);
+            if (context is null)
+            {
+                Dismiss();
+                return;
+            }
+
+            _currentContext = context;
+            UpdateContextMetadata(_currentContext);
+            RaisePropertyChanged(nameof(SelectedPreview));
+            RaisePropertyChanged(nameof(CanSpeakSelection));
+            RaisePropertyChanged(nameof(PreviewLabel));
+            RaisePropertyChanged(nameof(SupportsReaderActionSwitching));
+
+            PrepareForRequest(OverlayPhase.LoadingPreToken);
+            OverlayShowRequested?.Invoke(this, EventArgs.Empty);
+
+            await RunPromptAsync(_currentContext, CurrentMode, cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            Dismiss();
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private async Task RunPromptAsync(ContextInfo context, ReaderMode mode, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var apiKey = _settingsManager.ApiKey;
+            if (string.IsNullOrWhiteSpace(apiKey))
+            {
+                Phase = OverlayPhase.Error;
+                ErrorMessage = "API key is missing. Right-click the tray icon -> Settings to add it.";
+                return;
+            }
+
+            _streamingClient.BaseUrl = _settingsManager.BaseUrl;
+
+            Logger.Info($"Streaming {mode.Name} response from {context.AppName ?? "unknown"}");
+            var prompt = PromptBuilder.Build(context, mode);
+            CurrentMode = mode;
+            Phase = OverlayPhase.LoadingStreaming;
+
+            await StreamExplanationAsync(apiKey, prompt, context, cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            if (Phase is OverlayPhase.LoadingPreToken or OverlayPhase.LoadingStreaming)
+                Dismiss();
+        }
+        catch (Exception ex)
+        {
+            Logger.Error($"Explanation failed: {ex.Message}");
+            Phase = OverlayPhase.Error;
+            ErrorMessage = FriendlyErrorMessage(ex);
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private async Task StreamExplanationAsync(string apiKey, PromptParts prompt, ContextInfo context, CancellationToken cancellationToken)
+    {
+        var stream = context.CaptureKind == CaptureKind.Screenshot
+            ? _streamingClient.StreamVisionAsync(
+                apiKey,
+                _settingsManager.ModelName,
+                prompt.Instructions,
+                prompt.Input,
+                context.ImageMimeType ?? "image/png",
+                context.ImageBytes ?? [],
+                prompt.MaxOutputTokens,
+                cancellationToken)
+            : _streamingClient.StreamAsync(
+                apiKey,
+                _settingsManager.ModelName,
+                prompt.Instructions,
+                prompt.Input,
+                prompt.MaxOutputTokens,
+                cancellationToken);
+
+        await foreach (var item in stream)
+        {
+            switch (item)
+            {
+                case DeltaEvent delta:
+                    _rawStreamText += delta.Text;
+                    ExplanationText = NormalizeDisplayText(_rawStreamText);
+                    break;
+                case ErrorEvent error:
+                    Phase = OverlayPhase.Error;
+                    ErrorMessage = error.Message;
+                    return;
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(ExplanationText))
+        {
+            Phase = OverlayPhase.Error;
+            ErrorMessage = "No explanation returned. Verify API key, model, and network access.";
+            return;
+        }
+
+        if (context.CaptureKind != CaptureKind.Screenshot &&
+            !CompletionQualityGate.IsComplete(ExplanationText))
+        {
+            await AttemptRepairAsync(apiKey, prompt, cancellationToken);
+        }
+
+        if (context.CaptureKind == CaptureKind.Screenshot)
+            FinalizeScreenshotResult();
+
+        Phase = OverlayPhase.Result;
+        await SaveHistoryEntryAsync();
+    }
+
+    private async Task AttemptRepairAsync(string apiKey, PromptParts prompt, CancellationToken cancellationToken)
+    {
+        using var repairCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        repairCts.CancelAfter(3000);
+
+        try
+        {
+            var repairInput = prompt.Input + "\n\nContinue from: " + ExplanationText[^Math.Min(900, ExplanationText.Length)..];
+            await foreach (var item in _streamingClient.StreamAsync(
+                               apiKey,
+                               _settingsManager.ModelName,
+                               prompt.Instructions + "\n\nContinue the incomplete response. Complete the sentence.",
+                               repairInput,
+                               256,
+                               repairCts.Token))
+            {
+                if (item is DeltaEvent delta)
+                {
+                    _rawStreamText += delta.Text;
+                    ExplanationText = NormalizeDisplayText(_rawStreamText);
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Best effort repair only.
+        }
+    }
+
+    private void PrepareForRequest(OverlayPhase phase, bool preserveText = false)
+    {
+        IsBusy = true;
+        Phase = phase;
+        if (!preserveText)
+        {
+            ExplanationText = string.Empty;
+            _rawStreamText = string.Empty;
+        }
+        ErrorMessage = string.Empty;
+        Messages.Clear();
+    }
+
+    private void UpdateContextMetadata(ContextInfo? context)
+    {
+        SourceBadge = context?.ContextBadge ?? string.Empty;
+        ConfidenceHint = context?.ConfidenceHint;
+    }
+
+    private void StopSpeech()
+    {
+        _speechService.Stop();
+        SetSpeakingTarget(SpeechTarget.None);
+    }
+
+    private async Task CancelAndDrainActiveRequestAsync()
+    {
+        _requestCts?.Cancel();
+        try
+        {
+            await _activeRequest;
+        }
+        catch
+        {
+            // Expected on cancellation.
+        }
+    }
+
+    private async Task SaveHistoryEntryAsync()
+    {
+        if (_currentContext is null || !_settingsManager.Settings.HistoryEnabled || string.IsNullOrWhiteSpace(ExplanationText))
+            return;
+
+        await _historyStore.SaveEntryAsync(new HistoryEntry
+        {
+            Timestamp = DateTimeOffset.UtcNow,
+            ModeName = CurrentMode.Name,
+            CaptureKind = _currentContext.CaptureKind,
+            AppName = _currentContext.AppName,
+            WindowTitle = _currentContext.WindowTitle,
+            CaptureMethod = _currentContext.CaptureMethod,
+            ContextConfidence = _currentContext.ContextConfidence,
+            SelectedText = _currentContext.SelectedText ?? string.Empty,
+            SurroundingTextBefore = _currentContext.SurroundingTextBefore,
+            SurroundingTextAfter = _currentContext.SurroundingTextAfter,
+            VisualTranscript = _currentContext.VisualTranscript,
+            VisualSummary = _currentContext.VisualSummary,
+            ResponseText = ExplanationText
+        });
+    }
+
+    private static string FriendlyErrorMessage(Exception ex) => ex switch
+    {
+        HttpRequestException => "Connection failed. Check your network and try again.",
+        TaskCanceledException => "Request timed out. Try again.",
+        IOException => "Connection lost. Check your network and try again.",
+        _ => ex.Message
+    };
+
+    private void FinalizeScreenshotResult()
+    {
+        var parsed = ParseScreenshotResponse(_rawStreamText);
+        ExplanationText = parsed.Explanation;
+
+        if (_currentContext is not null)
+        {
+            _currentContext = _currentContext with
+            {
+                VisualTranscript = parsed.ExtractedContent,
+                VisualSummary = parsed.ExtractedContent
+            };
+        }
+
+        UpdateContextMetadata(_currentContext);
+        RaisePropertyChanged(nameof(SelectedPreview));
+        RaisePropertyChanged(nameof(PreviewLabel));
+        RaisePropertyChanged(nameof(SupportsReaderActionSwitching));
+    }
+
+    private static string NormalizeDisplayText(string text) => text.TrimStart();
+
+    private static string BuildSelectionPreview(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return string.Empty;
+        var normalized = text.Replace('\r', ' ').Replace('\n', ' ').Trim();
+        if (normalized.Length <= 120) return normalized;
+        return normalized[..120].TrimEnd() + "...";
+    }
+
+    private static (string? ExtractedContent, string Explanation) ParseScreenshotResponse(string response)
+    {
+        var normalized = response.Trim();
+        if (normalized.Length == 0)
+            return (null, string.Empty);
+
+        var match = Regex.Match(
+            normalized,
+            @"(?is)Extracted content\s*:\s*(?<extracted>.+?)\s*Explanation\s*:\s*(?<explanation>.+)$");
+
+        if (match.Success)
+        {
+            return (
+                CleanScreenshotField(match.Groups["extracted"].Value),
+                CleanScreenshotField(match.Groups["explanation"].Value));
+        }
+
+        return (null, CleanScreenshotField(normalized));
+    }
+
+    private static string CleanScreenshotField(string value)
+    {
+        var normalized = value.Replace('\r', ' ').Replace('\n', ' ').Trim();
+        return normalized;
+    }
+}

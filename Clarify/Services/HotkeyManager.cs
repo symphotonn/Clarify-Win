@@ -1,0 +1,101 @@
+using System.Windows.Interop;
+using Clarify.Windows.Models;
+using Clarify.Windows.Utilities;
+
+namespace Clarify.Windows.Services;
+
+public sealed class HotkeyPressedEventArgs : EventArgs
+{
+    public required HotkeyCommand Command { get; init; }
+}
+
+public sealed class HotkeyManager : IDisposable
+{
+    private readonly Dictionary<HotkeyCommand, HotkeyBinding> _bindings = [];
+    private HwndSource? _hwndSource;
+
+    public event EventHandler<HotkeyPressedEventArgs>? HotkeyPressed;
+
+    public void Initialize()
+    {
+        var parameters = new HwndSourceParameters("ClarifyHotkeyWindow")
+        {
+            Width = 0,
+            Height = 0,
+            WindowStyle = 0x00000000
+        };
+        _hwndSource = new HwndSource(parameters);
+        _hwndSource.AddHook(WndProc);
+    }
+
+    public bool RegisterBindings(HotkeyBinding textHotkey, HotkeyBinding screenshotHotkey)
+    {
+        if (_hwndSource is null)
+            return false;
+
+        if (textHotkey.HasSameGestureAs(screenshotHotkey))
+            return false;
+
+        Unregister();
+
+        if (!Register(HotkeyCommand.TextExplain, textHotkey))
+        {
+            Unregister();
+            return false;
+        }
+
+        if (!Register(HotkeyCommand.ScreenshotExplain, screenshotHotkey))
+        {
+            Unregister();
+            return false;
+        }
+
+        return true;
+    }
+
+    public void Unregister()
+    {
+        if (_hwndSource is null)
+            return;
+
+        foreach (var command in _bindings.Keys.ToArray())
+            NativeMethods.UnregisterHotKey(_hwndSource.Handle, (int)command);
+
+        _bindings.Clear();
+    }
+
+    private bool Register(HotkeyCommand command, HotkeyBinding hotkey)
+    {
+        if (_hwndSource is null)
+            return false;
+
+        if (!NativeMethods.RegisterHotKey(_hwndSource.Handle, (int)command, hotkey.ModifierMask, hotkey.VirtualKey))
+            return false;
+
+        _bindings[command] = hotkey.Clone();
+        return true;
+    }
+
+    private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        if (msg == NativeMethods.WmHotkey &&
+            Enum.IsDefined(typeof(HotkeyCommand), wParam.ToInt32()))
+        {
+            HotkeyPressed?.Invoke(this, new HotkeyPressedEventArgs
+            {
+                Command = (HotkeyCommand)wParam.ToInt32()
+            });
+            handled = true;
+        }
+
+        return IntPtr.Zero;
+    }
+
+    public void Dispose()
+    {
+        Unregister();
+        _hwndSource?.RemoveHook(WndProc);
+        _hwndSource?.Dispose();
+        _hwndSource = null;
+    }
+}

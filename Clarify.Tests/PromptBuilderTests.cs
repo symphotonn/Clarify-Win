@@ -1,0 +1,86 @@
+using Clarify.Windows.Models;
+using Clarify.Windows.Services;
+using Xunit;
+
+namespace Clarify.Windows.Tests;
+
+public sealed class PromptBuilderTests
+{
+    private static readonly ContextInfo Context = new(
+        CaptureKind: CaptureKind.TextSelection,
+        SelectedText: "The mitochondria is the powerhouse of the cell.",
+        AppName: "msedge",
+        WindowTitle: "Biology article",
+        SurroundingTextBefore: "Cells need energy to function.",
+        SurroundingTextAfter: "This is why ATP matters.",
+        CaptureMethod: CaptureMethod.UiAutomation,
+        ContextConfidence: ContextConfidence.Full,
+        AnchorX: 100,
+        AnchorY: 100);
+
+    private static ReaderMode Mode(string id) =>
+        ReaderModeDefaults.CreateDefaults().First(m => m.Id == id);
+
+    [Fact]
+    public void Build_Explain_UsesExplainConstraints()
+    {
+        var prompt = PromptBuilder.Build(Context, Mode(ReaderModeDefaults.ExplainId));
+
+        Assert.Contains("1-2 very short sentences", prompt.Input);
+        Assert.Contains("simplest everyday words possible", prompt.Instructions);
+    }
+
+    [Fact]
+    public void Build_Simplify_UsesRewriteConstraints()
+    {
+        var prompt = PromptBuilder.Build(Context, Mode(ReaderModeDefaults.SimplifyId));
+
+        Assert.Contains("1-2 short sentences", prompt.Input);
+        Assert.Contains("Make it easy for a beginner", prompt.Instructions);
+    }
+
+    [Fact]
+    public void Build_Summarize_UsesBulletConstraints()
+    {
+        var prompt = PromptBuilder.Build(Context, Mode(ReaderModeDefaults.SummarizeId));
+
+        Assert.Contains("at most 3 bullet points", prompt.Input);
+        Assert.Contains("Summarize the selected text", prompt.Instructions);
+    }
+
+    [Fact]
+    public void Build_CustomMode_UsesInstructionAndLengthBudget()
+    {
+        var custom = new ReaderMode { Id = "custom", Name = "ELI5", Length = ModeLength.Long,
+            Instruction = "Explain like I am five years old." };
+
+        var prompt = PromptBuilder.Build(Context, custom);
+
+        Assert.Contains("Explain like I am five years old.", prompt.Instructions);
+        Assert.Contains("Reader action: ELI5", prompt.Input);
+        Assert.Equal(ReaderModeDefaults.MaxTokensFor(ModeLength.Long), prompt.MaxOutputTokens);
+    }
+
+    [Fact]
+    public void Build_Screenshot_UsesExtractedContentFormat()
+    {
+        var screenshotContext = new ContextInfo(
+            CaptureKind: CaptureKind.Screenshot,
+            SelectedText: null,
+            AppName: "Acrobat",
+            WindowTitle: "Worksheet",
+            SurroundingTextBefore: null,
+            SurroundingTextAfter: null,
+            CaptureMethod: CaptureMethod.Screenshot,
+            ContextConfidence: ContextConfidence.SelectionOnly,
+            AnchorX: 50,
+            AnchorY: 50,
+            ImageBytes: [1, 2, 3],
+            ImageMimeType: "image/png");
+
+        var prompt = PromptBuilder.Build(screenshotContext, Mode(ReaderModeDefaults.ExplainId));
+
+        Assert.Contains("Extracted content:", prompt.Instructions);
+        Assert.Contains("Capture type: screenshot image", prompt.Input);
+    }
+}

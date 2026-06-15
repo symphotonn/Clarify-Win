@@ -1,0 +1,70 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <RootNamespace>Clarify.Windows</RootNamespace>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon Condition="Exists('clarify.ico')">clarify.ico</ApplicationIcon>
+    <Version>1.0.0</Version>
+    <AssemblyTitle>Clarify</AssemblyTitle>
+    <Product>Clarify</Product>
+    <Description>Select text, press hotkey, get explanation.</Description>
+    <Copyright>Copyright © 2024</Copyright>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="H.NotifyIcon.Wpf" Version="2.2.0" />
+    <PackageReference Include="System.Drawing.Common" Version="9.0.0" />
+    <PackageReference Include="System.Speech" Version="9.0.0" />
+  </ItemGroup>
+  <!-- Generate app icon at build time if not present -->
+  <UsingTask TaskName="GenerateAppIcon" TaskFactory="RoslynCodeTaskFactory"
+             AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <OutputPath ParameterType="System.String" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Code Type="Fragment" Language="cs"><![CDATA[
+const int size = 32;
+var pixels = new byte[size * size * 4];
+for (int y = 0; y < size; y++) {
+    for (int x = 0; x < size; x++) {
+        float dx = x - 15.5f, dy = y - 15.5f;
+        float dist = (float)System.Math.Sqrt(dx * dx + dy * dy);
+        int bmpRow = size - 1 - y;
+        int offset = (bmpRow * size + x) * 4;
+        float radius = 15.0f;
+        if (dist <= radius - 0.5f) {
+            pixels[offset] = 0xF0; pixels[offset+1] = 0x5A;
+            pixels[offset+2] = 0x7F; pixels[offset+3] = 0xFF;
+        } else if (dist <= radius + 0.5f) {
+            byte a = (byte)((radius + 0.5f - dist) * 255);
+            pixels[offset] = 0xF0; pixels[offset+1] = 0x5A;
+            pixels[offset+2] = 0x7F; pixels[offset+3] = a;
+        }
+    }
+}
+int andMaskSize = size * (size / 8);
+int imageSize = 40 + pixels.Length + andMaskSize;
+using (var fs = new System.IO.FileStream(OutputPath, System.IO.FileMode.Create))
+using (var bw = new System.IO.BinaryWriter(fs)) {
+    bw.Write((short)0); bw.Write((short)1); bw.Write((short)1);
+    bw.Write((byte)size); bw.Write((byte)size); bw.Write((byte)0); bw.Write((byte)0);
+    bw.Write((short)1); bw.Write((short)32); bw.Write(imageSize); bw.Write(22);
+    bw.Write(40); bw.Write(size); bw.Write(size * 2);
+    bw.Write((short)1); bw.Write((short)32);
+    bw.Write(0); bw.Write(pixels.Length + andMaskSize); bw.Write(0); bw.Write(0); bw.Write(0); bw.Write(0);
+    bw.Write(pixels);
+    bw.Write(new byte[andMaskSize]);
+}]]></Code>
+    </Task>
+  </UsingTask>
+
+  <Target Name="_GenerateAppIcon" BeforeTargets="CoreCompile"
+          Condition="!Exists('$(ProjectDir)clarify.ico')">
+    <GenerateAppIcon OutputPath="$(ProjectDir)clarify.ico" />
+  </Target>
+</Project>

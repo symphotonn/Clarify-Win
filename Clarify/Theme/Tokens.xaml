@@ -1,0 +1,44 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <!-- ====================================================================
+         Clarify design tokens (non-color).
+         Color lives in ThemeManager.cs as Clarify* brushes (DynamicResource).
+         These tokens are static and merged once in App.xaml.
+         ==================================================================== -->
+
+    <!-- Typography -->
+    <FontFamily x:Key="AppFontFamily">Segoe UI Variable Text, Segoe UI</FontFamily>
+
+    <sys:Double x:Key="FontCaption">11</sys:Double>
+    <sys:Double x:Key="FontBody">13</sys:Double>
+    <sys:Double x:Key="FontReading">14</sys:Double>
+    <sys:Double x:Key="FontTitle">20</sys:Double>
+    <sys:Double x:Key="FontDisplay">22</sys:Double>
+
+    <!-- Spacing scale (raw doubles) -->
+    <sys:Double x:Key="SpaceXs">4</sys:Double>
+    <sys:Double x:Key="SpaceSm">8</sys:Double>
+    <sys:Double x:Key="SpaceMd">12</sys:Double>
+    <sys:Double x:Key="SpaceLg">16</sys:Double>
+    <sys:Double x:Key="SpaceXl">24</sys:Double>
+
+    <!-- Spacing scale (uniform Thickness, for Margin/Padding) -->
+    <Thickness x:Key="PadXs">4</Thickness>
+    <Thickness x:Key="PadSm">8</Thickness>
+    <Thickness x:Key="PadMd">12</Thickness>
+    <Thickness x:Key="PadLg">16</Thickness>
+    <Thickness x:Key="PadXl">24</Thickness>
+
+    <!-- Common button padding (horizontal, vertical) -->
+    <Thickness x:Key="PadButton">12,6</Thickness>
+    <Thickness x:Key="PadPill">10,5</Thickness>
+
+    <!-- Corner radii -->
+    <CornerRadius x:Key="RadiusSm">6</CornerRadius>
+    <CornerRadius x:Key="RadiusMd">8</CornerRadius>
+    <CornerRadius x:Key="RadiusLg">12</CornerRadius>
+    <CornerRadius x:Key="RadiusPill">999</CornerRadius>
+
+</ResourceDictionary>

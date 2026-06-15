@@ -1,0 +1,290 @@
+using System.Text;
+using System.Text.RegularExpressions;
+using Clarify.Windows.Models;
+
+namespace Clarify.Windows.Services;
+
+public static class PromptBuilder
+{
+    private enum ExplanationIntent
+    {
+        IdentifierLookup,
+        ConceptExplanation
+    }
+
+    private static readonly HashSet<string> CodeLikeAppNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Xcode", "Visual Studio Code", "Code", "IntelliJ IDEA", "Android Studio",
+        "Nova", "Terminal", "iTerm2",
+        // Windows IDEs
+        "devenv", "rider64", "notepad++", "WindowsTerminal", "wt",
+        "powershell", "cmd", "Code - Insiders", "Fleet"
+    };
+
+    private static readonly string[] CodeLikeURLKeywords =
+        ["github.com", "gitlab.com", "bitbucket.org"];
+
+    private static readonly string[] CodeLikeTitleKeywords =
+    [
+        ".swift", ".ts", ".tsx", ".js", ".py", ".kt", ".go", ".java", ".rb",
+        ".cs", ".cpp", ".c", ".h", ".rs", ".xaml", ".sln", ".csproj",
+        "pull request", "diff", "commit"
+    ];
+
+    private static readonly string[] DocsURLKeywords =
+        ["docs.", "documentation", "developer.apple.com", "devdocs.io", "mdn", "readthedocs", "wiki"];
+
+    private static readonly Regex CamelCaseRegex = new(@"^[a-z]+(?:[A-Z][a-z0-9]+)+$", RegexOptions.Compiled);
+    private static readonly Regex PascalCaseRegex = new(@"^[A-Z][a-z0-9]+(?:[A-Z][a-z0-9]+)+$", RegexOptions.Compiled);
+
+    public static PromptParts Build(ContextInfo context, ReaderMode mode)
+    {
+        if (context.CaptureKind == CaptureKind.Screenshot)
+            return BuildScreenshot(context);
+
+        var intent = InferIntent(context);
+        var selectedWordCount = WordCount(context.SelectedText);
+
+        var instructions = BuildInstructions(context, mode, intent);
+        var input = BuildInput(context, mode, intent);
+
+        var maxTokens = ReaderModeDefaults.MaxTokensFor(mode.Length);
+        if (selectedWordCount <= 4)
+            maxTokens = Math.Min(maxTokens, 96);
+
+        return new PromptParts(instructions, input, maxTokens);
+    }
+
+    public static string BuildChatSystemMessage(ContextInfo context, ReaderMode currentMode)
+    {
+        var parts = new List<string>
+        {
+            $"You are Clarify follow-up chat.\nThe current reader mode is {currentMode.Name}.\nAnswer the user's follow-up question directly in the first sentence.\nUse the prior explanation and provided source context.\nIf uncertain, provide your best guess first, then briefly note ambiguity.\nKeep responses concise and practical.\nAlways end with a complete sentence.",
+            $"Source context: {SourceSummary(context)}",
+            $"Context quality: {ContextQualitySummary(context)}"
+        };
+
+        var selectedText = Trimmed(context.SelectedText);
+        if (selectedText is not null)
+            parts.Add($"Selected text:\n{selectedText}");
+
+        var extracted = Trimmed(context.VisualTranscript) ?? Trimmed(context.VisualSummary);
+        if (extracted is not null)
+            parts.Add($"Extracted screenshot content:\n{extracted}");
+
+        var occurrenceContext = Trimmed(context.SelectedOccurrenceContext);
+        if (occurrenceContext is not null)
+            parts.Add($"Selected occurrence context:\n{occurrenceContext}");
+        var nearest = NearestContextSnippet(context);
+        if (nearest is not null)
+            parts.Add($"Nearest context lines:\n{nearest}");
+
+        if (context.IsConversationContext)
+            parts.Add("Treat chat-like source context as lower confidence.");
+
+        return string.Join("\n\n", parts);
+    }
+
+    private static PromptParts BuildScreenshot(ContextInfo context)
+    {
+        const string instructions =
+            "You are Clarify, a fast reading assistant.\n\n" +
+            "Primary task: explain what is in the screenshot in the simplest everyday words possible.\n\n" +
+            "First identify the most important visible formula, text, chart label, diagram label, or object.\n\n" +
+            "Return exactly two sections with these labels:\n" +
+            "Extracted content: <one short line>\n" +
+            "Explanation: <1-2 short sentences>\n\n" +
+            "If the screenshot contains readable text or a formula, the extracted content line should transcribe the most important part.\n" +
+            "If it is mostly a photo, chart, or diagram without clear text, the extracted content line should be a short detected-content summary instead.\n" +
+            "Use plain everyday words. Keep the explanation brief and beginner-friendly. Do not add filler.";
+
+        var input = string.Join(
+            "\n\n",
+            "Reader action: Explain",
+            $"Source: {SourceSummary(context)}",
+            "Capture type: screenshot image",
+            "Constraint: extracted content must be one short line.",
+            "Constraint: explanation must be 1-2 short sentences.",
+            "Constraint: if the image is a formula, preserve symbols exactly in the extracted content line.");
+
+        return new PromptParts(instructions, input, 220);
+    }
+
+    private static string BuildInstructions(ContextInfo context, ReaderMode mode, ExplanationIntent intent)
+    {
+        var parts = new List<string>
+        {
+            $"You are Clarify, a fast reading assistant for {AudienceFor(context)} readers.",
+            $"Primary task: {mode.Instruction}",
+            "Use the provided source context before general knowledge.",
+            "Keep the answer grounded in the selected text. Do not invent facts that are not supported by the selection or nearby context.",
+            "Optimize for instant understanding. Shorter and simpler is better.",
+            "The response must be complete. Never stop mid-sentence."
+        };
+
+        if (intent == ExplanationIntent.IdentifierLookup)
+            parts.Add("If the selection looks like an identifier or term, use the nearby context to disambiguate it.");
+
+        if (SourceLooksCodeLike(context))
+            parts.Add("The source looks technical. Preserve technical meaning, but keep the wording readable.");
+
+        if (context.IsConversationContext)
+            parts.Add("Conversation context may be noisy. Don't infer project structure from chat snippets.");
+
+        return string.Join("\n\n", parts);
+    }
+
+    private static string BuildInput(ContextInfo context, ReaderMode mode, ExplanationIntent intent)
+    {
+        var parts = new List<string>
+        {
+            $"Reader action: {mode.Name}",
+            $"Intent: {(intent == ExplanationIntent.IdentifierLookup ? "Identifier lookup" : "Concept explanation")}",
+            $"Source: {SourceSummary(context)}",
+            $"Context quality: {ContextQualitySummary(context)}",
+            $"Nearby context available: {(HasNearbyContext(context) ? "yes" : "no")}"
+        };
+
+        var occurrenceContext = Trimmed(context.SelectedOccurrenceContext);
+        if (occurrenceContext is not null)
+            parts.Add($"Selected occurrence context:\n{occurrenceContext}");
+
+        var nearest = NearestContextSnippet(context);
+        if (nearest is not null)
+            parts.Add($"Nearest context lines:\n{nearest}");
+
+        if (context.SelectedText is not null)
+        {
+            var text = context.SelectedText.Trim();
+            parts.Add($"Selected text:\n{text}");
+            if (WordCount(text) <= 4)
+                parts.Add("Constraint: explain in 1-2 sentences.");
+        }
+
+        parts.AddRange(ModeConstraints(mode));
+
+        return string.Join("\n\n", parts);
+    }
+
+    private static ExplanationIntent InferIntent(ContextInfo context)
+    {
+        var selected = (context.SelectedText ?? "").Trim();
+        if (LooksLikeIdentifier(selected))
+            return ExplanationIntent.IdentifierLookup;
+
+        if (SourceLooksCodeLike(context))
+        {
+            var wordCount = selected.Split((char[])[' ', '\t'], StringSplitOptions.RemoveEmptyEntries).Length;
+            if (wordCount <= 6)
+                return ExplanationIntent.IdentifierLookup;
+        }
+
+        return ExplanationIntent.ConceptExplanation;
+    }
+
+    private static bool SourceLooksCodeLike(ContextInfo context)
+    {
+        if (context.AppName is not null && CodeLikeAppNames.Contains(context.AppName))
+            return true;
+
+        var title = (context.WindowTitle ?? "").ToLowerInvariant();
+        if (CodeLikeTitleKeywords.Any(k => title.Contains(k)))
+            return true;
+
+        var sourceUrl = (context.SourceUrl ?? "").ToLowerInvariant();
+        if (CodeLikeURLKeywords.Any(k => sourceUrl.Contains(k)))
+            return true;
+
+        return false;
+    }
+
+    private static bool LooksLikeIdentifier(string text)
+    {
+        if (string.IsNullOrEmpty(text) || text.Any(char.IsWhiteSpace))
+            return false;
+        if (text.Contains('`') || text.Contains("::") || text.Contains("()") || text.Contains('.'))
+            return true;
+        if (text.Contains('_'))
+            return true;
+        if (CamelCaseRegex.IsMatch(text))
+            return true;
+        if (PascalCaseRegex.IsMatch(text))
+            return true;
+        return false;
+    }
+
+    private static string SourceSummary(ContextInfo context)
+    {
+        var segments = new List<string>();
+        var app = Trimmed(context.AppName);
+        if (app is not null) segments.Add(app);
+        var title = Trimmed(context.SourceHint ?? context.WindowTitle);
+        if (title is not null) segments.Add($"title: {title}");
+        var url = Trimmed(context.SourceUrl);
+        if (url is not null) segments.Add($"url: {url}");
+        return segments.Count == 0 ? "unknown" : string.Join(" | ", segments);
+    }
+
+    private static string ContextQualitySummary(ContextInfo context)
+    {
+        if (context.IsConversationContext)
+            return "conversation context excluded by default";
+        if (context.ContextConfidence == ContextConfidence.Full)
+            return "full selection context available";
+        if (Trimmed(context.SelectedOccurrenceContext) is not null)
+            return "selected occurrence available";
+        if (Trimmed(context.SurroundingLines) is not null)
+            return "nearby lines available";
+        return "no nearby context";
+    }
+
+    private static bool HasNearbyContext(ContextInfo context) =>
+        Trimmed(context.SelectedOccurrenceContext) is not null || Trimmed(context.SurroundingLines) is not null;
+
+    private static string? NearestContextSnippet(ContextInfo context)
+    {
+        var surrounding = Trimmed(context.SurroundingLines);
+        if (surrounding is null) return null;
+        var lines = surrounding.Split('\n')
+            .Select(l => l.Trim())
+            .Where(l => l.Length > 0)
+            .Take(2)
+            .ToArray();
+        return lines.Length == 0 ? null : string.Join("\n", lines);
+    }
+
+    private static string AudienceFor(ContextInfo context) =>
+        SourceLooksCodeLike(context) ? "mixed" : "everyday";
+
+    private static IEnumerable<string> ModeConstraints(ReaderMode mode)
+    {
+        yield return "Constraint: use plain, everyday words.";
+
+        if (mode.Constraints is { Count: > 0 })
+        {
+            foreach (var constraint in mode.Constraints)
+            {
+                var trimmed = constraint?.Trim();
+                if (!string.IsNullOrEmpty(trimmed))
+                    yield return $"Constraint: {trimmed}";
+            }
+        }
+        else
+        {
+            yield return $"Constraint: {ReaderModeDefaults.LengthConstraint(mode.Length)}";
+        }
+
+        yield return "Constraint: end with a complete sentence, not a fragment.";
+    }
+
+    private static int WordCount(string? text) => (text ?? string.Empty)
+        .Split((char[])[' ', '\t', '\n', '\r'], StringSplitOptions.RemoveEmptyEntries)
+        .Length;
+
+    private static string? Trimmed(string? text)
+    {
+        if (text is null) return null;
+        var value = text.Trim();
+        return value.Length == 0 ? null : value;
+    }
+}
