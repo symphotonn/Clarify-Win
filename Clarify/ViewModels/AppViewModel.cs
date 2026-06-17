@@ -539,6 +539,7 @@ public sealed class AppViewModel : ObservableObject
                 prompt.MaxOutputTokens,
                 cancellationToken);
 
+        var truncatedByLength = false;
         await foreach (var item in stream)
         {
             switch (item)
@@ -546,6 +547,9 @@ public sealed class AppViewModel : ObservableObject
                 case DeltaEvent delta:
                     _rawStreamText += delta.Text;
                     ExplanationText = NormalizeDisplayText(_rawStreamText);
+                    break;
+                case DoneEvent done:
+                    truncatedByLength = done.Reason == CompletionStopReason.Length;
                     break;
                 case ErrorEvent error:
                     Phase = OverlayPhase.Error;
@@ -562,7 +566,7 @@ public sealed class AppViewModel : ObservableObject
         }
 
         if (context.CaptureKind != CaptureKind.Screenshot &&
-            !CompletionQualityGate.IsComplete(ExplanationText))
+            ShouldAttemptRepair(ExplanationText, truncatedByLength))
         {
             await AttemptRepairAsync(apiKey, prompt, cancellationToken);
         }
@@ -602,6 +606,21 @@ public sealed class AppViewModel : ObservableObject
             if (_speakingTarget == SpeechTarget.Explanation)
                 SetSpeakingTarget(SpeechTarget.None);
         }
+    }
+
+    /// <summary>Repairs only genuinely truncated answers. "Missing terminal punctuation" alone is too
+    /// weak — it false-positives on non-prose output (IPA, lists, single terms, code) and would make
+    /// the model re-emit the answer (e.g. a doubled phonetic transcription). We repair only when the
+    /// API reports a length cap, or the text ends in a structurally dangling way.</summary>
+    private static bool ShouldAttemptRepair(string text, bool truncatedByLength)
+    {
+        if (truncatedByLength)
+            return true;
+
+        return CompletionQualityGate.Reasons(text).Any(reason => reason is
+            CompletionFailureReason.DanglingSuffix or
+            CompletionFailureReason.UnmatchedDelimiter or
+            CompletionFailureReason.UnmatchedQuote);
     }
 
     private async Task AttemptRepairAsync(string apiKey, PromptParts prompt, CancellationToken cancellationToken)

@@ -211,6 +211,34 @@ public sealed class AppViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task HandleHotkeyAsync_NonProseAnswer_DoesNotTriggerRepairRerequest()
+    {
+        Directory.CreateDirectory(_tempDirectory);
+        var captureService = new FakeTextCaptureService(new ContextInfo(
+            CaptureKind: CaptureKind.TextSelection,
+            SelectedText: "declaration",
+            AppName: "Chrome",
+            WindowTitle: "Trading docs",
+            SurroundingTextBefore: null,
+            SurroundingTextAfter: null,
+            CaptureMethod: CaptureMethod.Clipboard,
+            ContextConfidence: ContextConfidence.SelectionOnly,
+            AnchorX: 10,
+            AnchorY: 20));
+        // A phonetic transcription ends without terminal punctuation — must NOT be treated as truncated.
+        var streamingClient = new ScriptedStreamingClient("/ˌdɛkləˈreɪʃən/");
+        var settings = new SettingsManager(Path.Combine(_tempDirectory, "settings.json"));
+        await settings.UpdateAsync(s => s.ApiKey = "test-key");
+
+        var viewModel = new AppViewModel(captureService, new FakeScreenshotCaptureService(null), streamingClient, settings, new HistoryStore(Path.Combine(_tempDirectory, "history.json")), new FakeSpeechService());
+
+        await viewModel.HandleHotkeyAsync();
+
+        Assert.Equal("/ˌdɛkləˈreɪʃən/", viewModel.ExplanationText);
+        Assert.Equal(1, streamingClient.CallCount); // no second (repair) request that would double the text
+    }
+
+    [Fact]
     public async Task HandleScreenshotHotkeyAsync_UsesVisionPath_AndLocksReaderActions()
     {
         Directory.CreateDirectory(_tempDirectory);
@@ -333,6 +361,24 @@ public sealed class AppViewModelTests : IDisposable
         {
             VisionRequests.Add((instructions, input, imageMimeType, imageBytes));
             yield return new DeltaEvent("Extracted content: x^2 + y^2 = 1\nExplanation: It means the points that form a circle with radius 1.");
+            await Task.CompletedTask;
+        }
+    }
+
+    private sealed class ScriptedStreamingClient : OpenAIStreamingClient
+    {
+        private readonly string _response;
+        public int CallCount { get; private set; }
+
+        public ScriptedStreamingClient(string response) => _response = response;
+
+        public override Task WarmupAsync(string apiKey) => Task.CompletedTask;
+
+        public override async IAsyncEnumerable<StreamEvent> StreamAsync(string apiKey, string model, string instructions, string input, int maxOutputTokens, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
+        {
+            CallCount++;
+            yield return new DeltaEvent(_response);
+            yield return new DoneEvent(CompletionStopReason.Stop);
             await Task.CompletedTask;
         }
     }
