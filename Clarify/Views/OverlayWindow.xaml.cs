@@ -28,6 +28,7 @@ public partial class OverlayWindow : Window
     private Point _dragStartCursorScreen;
     private Point _dragStartWindowPosition;
     private OverlayPhase? _lastPhase;
+    private IntPtr _originForegroundWindow;
     private string _renderedModeSignature = string.Empty;
     private readonly List<Button> _modeButtons = new();
     private Button? _moreButton;
@@ -85,6 +86,10 @@ public partial class OverlayWindow : Window
 
     public void ShowAtPlacement(OverlayPlacementResult placement)
     {
+        // Remember the app the user triggered from. The overlay is non-activating, so this stays the
+        // foreground window; we use it to ignore global shortcuts once the user moves to another window.
+        _originForegroundWindow = NativeMethods.GetForegroundWindow();
+
         if (!_isNonActivating && _viewModel?.Phase != OverlayPhase.Chat)
             ApplyNonActivating(true);
 
@@ -171,6 +176,12 @@ public partial class OverlayWindow : Window
         if (phase is null or OverlayPhase.Empty or OverlayPhase.Chat)
             return;
 
+        // Esc dismisses from anywhere (harmless). The action keys (Enter/Ctrl+C/digits) would otherwise
+        // hijack normal typing in other apps, so only honor them while the user is still in the window
+        // they triggered from (or has focused the overlay itself).
+        if (vkCode != 0x1B && !ForegroundIsOriginOrOverlay())
+            return;
+
         Dispatcher.BeginInvoke(() =>
         {
             switch (vkCode)
@@ -196,6 +207,16 @@ public partial class OverlayWindow : Window
                 }
             }
         });
+    }
+
+    /// <summary>True when the user is still focused on the window they triggered from (the overlay is
+    /// non-activating, so that window stays foreground) or has clicked into the overlay itself.</summary>
+    private bool ForegroundIsOriginOrOverlay()
+    {
+        var foreground = NativeMethods.GetForegroundWindow();
+        if (foreground == _originForegroundWindow && foreground != IntPtr.Zero)
+            return true;
+        return foreground == new WindowInteropHelper(this).Handle;
     }
 
     private void StartCursorBlink()
