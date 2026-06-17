@@ -30,9 +30,9 @@ public sealed class ClipboardCaptureProvider : ITextCaptureProvider
         var couldOpen = false;
         var clipboardUpdated = false;
 
-        for (var attempt = 0; attempt < 5; attempt++)
+        for (var attempt = 0; attempt < 6; attempt++)
         {
-            await Task.Delay(attempt == 0 ? 120 : 45, cancellationToken);
+            await Task.Delay(attempt == 0 ? 70 : 30, cancellationToken);
             capturedText = TryGetClipboardText(out couldOpen);
             clipboardUpdated = NativeMethods.GetClipboardSequenceNumber() != originalSequence;
 

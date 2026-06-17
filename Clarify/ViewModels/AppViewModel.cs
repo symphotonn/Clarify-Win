@@ -169,6 +169,8 @@ public sealed class AppViewModel : ObservableObject
         _currentContext = null;
         CurrentMode = _settingsManager.ResolveDefaultMode();
         StopSpeech();
+        _speechService.ClearCache();
+        WarmConnection();
         RaisePropertyChanged(nameof(CanSpeakSelection));
         RaisePropertyChanged(nameof(SelectedPreview));
 
@@ -194,6 +196,8 @@ public sealed class AppViewModel : ObservableObject
         _currentContext = null;
         CurrentMode = _settingsManager.ResolveDefaultMode();
         StopSpeech();
+        _speechService.ClearCache();
+        WarmConnection();
         RaisePropertyChanged(nameof(CanSpeakSelection));
         RaisePropertyChanged(nameof(SelectedPreview));
         RaisePropertyChanged(nameof(PreviewLabel));
@@ -568,6 +572,36 @@ public sealed class AppViewModel : ObservableObject
 
         Phase = OverlayPhase.Result;
         await SaveHistoryEntryAsync();
+        TriggerVoiceOnResult(ExplanationText);
+    }
+
+    /// <summary>On completion: auto-read aloud if enabled, otherwise prefetch the cloud audio so a
+    /// later "Hear" press starts instantly. Both gated on opt-in settings.</summary>
+    private void TriggerVoiceOnResult(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+            return;
+
+        if (_settingsManager.AutoReadExplanation)
+            _ = AutoReadExplanationAsync(text);
+        else if (_settingsManager.PrefetchVoice)
+            _ = _speechService.PrewarmAsync(text);
+    }
+
+    /// <summary>Reads the explanation aloud without the toggle-off behavior of the Hear button.</summary>
+    private async Task AutoReadExplanationAsync(string text)
+    {
+        SetSpeakingTarget(SpeechTarget.Explanation);
+        try
+        {
+            await _speechService.SpeakAsync(text);
+        }
+        catch (OperationCanceledException) { /* superseded by a new request or a manual stop */ }
+        finally
+        {
+            if (_speakingTarget == SpeechTarget.Explanation)
+                SetSpeakingTarget(SpeechTarget.None);
+        }
     }
 
     private async Task AttemptRepairAsync(string apiKey, PromptParts prompt, CancellationToken cancellationToken)
@@ -622,6 +656,14 @@ public sealed class AppViewModel : ObservableObject
     {
         _speechService.Stop();
         SetSpeakingTarget(SpeechTarget.None);
+    }
+
+    /// <summary>Kicks off a throttled connection warm-up (overlaps capture) so the chat request that
+    /// follows skips the TLS handshake. Fire-and-forget; errors are swallowed inside the client.</summary>
+    private void WarmConnection()
+    {
+        _streamingClient.BaseUrl = _settingsManager.BaseUrl;
+        _ = _streamingClient.WarmupAsync(_settingsManager.ApiKey);
     }
 
     private async Task CancelAndDrainActiveRequestAsync()

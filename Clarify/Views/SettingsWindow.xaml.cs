@@ -112,6 +112,9 @@ public partial class SettingsWindow : Window
             ? settings.OpenAiVoiceModel
             : OpenAiModels[0];
 
+        AutoReadCheck.IsChecked = settings.AutoReadExplanation;
+        PrefetchVoiceCheck.IsChecked = settings.PrefetchVoice;
+
         // Setting IsChecked fires OnVoiceProviderChanged, which toggles the sub-panels.
         if (settings.VoiceProvider == VoiceProvider.OpenAI)
             VoiceOpenAiRadio.IsChecked = true;
@@ -141,6 +144,8 @@ public partial class SettingsWindow : Window
         s.OpenAiVoiceModel = OpenAiModelCombo.SelectedItem as string ?? OpenAiModels[0];
         s.VoiceBaseUrl = VoiceEndpointBox.Text.Trim();
         s.VoiceApiKey = VoiceKeyBox.Password.Trim();
+        s.AutoReadExplanation = AutoReadCheck.IsChecked == true;
+        s.PrefetchVoice = PrefetchVoiceCheck.IsChecked == true;
     }
 
     private async void OnPreviewVoiceClick(object sender, RoutedEventArgs e)
@@ -418,6 +423,8 @@ public partial class SettingsWindow : Window
         ScreenshotHotkeyError.Visibility = Visibility.Collapsed;
         HistoryEnabledCheck.IsChecked = true;
         UseContextCheck.IsChecked = true;
+        AutoReadCheck.IsChecked = false;
+        PrefetchVoiceCheck.IsChecked = false;
     }
 
     protected override void OnClosed(EventArgs e)

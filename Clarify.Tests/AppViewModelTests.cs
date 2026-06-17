@@ -146,6 +146,71 @@ public sealed class AppViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task HandleHotkeyAsync_AutoReadEnabled_SpeaksExplanationOnCompletion()
+    {
+        Directory.CreateDirectory(_tempDirectory);
+        var captureService = new FakeTextCaptureService(new ContextInfo(
+            CaptureKind: CaptureKind.TextSelection,
+            SelectedText: "branch",
+            AppName: "Chrome",
+            WindowTitle: "Glossary",
+            SurroundingTextBefore: null,
+            SurroundingTextAfter: null,
+            CaptureMethod: CaptureMethod.Clipboard,
+            ContextConfidence: ContextConfidence.SelectionOnly,
+            AnchorX: 10,
+            AnchorY: 20));
+        var streamingClient = new FakeStreamingClient();
+        var settings = new SettingsManager(Path.Combine(_tempDirectory, "settings.json"));
+        await settings.UpdateAsync(s =>
+        {
+            s.ApiKey = "test-key";
+            s.AutoReadExplanation = true;
+        });
+        var speech = new FakeSpeechService();
+
+        var viewModel = new AppViewModel(captureService, new FakeScreenshotCaptureService(null), streamingClient, settings, new HistoryStore(Path.Combine(_tempDirectory, "history.json")), speech);
+
+        await viewModel.HandleHotkeyAsync();
+
+        Assert.Equal(viewModel.ExplanationText, speech.SpokenText);
+        Assert.Null(speech.PrewarmedText);
+        Assert.True(speech.ClearCacheCount >= 1);
+    }
+
+    [Fact]
+    public async Task HandleHotkeyAsync_PrefetchEnabled_PrewarmsButDoesNotSpeak()
+    {
+        Directory.CreateDirectory(_tempDirectory);
+        var captureService = new FakeTextCaptureService(new ContextInfo(
+            CaptureKind: CaptureKind.TextSelection,
+            SelectedText: "branch",
+            AppName: "Chrome",
+            WindowTitle: "Glossary",
+            SurroundingTextBefore: null,
+            SurroundingTextAfter: null,
+            CaptureMethod: CaptureMethod.Clipboard,
+            ContextConfidence: ContextConfidence.SelectionOnly,
+            AnchorX: 10,
+            AnchorY: 20));
+        var streamingClient = new FakeStreamingClient();
+        var settings = new SettingsManager(Path.Combine(_tempDirectory, "settings.json"));
+        await settings.UpdateAsync(s =>
+        {
+            s.ApiKey = "test-key";
+            s.PrefetchVoice = true;
+        });
+        var speech = new FakeSpeechService();
+
+        var viewModel = new AppViewModel(captureService, new FakeScreenshotCaptureService(null), streamingClient, settings, new HistoryStore(Path.Combine(_tempDirectory, "history.json")), speech);
+
+        await viewModel.HandleHotkeyAsync();
+
+        Assert.Equal(viewModel.ExplanationText, speech.PrewarmedText);
+        Assert.Null(speech.SpokenText);
+    }
+
+    [Fact]
     public async Task HandleScreenshotHotkeyAsync_UsesVisionPath_AndLocksReaderActions()
     {
         Directory.CreateDirectory(_tempDirectory);
@@ -254,6 +319,9 @@ public sealed class AppViewModelTests : IDisposable
         public List<(string Instructions, string Input)> Requests { get; } = [];
         public List<(string Instructions, string Input, string MimeType, byte[] ImageBytes)> VisionRequests { get; } = [];
 
+        // Keep tests hermetic — no real network warm-up.
+        public override Task WarmupAsync(string apiKey) => Task.CompletedTask;
+
         public override async IAsyncEnumerable<StreamEvent> StreamAsync(string apiKey, string model, string instructions, string input, int maxOutputTokens, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
         {
             Requests.Add((instructions, input));
@@ -281,6 +349,8 @@ public sealed class AppViewModelTests : IDisposable
     {
         public bool IsAvailable => true;
         public string? SpokenText { get; private set; }
+        public string? PrewarmedText { get; private set; }
+        public int ClearCacheCount { get; private set; }
 
         public IReadOnlyList<string> GetLocalVoices() => Array.Empty<string>();
 
@@ -289,6 +359,14 @@ public sealed class AppViewModelTests : IDisposable
             SpokenText = text;
             return Task.CompletedTask;
         }
+
+        public Task PrewarmAsync(string text, CancellationToken cancellationToken = default)
+        {
+            PrewarmedText = text;
+            return Task.CompletedTask;
+        }
+
+        public void ClearCache() => ClearCacheCount++;
 
         public void Stop()
         {

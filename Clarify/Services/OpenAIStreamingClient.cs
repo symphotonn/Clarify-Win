@@ -12,6 +12,9 @@ public class OpenAIStreamingClient : IDisposable
     private readonly HttpClient _httpClient;
     private readonly bool _ownsHttpClient;
 
+    private DateTime _lastWarmupUtc = DateTime.MinValue;
+    private static readonly TimeSpan WarmupInterval = TimeSpan.FromSeconds(60);
+
     /// <summary>OpenAI-compatible base URL (include the version segment). Set per session from settings.</summary>
     public string BaseUrl { get; set; } = "https://api.openai.com/v1";
 
@@ -22,6 +25,30 @@ public class OpenAIStreamingClient : IDisposable
         {
             Timeout = TimeSpan.FromSeconds(30)
         };
+    }
+
+    /// <summary>Best-effort, fire-and-forget: opens a pooled TLS connection to the API host so the
+    /// first real request skips the handshake. Throttled, result and errors ignored.</summary>
+    public virtual async Task WarmupAsync(string apiKey)
+    {
+        var now = DateTime.UtcNow;
+        if (now - _lastWarmupUtc < WarmupInterval)
+            return;
+        _lastWarmupUtc = now;
+
+        try
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, $"{BaseUrl}/models");
+            if (!string.IsNullOrWhiteSpace(apiKey))
+                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            using var response = await _httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cts.Token);
+            // We only care that the connection is now pooled; the status/body are irrelevant.
+        }
+        catch (Exception ex)
+        {
+            Logger.Info($"Connection warm-up skipped: {ex.Message}");
+        }
     }
 
     public virtual IAsyncEnumerable<StreamEvent> StreamAsync(

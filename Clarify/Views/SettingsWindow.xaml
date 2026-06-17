@@ -255,15 +255,17 @@
                                      Content="Cloud voice (OpenAI-compatible) — natural, uses an API key"
                                      Checked="OnVoiceProviderChanged" />
 
+                        <!-- Speed applies to both engines (System.Speech rate / OpenAI speed). -->
+                        <TextBlock Text="Speed (slower ‹ › faster)" Style="{StaticResource FieldLabel}" />
+                        <Slider x:Name="VoiceRateSlider" Minimum="-10" Maximum="10"
+                                TickFrequency="1" IsSnapToTickEnabled="True"
+                                AutomationProperties.Name="Speaking speed"
+                                Margin="0,0,0,12" />
+
                         <!-- Local (device) voice options -->
                         <StackPanel x:Name="LocalVoicePanel">
                             <TextBlock Text="Voice" Style="{StaticResource FieldLabel}" />
                             <ComboBox x:Name="LocalVoiceCombo" Margin="0,0,0,12" />
-                            <TextBlock Text="Speed" Style="{StaticResource FieldLabel}" />
-                            <Slider x:Name="VoiceRateSlider" Minimum="-10" Maximum="10"
-                                    TickFrequency="1" IsSnapToTickEnabled="True"
-                                    AutomationProperties.Name="Speaking speed"
-                                    Margin="0,0,0,12" />
                             <TextBlock Text="Volume" Style="{StaticResource FieldLabel}" />
                             <Slider x:Name="VoiceVolumeSlider" Minimum="0" Maximum="100"
                                     TickFrequency="10" IsSnapToTickEnabled="True"
@@ -316,6 +318,23 @@
                                 </StackPanel>
                             </Expander>
                         </StackPanel>
+
+                        <CheckBox x:Name="AutoReadCheck"
+                                  Content="Read the explanation aloud automatically"
+                                  Foreground="{DynamicResource ClarifyBody}"
+                                  FontSize="{StaticResource FontBody}"
+                                  Margin="0,16,0,0" />
+                        <TextBlock Text="Speaks each explanation as soon as it finishes — no Hear click needed."
+                                   Style="{StaticResource FieldHint}"
+                                   Margin="24,4,0,0" />
+                        <CheckBox x:Name="PrefetchVoiceCheck"
+                                  Content="Prefetch cloud audio for instant playback"
+                                  Foreground="{DynamicResource ClarifyBody}"
+                                  FontSize="{StaticResource FontBody}"
+                                  Margin="0,16,0,0" />
+                        <TextBlock Text="Synthesizes the audio in the background when the explanation is ready, so Hear starts instantly. Uses a small TTS charge each time."
+                                   Style="{StaticResource FieldHint}"
+                                   Margin="24,4,0,0" />
 
                         <Button x:Name="PreviewVoiceButton"
                                 Content="Preview voice"

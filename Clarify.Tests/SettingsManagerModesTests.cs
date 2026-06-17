@@ -119,6 +119,38 @@ public sealed class SettingsManagerModesTests : IDisposable
         Assert.Equal(0, manager.VoiceVolume);
     }
 
+    [Theory]
+    [InlineData(0, 1.0)]    // neutral = normal speed
+    [InlineData(10, 2.0)]   // max = 2x, within OpenAI's natural range
+    [InlineData(-10, 0.5)]  // min = half speed
+    [InlineData(5, 1.5)]
+    [InlineData(99, 2.0)]   // clamped before mapping
+    public void VoiceRateToSpeed_MapsRateToOpenAiSpeedMultiplier(int rate, double expected)
+    {
+        Assert.Equal(expected, AppSettings.VoiceRateToSpeed(rate));
+    }
+
+    [Fact]
+    public async Task VoiceSpeedupToggles_RoundTripThroughDisk()
+    {
+        var path = SettingsPath;
+        var manager = new SettingsManager(path);
+        await manager.UpdateAsync(s =>
+        {
+            s.AutoReadExplanation = true;
+            s.PrefetchVoice = true;
+        });
+
+        var reloaded = new SettingsManager(path);
+        await reloaded.LoadAsync();
+
+        Assert.True(reloaded.AutoReadExplanation);
+        Assert.True(reloaded.PrefetchVoice);
+        // Defaults stay off for a fresh settings object.
+        Assert.False(new AppSettings().AutoReadExplanation);
+        Assert.False(new AppSettings().PrefetchVoice);
+    }
+
     [Fact]
     public void ResolveDefaultMode_HonorsConfiguredDefault()
     {

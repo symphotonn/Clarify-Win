@@ -51,11 +51,14 @@ public sealed class SettingsManager
     public VoiceProvider VoiceProvider => _settings.VoiceProvider;
     public string LocalVoiceName => _settings.LocalVoiceName;
     public int VoiceRate => Math.Clamp(_settings.VoiceRate, -10, 10);
+    public double OpenAiVoiceSpeed => AppSettings.VoiceRateToSpeed(VoiceRate);
     public int VoiceVolume => Math.Clamp(_settings.VoiceVolume, 0, 100);
     public string OpenAiVoiceName => _settings.OpenAiVoiceName;
     public string OpenAiVoiceModel => _settings.OpenAiVoiceModel;
     public string VoiceApiKey => _settings.EffectiveVoiceApiKey;
     public string VoiceBaseUrl => _settings.EffectiveVoiceBaseUrl;
+    public bool AutoReadExplanation => _settings.AutoReadExplanation;
+    public bool PrefetchVoice => _settings.PrefetchVoice;
     public IReadOnlyList<ReaderMode> Modes => _settings.Modes;
     public IReadOnlyList<ReaderMode> EnabledModes => _settings.Modes.Where(m => m.Enabled).ToList();
     public bool ApiKeyFromEnvironment => _settings.ApiKeyFromEnvironment;

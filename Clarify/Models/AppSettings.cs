@@ -37,8 +37,20 @@ public sealed class AppSettings
     /// <summary>Installed local voice name (empty = system default voice).</summary>
     public string LocalVoiceName { get; set; } = string.Empty;
 
-    /// <summary>Local speaking rate, System.Speech range -10..10 (negative = slower).</summary>
-    public int VoiceRate { get; set; } = -1;
+    /// <summary>Speaking rate, range -10..10 (0 = normal, negative = slower, positive = faster).
+    /// Applies to both engines: drives System.Speech's Rate locally and the OpenAI TTS speed
+    /// multiplier in the cloud (see <see cref="VoiceRateToSpeed"/>).</summary>
+    public int VoiceRate { get; set; } = 0;
+
+    /// <summary>Maps the -10..10 rate to an OpenAI TTS <c>speed</c> multiplier (0.5×..2.0×; 0 = 1.0×).
+    /// Positive steps are coarser than negative so the slider reaches a useful "faster" without
+    /// pushing past OpenAI's natural-sounding range.</summary>
+    public static double VoiceRateToSpeed(int rate)
+    {
+        rate = Math.Clamp(rate, -10, 10);
+        var speed = rate >= 0 ? 1.0 + rate * 0.1 : 1.0 + rate * 0.05;
+        return Math.Round(speed, 2);
+    }
 
     /// <summary>Local volume, 0..100.</summary>
     public int VoiceVolume { get; set; } = 100;
@@ -55,6 +67,15 @@ public sealed class AppSettings
 
     /// <summary>Cloud voice API key. Empty = reuse the main API key.</summary>
     public string VoiceApiKey { get; set; } = string.Empty;
+
+    /// <summary>When true, the explanation is read aloud automatically once it finishes generating
+    /// (no "Hear" click needed). Off by default.</summary>
+    public bool AutoReadExplanation { get; set; } = false;
+
+    /// <summary>When true, cloud voice audio is synthesized in the background as soon as the
+    /// explanation completes, so pressing "Hear" plays instantly. Costs a TTS charge each time. Off
+    /// by default.</summary>
+    public bool PrefetchVoice { get; set; } = false;
 
     /// <summary>Resolved voice key (voice key if set, else the main key).</summary>
     public string EffectiveVoiceApiKey =>

@@ -1,6 +1,7 @@
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.IO;
+using System.Net.Http;
 using System.Windows;
 using Clarify.Windows.Models;
 using Clarify.Windows.Services;
@@ -17,6 +18,7 @@ public partial class App : Application
     private TaskbarIcon? _trayIcon;
     private HotkeyManager? _hotkeyManager;
     private SettingsManager? _settingsManager;
+    private HttpClient? _httpClient;
     private OpenAIStreamingClient? _streamingClient;
     private HistoryStore? _historyStore;
     private OverlayPlacementResolver? _overlayPlacementResolver;
@@ -58,12 +60,24 @@ public partial class App : Application
             Logger.Info($"Settings loaded (theme: {_settingsManager.ThemeName})");
             ThemeManager.Apply(_settingsManager.ThemeName);
 
+            // One pooled HttpClient (HTTP/2 + keep-alive) shared by the chat stream and cloud TTS so
+            // the TLS connection stays hot between requests.
+            var handler = new SocketsHttpHandler
+            {
+                PooledConnectionLifetime = TimeSpan.FromMinutes(10),
+                PooledConnectionIdleTimeout = TimeSpan.FromMinutes(2),
+                EnableMultipleHttp2Connections = true,
+                KeepAlivePingDelay = TimeSpan.FromSeconds(30),
+                KeepAlivePingTimeout = TimeSpan.FromSeconds(10)
+            };
+            _httpClient = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(30) };
+
             var captureService = new TextCaptureService();
             _screenshotCaptureService = new ScreenshotCaptureService();
-            _streamingClient = new OpenAIStreamingClient();
+            _streamingClient = new OpenAIStreamingClient(_httpClient);
             _historyStore = new HistoryStore();
             _overlayPlacementResolver = new OverlayPlacementResolver();
-            _speechService = new SpeechService(_settingsManager);
+            _speechService = new SpeechService(_settingsManager, _httpClient);
             _viewModel = new AppViewModel(captureService, _screenshotCaptureService, _streamingClient, _settingsManager, _historyStore, _speechService);
 
             _viewModel.OverlayShowRequested += OnOverlayShowRequested;
@@ -95,6 +109,10 @@ public partial class App : Application
                 ShowOnboarding();
                 OpenSettings();
             }
+
+            // Warm the API connection now so the first explanation skips the TLS handshake.
+            _streamingClient.BaseUrl = _settingsManager.BaseUrl;
+            _ = _streamingClient.WarmupAsync(_settingsManager.ApiKey);
 
             Logger.Info("Clarify started successfully");
         }
@@ -347,6 +365,7 @@ public partial class App : Application
         _hotkeyManager?.Dispose();
         _streamingClient?.Dispose();
         _speechService?.Dispose();
+        _httpClient?.Dispose();
         _trayIcon?.Dispose();
         _overlayWindow?.Close();
         _settingsWindow?.Close();
