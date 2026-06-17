@@ -119,23 +119,23 @@ public static class PromptBuilder
         {
             $"You are Clarify, a fast reading assistant for {AudienceFor(context)} readers.",
             $"Primary task: {mode.Instruction}",
-            "Explain the user's SELECTED TEXT specifically: what it means or what it refers to.",
-            "Optimize for instant understanding. Shorter and simpler is better.",
+            "Do exactly what the task asks, applied to the user's SELECTED TEXT. Output only what the task asks for — do not add explanations, definitions, notes, or extra sections unless the task explicitly requests them.",
+            "Optimize for a fast, precise answer. Shorter is better.",
             "The response must be complete. Never stop mid-sentence."
         };
 
         if (useContext)
         {
-            parts.Insert(3, "Use the surrounding context to interpret the selection in context. Do NOT explain other terms or concepts from the surrounding text, even if they seem more interesting.");
-            parts.Insert(4, "Use the provided source context before general knowledge. Do not invent facts that are not supported by the selection or nearby context.");
+            parts.Insert(3, "Use the surrounding context to interpret the selection correctly. Do NOT shift your answer onto other terms or concepts from the surrounding text, even if they seem more interesting.");
+            parts.Insert(4, "Prefer the provided source context over general knowledge. Do not invent facts that are not supported by the selection or nearby context.");
         }
         else
         {
-            parts.Insert(3, "Explain the selection on its own (dictionary-style); no surrounding context is provided.");
+            parts.Insert(3, "Treat the selection on its own; no surrounding context is provided.");
         }
 
         if (useContext && intent == ExplanationIntent.IdentifierLookup)
-            parts.Add("If the selection looks like an identifier or term, use the nearby context to disambiguate it.");
+            parts.Add("If the selection looks like an identifier or term, use the nearby context to resolve which one it is.");
 
         if (SourceLooksCodeLike(context))
             parts.Add("The source looks technical. Preserve technical meaning, but keep the wording readable.");
@@ -150,16 +150,17 @@ public static class PromptBuilder
     {
         var parts = new List<string> { $"Reader action: {mode.Name}" };
 
-        // Lead with the thing to explain so the model can't drift onto a nearby concept.
+        // Lead with the target text so the model applies the task to it and can't drift onto a nearby concept.
         if (context.SelectedText is not null)
         {
             var text = context.SelectedText.Trim();
-            parts.Add($"TEXT TO EXPLAIN (the user's selection):\n{text}");
+            parts.Add($"SELECTED TEXT (apply the task to this):\n{text}");
             if (WordCount(text) <= 4)
-                parts.Add("Constraint: explain this selected term itself as used here (e.g. what it refers to), not the surrounding passage. 1-2 sentences.");
+                parts.Add("Constraint: apply the task to this exact term as used here, not to the surrounding passage.");
         }
 
-        parts.Add($"Intent: {(intent == ExplanationIntent.IdentifierLookup ? "Identifier lookup" : "Concept explanation")}");
+        if (intent == ExplanationIntent.IdentifierLookup)
+            parts.Add("Note: the selection looks like an identifier or term.");
         parts.Add($"Source: {SourceSummary(context)}");
 
         if (useContext)
@@ -168,7 +169,7 @@ public static class PromptBuilder
 
             var occurrenceContext = Trimmed(context.SelectedOccurrenceContext);
             if (occurrenceContext is not null)
-                parts.Add($"Surrounding context (only to interpret the selection — do not explain it):\n{occurrenceContext}");
+                parts.Add($"Surrounding context (only to interpret the selection — do not act on it):\n{occurrenceContext}");
 
             var nearest = NearestContextSnippet(context);
             if (nearest is not null)

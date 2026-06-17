@@ -116,8 +116,8 @@ public static class ReaderModeDefaults
     /// <summary>Generic length constraint used for custom modes that declare no explicit constraints.</summary>
     public static string LengthConstraint(ModeLength length) => length switch
     {
-        ModeLength.Short => "keep it to 1-2 short sentences.",
-        ModeLength.Medium => "keep it brief — a few short sentences or up to 3 bullet points.",
+        ModeLength.Short => "keep it to one or two short lines.",
+        ModeLength.Medium => "keep it brief — a few short lines or up to 3 bullet points.",
         ModeLength.Long => "be thorough but stay concise and skip filler.",
         _ => "keep it concise."
     };

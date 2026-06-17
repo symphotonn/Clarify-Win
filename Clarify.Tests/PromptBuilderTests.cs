@@ -60,6 +60,22 @@ public sealed class PromptBuilderTests
     }
 
     [Fact]
+    public void Build_CustomMode_IsTaskNeutral_DoesNotForceExplanation()
+    {
+        var phonetic = new ReaderMode { Id = "phonetic", Name = "Phonetic", Length = ModeLength.Short,
+            Instruction = "Give me the phonetic symbols of the texts." };
+
+        var prompt = PromptBuilder.Build(Context, phonetic);
+
+        // The mode's own task drives the prompt...
+        Assert.Contains("Give me the phonetic symbols of the texts.", prompt.Instructions);
+        Assert.Contains("Output only what the task asks for", prompt.Instructions);
+        // ...and no hardcoded "explain the selection" directive is layered on top.
+        Assert.DoesNotContain("Explain the user's SELECTED TEXT", prompt.Instructions);
+        Assert.DoesNotContain("explain this selected term", prompt.Input);
+    }
+
+    [Fact]
     public void Build_CustomMode_UsesInstructionAndLengthBudget()
     {
         var custom = new ReaderMode { Id = "custom", Name = "ELI5", Length = ModeLength.Long,
