@@ -1,6 +1,7 @@
 <Window x:Class="Clarify.Windows.Views.SettingsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:res="clr-namespace:Clarify.Windows.Resources"
         Title="Clarify Settings"
         Width="620" Height="560"
         WindowStartupLocation="CenterScreen"
@@ -145,6 +146,13 @@
                                   DisplayMemberPath="DisplayName"
                                   AutomationProperties.Name="Response language" />
                         <TextBlock Text="Language for explanations and answers. “Auto” replies in the same language as the selected text. The cloud voice reads whichever language is used."
+                                   Style="{StaticResource FieldHint}" />
+
+                        <TextBlock Text="{x:Static res:Strings.SettingsDisplayLanguage}" Style="{StaticResource FieldLabel}" Margin="0,18,0,0" />
+                        <ComboBox x:Name="DisplayLanguageCombo"
+                                  DisplayMemberPath="DisplayName"
+                                  AutomationProperties.Name="{x:Static res:Strings.SettingsDisplayLanguage}" />
+                        <TextBlock Text="{x:Static res:Strings.SettingsDisplayLanguageHint}"
                                    Style="{StaticResource FieldHint}" />
                     </StackPanel>
                 </ScrollViewer>

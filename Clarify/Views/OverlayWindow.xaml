@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="clr-namespace:Clarify.Windows.Views.Controls"
         xmlns:models="clr-namespace:Clarify.Windows.Models"
+        xmlns:res="clr-namespace:Clarify.Windows.Resources"
         WindowStyle="None"
         AllowsTransparency="True"
         Background="Transparent"
@@ -66,8 +67,8 @@
                             Style="{StaticResource SubtleButton}"
                             Padding="6,2"
                             VerticalAlignment="Center"
-                            AutomationProperties.Name="Close"
-                            AutomationProperties.HelpText="Shortcut: Esc"
+                            AutomationProperties.Name="{x:Static res:Strings.OverlayCloseName}"
+                            AutomationProperties.HelpText="{x:Static res:Strings.OverlayCloseHelp}"
                             Click="OnCloseClick">
                         <TextBlock Text="&#xE711;" FontFamily="Segoe MDL2 Assets" FontSize="10" />
                     </Button>
@@ -94,7 +95,7 @@
                                     Padding="9,4"
                                     Margin="8,0,0,0"
                                     VerticalAlignment="Center"
-                                    AutomationProperties.Name="Hear explanation aloud"
+                                    AutomationProperties.Name="{x:Static res:Strings.OverlayHearName}"
                                     Click="OnHearClick"
                                     Visibility="Collapsed">
                                 <StackPanel Orientation="Horizontal">
@@ -104,7 +105,7 @@
                                                VerticalAlignment="Center"
                                                Margin="0,0,5,0" />
                                     <TextBlock x:Name="HearButtonText"
-                                               Text="Hear"
+                                               Text="{x:Static res:Strings.OverlayHear}"
                                                FontSize="{StaticResource FontCaption}"
                                                FontWeight="SemiBold"
                                                VerticalAlignment="Center" />
@@ -116,7 +117,7 @@
                                     Padding="4,2"
                                     Margin="0,0,6,0"
                                     VerticalAlignment="Center"
-                                    AutomationProperties.Name="Pronounce the selected text"
+                                    AutomationProperties.Name="{x:Static res:Strings.OverlaySpeakSelectionName}"
                                     Click="OnSpeakSelectionClick"
                                     Visibility="Collapsed">
                                 <TextBlock x:Name="SpeakSelectionGlyph"
@@ -163,11 +164,11 @@
                                 Visibility="Collapsed">
                         <Button x:Name="ChatButton"
                                 Style="{StaticResource PrimaryButton}"
-                                AutomationProperties.Name="Open follow-up chat"
-                                AutomationProperties.HelpText="Shortcut: Enter"
+                                AutomationProperties.Name="{x:Static res:Strings.OverlayChatName}"
+                                AutomationProperties.HelpText="{x:Static res:Strings.OverlayChatHelp}"
                                 Click="OnChatClick">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="Chat" VerticalAlignment="Center" />
+                                <TextBlock Text="{x:Static res:Strings.OverlayChat}" VerticalAlignment="Center" />
                                 <Border Style="{StaticResource KeyCapOnAccent}" Margin="8,0,0,0">
                                     <TextBlock Text="Enter"
                                                FontSize="{StaticResource FontCaption}"
@@ -178,11 +179,11 @@
                         <Button x:Name="CopyButton"
                                 Style="{StaticResource SecondaryButton}"
                                 Margin="8,0,0,0"
-                                AutomationProperties.Name="Copy explanation"
-                                AutomationProperties.HelpText="Shortcut: Ctrl+C"
+                                AutomationProperties.Name="{x:Static res:Strings.OverlayCopyName}"
+                                AutomationProperties.HelpText="{x:Static res:Strings.OverlayCopyHelp}"
                                 Click="OnCopyClick">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock x:Name="CopyButtonText" Text="Copy" VerticalAlignment="Center" />
+                                <TextBlock x:Name="CopyButtonText" Text="{x:Static res:Strings.OverlayCopy}" VerticalAlignment="Center" />
                                 <Border Style="{StaticResource KeyCapOnSurface}" Margin="8,0,0,0">
                                     <TextBlock Text="Ctrl+C"
                                                FontSize="{StaticResource FontCaption}"
@@ -232,8 +233,8 @@
                                  CaretBrush="{DynamicResource ClarifyBody}"
                                  FontSize="{StaticResource FontBody}"
                                  AcceptsReturn="False"
-                                 AutomationProperties.Name="Chat message"
-                                 AutomationProperties.HelpText="Type a follow-up question and press Enter" />
+                                 AutomationProperties.Name="{x:Static res:Strings.OverlayChatInputName}"
+                                 AutomationProperties.HelpText="{x:Static res:Strings.OverlayChatInputHelp}" />
                     </Border>
                 </StackPanel>
 
@@ -243,7 +244,7 @@
                                    Foreground="{DynamicResource ClarifyError}"
                                    FontSize="16"
                                    Margin="0,0,6,0" />
-                        <TextBlock Text="Error"
+                        <TextBlock Text="{x:Static res:Strings.OverlayError}"
                                    Foreground="{DynamicResource ClarifyError}"
                                    FontSize="{StaticResource FontReading}"
                                    FontWeight="SemiBold" />
@@ -254,10 +255,10 @@
                                FontSize="{StaticResource FontBody}"
                                AutomationProperties.LiveSetting="Assertive" />
                     <Button Style="{StaticResource PrimaryButton}"
-                            Content="Retry"
+                            Content="{x:Static res:Strings.OverlayRetry}"
                             Margin="0,12,0,0"
                             HorizontalAlignment="Left"
-                            AutomationProperties.Name="Retry"
+                            AutomationProperties.Name="{x:Static res:Strings.OverlayRetryName}"
                             Click="OnRetryClick" />
                 </StackPanel>
             </Grid>

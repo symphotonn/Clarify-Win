@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Threading;
 using Clarify.Windows.Models;
+using Clarify.Windows.Resources;
 using Clarify.Windows.Services;
 using Clarify.Windows.Theme;
 
@@ -20,6 +21,7 @@ public partial class SettingsWindow : Window
 
     private readonly SettingsManager _settingsManager;
     private readonly Func<HotkeyBinding, HotkeyBinding, bool>? _tryRegisterHotkeys;
+    private readonly Action? _restartApp;
     private HotkeyCaptureTarget _captureTarget;
     private HotkeyBinding _pendingHotkey;
     private HotkeyBinding _pendingScreenshotHotkey;
@@ -35,10 +37,11 @@ public partial class SettingsWindow : Window
     private static readonly string[] OpenAiModels =
         { "tts-1", "tts-1-hd", "gpt-4o-mini-tts" };
 
-    public SettingsWindow(SettingsManager settingsManager, Func<HotkeyBinding, HotkeyBinding, bool>? tryRegisterHotkeys = null)
+    public SettingsWindow(SettingsManager settingsManager, Func<HotkeyBinding, HotkeyBinding, bool>? tryRegisterHotkeys = null, Action? restartApp = null)
     {
         _settingsManager = settingsManager;
         _tryRegisterHotkeys = tryRegisterHotkeys;
+        _restartApp = restartApp;
         _pendingHotkey = settingsManager.Hotkey.Clone();
         _pendingScreenshotHotkey = settingsManager.ScreenshotHotkey.Clone();
 
@@ -88,6 +91,10 @@ public partial class SettingsWindow : Window
         ResponseLanguageCombo.ItemsSource = ResponseLanguages.All;
         ResponseLanguageCombo.SelectedItem = ResponseLanguages.Resolve(settings.ResponseLanguage);
 
+        DisplayLanguageCombo.ItemsSource = BuildDisplayLanguageOptions();
+        DisplayLanguageCombo.SelectedItem = ((IReadOnlyList<DisplayLanguageOption>)DisplayLanguageCombo.ItemsSource)
+            .FirstOrDefault(o => o.Code == LocalizationManager.Resolve(settings.DisplayLanguage).Code);
+
         LoadVoiceSettings(settings);
     }
 
@@ -124,6 +131,12 @@ public partial class SettingsWindow : Window
         else
             VoiceLocalRadio.IsChecked = true;
     }
+
+    /// <summary>The supported UI languages, with the "Auto" entry's label localized to the current UI language.</summary>
+    private static IReadOnlyList<DisplayLanguageOption> BuildDisplayLanguageOptions() =>
+        LocalizationManager.Supported
+            .Select(o => o.Code == LocalizationManager.Auto ? o with { DisplayName = Strings.LanguageAuto } : o)
+            .ToList();
 
     private void OnVoiceProviderChanged(object sender, RoutedEventArgs e)
     {
@@ -285,6 +298,7 @@ public partial class SettingsWindow : Window
         var themeName = SelectedThemeName;
         var apiKey = ApiKeyBox.Password.Trim();
         var modelName = ModelBox.Text.Trim();
+        var previousLanguage = LocalizationManager.Resolve(_settingsManager.DisplayLanguage).Code;
 
         // Test hotkey registration
         var hasConflict = _pendingHotkey.HasSameGestureAs(_pendingScreenshotHotkey);
@@ -326,6 +340,7 @@ public partial class SettingsWindow : Window
             s.HistoryEnabled = HistoryEnabledCheck.IsChecked != false;
             s.UseContext = UseContextCheck.IsChecked != false;
             s.ResponseLanguage = (ResponseLanguageCombo.SelectedItem as LanguageOption)?.Id ?? ResponseLanguages.Auto;
+            s.DisplayLanguage = (DisplayLanguageCombo.SelectedItem as DisplayLanguageOption)?.Code ?? LocalizationManager.Auto;
             ApplyVoiceControlsTo(s);
             if (hotkeyOk)
             {
@@ -335,6 +350,22 @@ public partial class SettingsWindow : Window
         });
 
         ThemeManager.Apply(themeName);
+
+        // A changed display language only takes effect on the next launch — offer to restart now.
+        var newLanguage = LocalizationManager.Resolve(_settingsManager.DisplayLanguage).Code;
+        if (newLanguage != previousLanguage && _restartApp is not null)
+        {
+            var restart = MessageBox.Show(
+                Strings.SettingsRestartPrompt,
+                Strings.SettingsRestartTitle,
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Question);
+            if (restart == MessageBoxResult.Yes)
+            {
+                _restartApp();
+                return;
+            }
+        }
 
         // Show saved banner
         SavedBanner.Visibility = Visibility.Visible;
@@ -428,6 +459,8 @@ public partial class SettingsWindow : Window
         HistoryEnabledCheck.IsChecked = true;
         UseContextCheck.IsChecked = true;
         ResponseLanguageCombo.SelectedItem = ResponseLanguages.Resolve(ResponseLanguages.Auto);
+        DisplayLanguageCombo.SelectedItem = ((IReadOnlyList<DisplayLanguageOption>)DisplayLanguageCombo.ItemsSource)
+            .FirstOrDefault(o => o.Code == LocalizationManager.Auto);
         AutoReadCheck.IsChecked = false;
         PrefetchVoiceCheck.IsChecked = false;
     }

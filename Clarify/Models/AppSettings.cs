@@ -13,6 +13,11 @@ public sealed class AppSettings
     public string ApiKey { get; set; } = string.Empty;
     public string ModelName { get; set; } = string.Empty;
     public string ThemeName { get; set; } = "System";
+
+    /// <summary>Language for Clarify's own interface (buttons, menus, settings). ".NET culture name,
+    /// or "Auto" (default) to follow the Windows UI language. Applied at startup; see
+    /// <see cref="Services.LocalizationManager"/>.</summary>
+    public string DisplayLanguage { get; set; } = "Auto";
     public HotkeyBinding Hotkey { get; set; } = HotkeyBinding.Default;
     public HotkeyBinding ScreenshotHotkey { get; set; } = HotkeyBinding.ScreenshotDefault;
     public bool HistoryEnabled { get; set; } = true;

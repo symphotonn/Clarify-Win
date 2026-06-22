@@ -4,6 +4,7 @@ using System.IO;
 using System.Net.Http;
 using System.Windows;
 using Clarify.Windows.Models;
+using Clarify.Windows.Resources;
 using Clarify.Windows.Services;
 using Clarify.Windows.Theme;
 using Clarify.Windows.Utilities;
@@ -57,6 +58,9 @@ public partial class App : Application
             if (_settingsManager.SettingsWereReset)
                 Logger.Warn("Settings were corrupt and reset to defaults");
 
+            // Apply the UI language before any window is created so all chrome loads localized.
+            LocalizationManager.Apply(_settingsManager.DisplayLanguage);
+
             Logger.Info($"Settings loaded (theme: {_settingsManager.ThemeName})");
             ThemeManager.Apply(_settingsManager.ThemeName);
 
@@ -95,12 +99,12 @@ public partial class App : Application
             // Show notifications for issues detected at startup
             if (_settingsManager.SettingsWereReset)
             {
-                ShowTrayNotification("Settings were corrupt and have been reset to defaults.");
+                ShowTrayNotification(Strings.NotifySettingsReset);
             }
 
             if (!hotkeyRegistered)
             {
-                ShowTrayNotification("Could not register one or more hotkeys \u2014 they may be in use by another app.");
+                ShowTrayNotification(Strings.NotifyHotkeyFailed);
             }
 
             // First-run: welcome the user, then open Settings to add an API key.
@@ -204,18 +208,18 @@ public partial class App : Application
             return item;
         }
 
-        Item("About", (_, _) => ShowAbout());
-        Item("Settings", (_, _) => OpenSettings());
-        Item("History", (_, _) => OpenHistory());
-        Item("Screenshot Explain", (_, _) => _ = _viewModel?.HandleScreenshotHotkeyAsync());
-        Item("Reset Overlay Position", async (_, _) => await ResetOverlayPositionAsync());
+        Item(Strings.TrayAbout, (_, _) => ShowAbout());
+        Item(Strings.TraySettings, (_, _) => OpenSettings());
+        Item(Strings.TrayHistory, (_, _) => OpenHistory());
+        Item(Strings.TrayScreenshotExplain, (_, _) => _ = _viewModel?.HandleScreenshotHotkeyAsync());
+        Item(Strings.TrayResetOverlay, async (_, _) => await ResetOverlayPositionAsync());
 
         menu.Items.Add(new System.Windows.Controls.Separator
         {
             Style = (Style)Application.Current.FindResource("ThemedMenuSeparator")
         });
 
-        Item("Quit", (_, _) => QuitApplication());
+        Item(Strings.TrayQuit, (_, _) => QuitApplication());
 
         return menu;
     }
@@ -293,9 +297,34 @@ public partial class App : Application
             return;
         }
 
-        _settingsWindow = new SettingsWindow(_settingsManager!, TryRegisterHotkeys);
+        _settingsWindow = new SettingsWindow(_settingsManager!, TryRegisterHotkeys, RestartApplication);
         _settingsWindow.Closed += (_, _) => _settingsWindow = null;
         _settingsWindow.Show();
+    }
+
+    /// <summary>Relaunches Clarify (used to apply a new display language). Releases global hotkeys and
+    /// the tray icon first so the fresh instance can re-register them, then starts a new process.</summary>
+    private void RestartApplication()
+    {
+        var exePath = Environment.ProcessPath;
+        if (string.IsNullOrEmpty(exePath))
+        {
+            Logger.Warn("Cannot restart: process path unavailable");
+            return;
+        }
+
+        Logger.Info("Restarting to apply display language");
+        _hotkeyManager?.Dispose();
+        _trayIcon?.Dispose();
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exePath) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            Logger.Error($"Failed to relaunch Clarify: {ex.Message}");
+        }
+        Shutdown();
     }
 
     private bool TryRegisterHotkeys(HotkeyBinding textBinding, HotkeyBinding screenshotBinding)
@@ -306,7 +335,7 @@ public partial class App : Application
     private void ShowTrayNotification(string message)
     {
         if (_trayIcon is null) return;
-        _trayIcon.ToolTipText = $"Clarify \u2014 {message}";
+        _trayIcon.ToolTipText = string.Format(Strings.TrayPrefix, message);
         // Restore default tooltip after a delay
         Dispatcher.InvokeAsync(async () =>
         {
@@ -320,8 +349,8 @@ public partial class App : Application
     {
         var hotkey = _settingsManager?.Hotkey.DisplayText;
         return string.IsNullOrWhiteSpace(hotkey)
-            ? "Clarify \u2014 Select text, press your hotkey, get an explanation"
-            : $"Clarify \u2014 Select text, press {hotkey} to explain";
+            ? Strings.TrayTooltipDefault
+            : string.Format(Strings.TrayTooltipWithHotkey, hotkey);
     }
 
     private void ShowAbout()
@@ -342,7 +371,7 @@ public partial class App : Application
         if (_settingsManager is null) return;
 
         await _settingsManager.ResetOverlayPlacementsAsync();
-        ShowTrayNotification("Overlay position reset.");
+        ShowTrayNotification(Strings.NotifyOverlayReset);
         _overlayWindow?.Hide();
     }
 

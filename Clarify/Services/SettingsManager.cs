@@ -43,6 +43,7 @@ public sealed class SettingsManager
     public string BaseUrl => _settings.EffectiveBaseUrl;
     public string ModelName => _settings.EffectiveModelName;
     public string ThemeName => _settings.ThemeName;
+    public string DisplayLanguage => _settings.DisplayLanguage;
     public HotkeyBinding Hotkey => _settings.Hotkey;
     public HotkeyBinding ScreenshotHotkey => _settings.ScreenshotHotkey;
     public bool HistoryEnabled => _settings.HistoryEnabled;

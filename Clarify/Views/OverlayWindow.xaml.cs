@@ -7,6 +7,7 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using Clarify.Windows.Models;
+using Clarify.Windows.Resources;
 using Clarify.Windows.Services;
 using Clarify.Windows.Utilities;
 using Clarify.Windows.ViewModels;
@@ -250,12 +251,12 @@ public partial class OverlayWindow : Window
 
     private void ShowCopyFeedback()
     {
-        CopyButtonText.Text = "Copied!";
+        CopyButtonText.Text = Strings.OverlayCopied;
         _copyFeedbackTimer?.Stop();
         _copyFeedbackTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
         _copyFeedbackTimer.Tick += (_, _) =>
         {
-            CopyButtonText.Text = "Copy";
+            CopyButtonText.Text = Strings.OverlayCopy;
             _copyFeedbackTimer.Stop();
         };
         _copyFeedbackTimer.Start();
@@ -564,10 +565,10 @@ public partial class OverlayWindow : Window
             : Visibility.Visible;
         // Hear (right) reads the explanation; the speaker glyph (left) pronounces the selection.
         HearButton.Visibility = _viewModel.CanSpeakExplanation ? Visibility.Visible : Visibility.Collapsed;
-        HearButtonText.Text = _viewModel.IsSpeakingExplanation ? "Stop" : "Hear";
+        HearButtonText.Text = _viewModel.IsSpeakingExplanation ? Strings.OverlayStop : Strings.OverlayHear;
         System.Windows.Automation.AutomationProperties.SetName(
             HearButton,
-            _viewModel.IsSpeakingExplanation ? "Stop reading aloud" : "Hear explanation aloud");
+            _viewModel.IsSpeakingExplanation ? Strings.OverlayStopReading : Strings.OverlayHearName);
 
         SpeakSelectionButton.Visibility = _viewModel.CanSpeakSelection ? Visibility.Visible : Visibility.Collapsed;
         SpeakSelectionGlyph.Foreground = _viewModel.IsSpeakingSelection
@@ -575,7 +576,7 @@ public partial class OverlayWindow : Window
             : (System.Windows.Media.Brush)FindResource("ClarifyTertiary");
         System.Windows.Automation.AutomationProperties.SetName(
             SpeakSelectionButton,
-            _viewModel.IsSpeakingSelection ? "Stop reading aloud" : "Pronounce the selected text");
+            _viewModel.IsSpeakingSelection ? Strings.OverlayStopReading : Strings.OverlaySpeakSelectionName);
 
         RebuildModeTabsIfNeeded();
         // A lone tab is just noise — only show the strip when there's an actual choice to make.
@@ -606,11 +607,11 @@ public partial class OverlayWindow : Window
                 Style = (Style)FindResource("TabButton"),
                 Content = mode.Name,
                 DataContext = mode,
-                ToolTip = $"{mode.Name} — shortcut {i + 1}",
+                ToolTip = string.Format(Strings.OverlayModeTabTooltip, mode.Name, i + 1),
                 Margin = i == 0 ? new Thickness(0) : new Thickness(20, 0, 0, 0)
             };
             System.Windows.Automation.AutomationProperties.SetName(button, mode.Name);
-            System.Windows.Automation.AutomationProperties.SetHelpText(button, $"{mode.Name}. Shortcut: {i + 1}");
+            System.Windows.Automation.AutomationProperties.SetHelpText(button, string.Format(Strings.OverlayModeTabHelp, mode.Name, i + 1));
             button.Click += OnModeTabClick;
             _modeButtons.Add(button);
             ModeTabsPanel.Children.Add(button);
@@ -619,12 +620,12 @@ public partial class OverlayWindow : Window
         _moreButton = new Button
         {
             Style = (Style)FindResource("TabButton"),
-            Content = "More ▾",
+            Content = Strings.OverlayMore,
             Margin = new Thickness(20, 0, 0, 0),
             Visibility = Visibility.Collapsed,
             ContextMenu = new ContextMenu { Style = (Style)FindResource("ThemedContextMenu") }
         };
-        System.Windows.Automation.AutomationProperties.SetName(_moreButton, "More modes");
+        System.Windows.Automation.AutomationProperties.SetName(_moreButton, Strings.OverlayMoreModesName);
         _moreButton.Click += OnMoreClick;
         ModeTabsPanel.Children.Add(_moreButton);
         }

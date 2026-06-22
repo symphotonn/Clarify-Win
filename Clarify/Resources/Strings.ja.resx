@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+
+  <data name="TrayAbout" xml:space="preserve"><value>バージョン情報</value></data>
+  <data name="TraySettings" xml:space="preserve"><value>設定</value></data>
+  <data name="TrayHistory" xml:space="preserve"><value>履歴</value></data>
+  <data name="TrayScreenshotExplain" xml:space="preserve"><value>スクリーンショットを説明</value></data>
+  <data name="TrayResetOverlay" xml:space="preserve"><value>オーバーレイ位置をリセット</value></data>
+  <data name="TrayQuit" xml:space="preserve"><value>終了</value></data>
+  <data name="TrayTooltipDefault" xml:space="preserve"><value>Clarify — テキストを選択し、ホットキーを押すと説明が表示されます</value></data>
+  <data name="TrayTooltipWithHotkey" xml:space="preserve"><value>Clarify — テキストを選択し、{0} を押して説明</value></data>
+  <data name="TrayPrefix" xml:space="preserve"><value>Clarify — {0}</value></data>
+
+  <data name="NotifySettingsReset" xml:space="preserve"><value>設定ファイルが破損していたため、既定値にリセットしました。</value></data>
+  <data name="NotifyHotkeyFailed" xml:space="preserve"><value>1つ以上のホットキーを登録できませんでした — 他のアプリが使用している可能性があります。</value></data>
+  <data name="NotifyOverlayReset" xml:space="preserve"><value>オーバーレイの位置をリセットしました。</value></data>
+
+  <data name="OverlayHear" xml:space="preserve"><value>読み上げ</value></data>
+  <data name="OverlayStop" xml:space="preserve"><value>停止</value></data>
+  <data name="OverlayChat" xml:space="preserve"><value>チャット</value></data>
+  <data name="OverlayCopy" xml:space="preserve"><value>コピー</value></data>
+  <data name="OverlayCopied" xml:space="preserve"><value>コピーしました</value></data>
+  <data name="OverlayRetry" xml:space="preserve"><value>再試行</value></data>
+  <data name="OverlayError" xml:space="preserve"><value>エラー</value></data>
+  <data name="OverlayCloseName" xml:space="preserve"><value>閉じる</value></data>
+  <data name="OverlayCloseHelp" xml:space="preserve"><value>ショートカット: Esc</value></data>
+  <data name="OverlayHearName" xml:space="preserve"><value>説明を読み上げる</value></data>
+  <data name="OverlaySpeakSelectionName" xml:space="preserve"><value>選択したテキストを読み上げる</value></data>
+  <data name="OverlayChatName" xml:space="preserve"><value>フォローアップチャットを開く</value></data>
+  <data name="OverlayChatHelp" xml:space="preserve"><value>ショートカット: Enter</value></data>
+  <data name="OverlayCopyName" xml:space="preserve"><value>説明をコピー</value></data>
+  <data name="OverlayCopyHelp" xml:space="preserve"><value>ショートカット: Ctrl+C</value></data>
+  <data name="OverlayRetryName" xml:space="preserve"><value>再試行</value></data>
+  <data name="OverlayChatInputName" xml:space="preserve"><value>チャットメッセージ</value></data>
+  <data name="OverlayChatInputHelp" xml:space="preserve"><value>フォローアップの質問を入力して Enter を押してください</value></data>
+  <data name="OverlayStopReading" xml:space="preserve"><value>読み上げを停止</value></data>
+  <data name="OverlayMore" xml:space="preserve"><value>その他 ▾</value></data>
+  <data name="OverlayMoreModesName" xml:space="preserve"><value>その他のモード</value></data>
+  <data name="OverlayModeTabTooltip" xml:space="preserve"><value>{0} — ショートカット {1}</value></data>
+  <data name="OverlayModeTabHelp" xml:space="preserve"><value>{0}。ショートカット: {1}</value></data>
+
+  <data name="SettingsDisplayLanguage" xml:space="preserve"><value>表示言語</value></data>
+  <data name="SettingsDisplayLanguageHint" xml:space="preserve"><value>Clarify のボタンやメニューの言語です。保存後、適用のため再起動を確認します。</value></data>
+  <data name="LanguageAuto" xml:space="preserve"><value>自動 — Windows に合わせる</value></data>
+  <data name="SettingsRestartTitle" xml:space="preserve"><value>表示言語</value></data>
+  <data name="SettingsRestartPrompt" xml:space="preserve"><value>新しい表示言語を適用するために、今すぐ Clarify を再起動しますか？</value></data>
+</root>

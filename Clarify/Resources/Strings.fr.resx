@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+
+  <data name="TrayAbout" xml:space="preserve"><value>À propos</value></data>
+  <data name="TraySettings" xml:space="preserve"><value>Paramètres</value></data>
+  <data name="TrayHistory" xml:space="preserve"><value>Historique</value></data>
+  <data name="TrayScreenshotExplain" xml:space="preserve"><value>Expliquer une capture</value></data>
+  <data name="TrayResetOverlay" xml:space="preserve"><value>Réinitialiser la position de la fenêtre</value></data>
+  <data name="TrayQuit" xml:space="preserve"><value>Quitter</value></data>
+  <data name="TrayTooltipDefault" xml:space="preserve"><value>Clarify — Sélectionnez du texte, appuyez sur votre raccourci, obtenez une explication</value></data>
+  <data name="TrayTooltipWithHotkey" xml:space="preserve"><value>Clarify — Sélectionnez du texte, appuyez sur {0} pour expliquer</value></data>
+  <data name="TrayPrefix" xml:space="preserve"><value>Clarify — {0}</value></data>
+
+  <data name="NotifySettingsReset" xml:space="preserve"><value>Les paramètres étaient corrompus et ont été réinitialisés.</value></data>
+  <data name="NotifyHotkeyFailed" xml:space="preserve"><value>Impossible d'enregistrer un ou plusieurs raccourcis — ils sont peut-être déjà utilisés par une autre application.</value></data>
+  <data name="NotifyOverlayReset" xml:space="preserve"><value>Position de la fenêtre réinitialisée.</value></data>
+
+  <data name="OverlayHear" xml:space="preserve"><value>Écouter</value></data>
+  <data name="OverlayStop" xml:space="preserve"><value>Arrêter</value></data>
+  <data name="OverlayChat" xml:space="preserve"><value>Discuter</value></data>
+  <data name="OverlayCopy" xml:space="preserve"><value>Copier</value></data>
+  <data name="OverlayCopied" xml:space="preserve"><value>Copié</value></data>
+  <data name="OverlayRetry" xml:space="preserve"><value>Réessayer</value></data>
+  <data name="OverlayError" xml:space="preserve"><value>Erreur</value></data>
+  <data name="OverlayCloseName" xml:space="preserve"><value>Fermer</value></data>
+  <data name="OverlayCloseHelp" xml:space="preserve"><value>Raccourci : Échap</value></data>
+  <data name="OverlayHearName" xml:space="preserve"><value>Écouter l'explication à voix haute</value></data>
+  <data name="OverlaySpeakSelectionName" xml:space="preserve"><value>Prononcer le texte sélectionné</value></data>
+  <data name="OverlayChatName" xml:space="preserve"><value>Ouvrir la discussion de suivi</value></data>
+  <data name="OverlayChatHelp" xml:space="preserve"><value>Raccourci : Entrée</value></data>
+  <data name="OverlayCopyName" xml:space="preserve"><value>Copier l'explication</value></data>
+  <data name="OverlayCopyHelp" xml:space="preserve"><value>Raccourci : Ctrl+C</value></data>
+  <data name="OverlayRetryName" xml:space="preserve"><value>Réessayer</value></data>
+  <data name="OverlayChatInputName" xml:space="preserve"><value>Message de discussion</value></data>
+  <data name="OverlayChatInputHelp" xml:space="preserve"><value>Saisissez une question de suivi et appuyez sur Entrée</value></data>
+  <data name="OverlayStopReading" xml:space="preserve"><value>Arrêter la lecture</value></data>
+  <data name="OverlayMore" xml:space="preserve"><value>Plus ▾</value></data>
+  <data name="OverlayMoreModesName" xml:space="preserve"><value>Plus de modes</value></data>
+  <data name="OverlayModeTabTooltip" xml:space="preserve"><value>{0} — raccourci {1}</value></data>
+  <data name="OverlayModeTabHelp" xml:space="preserve"><value>{0}. Raccourci : {1}</value></data>
+
+  <data name="SettingsDisplayLanguage" xml:space="preserve"><value>Langue d'affichage</value></data>
+  <data name="SettingsDisplayLanguageHint" xml:space="preserve"><value>Langue des boutons et menus de Clarify. Vous serez invité à redémarrer Clarify pour appliquer.</value></data>
+  <data name="LanguageAuto" xml:space="preserve"><value>Auto — suivre Windows</value></data>
+  <data name="SettingsRestartTitle" xml:space="preserve"><value>Langue d'affichage</value></data>
+  <data name="SettingsRestartPrompt" xml:space="preserve"><value>Redémarrer Clarify maintenant pour appliquer la nouvelle langue d'affichage ?</value></data>
+</root>

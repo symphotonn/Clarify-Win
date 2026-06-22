@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+
+  <data name="TrayAbout" xml:space="preserve"><value>关于</value></data>
+  <data name="TraySettings" xml:space="preserve"><value>设置</value></data>
+  <data name="TrayHistory" xml:space="preserve"><value>历史记录</value></data>
+  <data name="TrayScreenshotExplain" xml:space="preserve"><value>截图解释</value></data>
+  <data name="TrayResetOverlay" xml:space="preserve"><value>重置浮窗位置</value></data>
+  <data name="TrayQuit" xml:space="preserve"><value>退出</value></data>
+  <data name="TrayTooltipDefault" xml:space="preserve"><value>Clarify — 选中文本，按下快捷键，即可获取解释</value></data>
+  <data name="TrayTooltipWithHotkey" xml:space="preserve"><value>Clarify — 选中文本，按 {0} 进行解释</value></data>
+  <data name="TrayPrefix" xml:space="preserve"><value>Clarify — {0}</value></data>
+
+  <data name="NotifySettingsReset" xml:space="preserve"><value>设置文件已损坏，已重置为默认值。</value></data>
+  <data name="NotifyHotkeyFailed" xml:space="preserve"><value>无法注册一个或多个快捷键 — 它们可能已被其他应用占用。</value></data>
+  <data name="NotifyOverlayReset" xml:space="preserve"><value>浮窗位置已重置。</value></data>
+
+  <data name="OverlayHear" xml:space="preserve"><value>朗读</value></data>
+  <data name="OverlayStop" xml:space="preserve"><value>停止</value></data>
+  <data name="OverlayChat" xml:space="preserve"><value>对话</value></data>
+  <data name="OverlayCopy" xml:space="preserve"><value>复制</value></data>
+  <data name="OverlayCopied" xml:space="preserve"><value>已复制</value></data>
+  <data name="OverlayRetry" xml:space="preserve"><value>重试</value></data>
+  <data name="OverlayError" xml:space="preserve"><value>错误</value></data>
+  <data name="OverlayCloseName" xml:space="preserve"><value>关闭</value></data>
+  <data name="OverlayCloseHelp" xml:space="preserve"><value>快捷键：Esc</value></data>
+  <data name="OverlayHearName" xml:space="preserve"><value>朗读解释</value></data>
+  <data name="OverlaySpeakSelectionName" xml:space="preserve"><value>朗读所选文本</value></data>
+  <data name="OverlayChatName" xml:space="preserve"><value>打开追问对话</value></data>
+  <data name="OverlayChatHelp" xml:space="preserve"><value>快捷键：Enter</value></data>
+  <data name="OverlayCopyName" xml:space="preserve"><value>复制解释</value></data>
+  <data name="OverlayCopyHelp" xml:space="preserve"><value>快捷键：Ctrl+C</value></data>
+  <data name="OverlayRetryName" xml:space="preserve"><value>重试</value></data>
+  <data name="OverlayChatInputName" xml:space="preserve"><value>对话消息</value></data>
+  <data name="OverlayChatInputHelp" xml:space="preserve"><value>输入追问问题并按 Enter</value></data>
+  <data name="OverlayStopReading" xml:space="preserve"><value>停止朗读</value></data>
+  <data name="OverlayMore" xml:space="preserve"><value>更多 ▾</value></data>
+  <data name="OverlayMoreModesName" xml:space="preserve"><value>更多模式</value></data>
+  <data name="OverlayModeTabTooltip" xml:space="preserve"><value>{0} — 快捷键 {1}</value></data>
+  <data name="OverlayModeTabHelp" xml:space="preserve"><value>{0}。快捷键：{1}</value></data>
+
+  <data name="SettingsDisplayLanguage" xml:space="preserve"><value>显示语言</value></data>
+  <data name="SettingsDisplayLanguageHint" xml:space="preserve"><value>Clarify 自身按钮和菜单的语言。保存后会提示重启 Clarify 以生效。</value></data>
+  <data name="LanguageAuto" xml:space="preserve"><value>自动 — 跟随 Windows</value></data>
+  <data name="SettingsRestartTitle" xml:space="preserve"><value>显示语言</value></data>
+  <data name="SettingsRestartPrompt" xml:space="preserve"><value>立即重启 Clarify 以应用新的显示语言？</value></data>
+</root>
