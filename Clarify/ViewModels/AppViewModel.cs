@@ -323,7 +323,7 @@ public sealed class AppViewModel : ObservableObject
         _chatSession.Messages.Add(new ConversationMessage
         {
             Role = ConversationRole.System,
-            Content = PromptBuilder.BuildChatSystemMessage(_currentContext, CurrentMode, _settingsManager.UseContext)
+            Content = PromptBuilder.BuildChatSystemMessage(_currentContext, CurrentMode, _settingsManager.UseContext, _settingsManager.ResponseLanguage)
         });
         _chatSession.Messages.Add(new ConversationMessage
         {
@@ -496,7 +496,7 @@ public sealed class AppViewModel : ObservableObject
             _streamingClient.BaseUrl = _settingsManager.BaseUrl;
 
             Logger.Info($"Streaming {mode.Name} response from {context.AppName ?? "unknown"}");
-            var prompt = PromptBuilder.Build(context, mode, _settingsManager.UseContext);
+            var prompt = PromptBuilder.Build(context, mode, _settingsManager.UseContext, _settingsManager.ResponseLanguage);
             CurrentMode = mode;
             Phase = OverlayPhase.LoadingStreaming;
 

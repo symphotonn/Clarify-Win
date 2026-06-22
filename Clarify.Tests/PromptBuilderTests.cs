@@ -89,6 +89,61 @@ public sealed class PromptBuilderTests
     }
 
     [Fact]
+    public void Build_ResponseLanguage_AddsDirective_WhenNotAuto()
+    {
+        var prompt = PromptBuilder.Build(Context, Mode(ReaderModeDefaults.ExplainId),
+            responseLanguage: "Chinese (Simplified)");
+
+        Assert.Contains("Write the entire response in Chinese (Simplified)", prompt.Instructions);
+    }
+
+    [Fact]
+    public void Build_ResponseLanguage_NoDirective_ForAutoOrNull()
+    {
+        var auto = PromptBuilder.Build(Context, Mode(ReaderModeDefaults.ExplainId), responseLanguage: "Auto");
+        var none = PromptBuilder.Build(Context, Mode(ReaderModeDefaults.ExplainId));
+
+        Assert.DoesNotContain("Write the entire response in", auto.Instructions);
+        Assert.DoesNotContain("Write the entire response in", none.Instructions);
+    }
+
+    [Fact]
+    public void BuildChatSystemMessage_AddsLanguageDirective_WhenNotAuto()
+    {
+        var withLang = PromptBuilder.BuildChatSystemMessage(Context, Mode(ReaderModeDefaults.ExplainId),
+            responseLanguage: "French");
+        var auto = PromptBuilder.BuildChatSystemMessage(Context, Mode(ReaderModeDefaults.ExplainId));
+
+        Assert.Contains("Write the entire response in French", withLang);
+        Assert.DoesNotContain("Write the entire response in", auto);
+    }
+
+    [Fact]
+    public void Build_Screenshot_LanguageDirective_KeepsSectionLabelsInEnglish()
+    {
+        var screenshotContext = new ContextInfo(
+            CaptureKind: CaptureKind.Screenshot,
+            SelectedText: null,
+            AppName: "Acrobat",
+            WindowTitle: "Worksheet",
+            SurroundingTextBefore: null,
+            SurroundingTextAfter: null,
+            CaptureMethod: CaptureMethod.Screenshot,
+            ContextConfidence: ContextConfidence.SelectionOnly,
+            AnchorX: 50,
+            AnchorY: 50,
+            ImageBytes: [1, 2, 3],
+            ImageMimeType: "image/png");
+
+        var prompt = PromptBuilder.Build(screenshotContext, Mode(ReaderModeDefaults.ExplainId),
+            responseLanguage: "Spanish");
+
+        Assert.Contains("Write the entire response in Spanish", prompt.Instructions);
+        Assert.Contains("labels", prompt.Instructions);
+        Assert.Contains("Extracted content:", prompt.Instructions);
+    }
+
+    [Fact]
     public void Build_Screenshot_UsesExtractedContentFormat()
     {
         var screenshotContext = new ContextInfo(

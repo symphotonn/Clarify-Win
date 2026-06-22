@@ -47,6 +47,7 @@ public sealed class SettingsManager
     public HotkeyBinding ScreenshotHotkey => _settings.ScreenshotHotkey;
     public bool HistoryEnabled => _settings.HistoryEnabled;
     public bool UseContext => _settings.UseContext;
+    public string ResponseLanguage => _settings.ResponseLanguage;
     public IReadOnlyList<OverlayPlacementState> OverlayPlacements => _settings.OverlayPlacements;
     public VoiceProvider VoiceProvider => _settings.VoiceProvider;
     public string LocalVoiceName => _settings.LocalVoiceName;

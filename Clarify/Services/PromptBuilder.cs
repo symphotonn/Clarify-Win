@@ -37,15 +37,15 @@ public static class PromptBuilder
     private static readonly Regex CamelCaseRegex = new(@"^[a-z]+(?:[A-Z][a-z0-9]+)+$", RegexOptions.Compiled);
     private static readonly Regex PascalCaseRegex = new(@"^[A-Z][a-z0-9]+(?:[A-Z][a-z0-9]+)+$", RegexOptions.Compiled);
 
-    public static PromptParts Build(ContextInfo context, ReaderMode mode, bool useContext = true)
+    public static PromptParts Build(ContextInfo context, ReaderMode mode, bool useContext = true, string? responseLanguage = null)
     {
         if (context.CaptureKind == CaptureKind.Screenshot)
-            return BuildScreenshot(context);
+            return BuildScreenshot(context, responseLanguage);
 
         var intent = InferIntent(context);
         var selectedWordCount = WordCount(context.SelectedText);
 
-        var instructions = BuildInstructions(context, mode, intent, useContext);
+        var instructions = BuildInstructions(context, mode, intent, useContext, responseLanguage);
         var input = BuildInput(context, mode, intent, useContext);
 
         var maxTokens = ReaderModeDefaults.MaxTokensFor(mode.Length);
@@ -55,14 +55,19 @@ public static class PromptBuilder
         return new PromptParts(instructions, input, maxTokens);
     }
 
-    public static string BuildChatSystemMessage(ContextInfo context, ReaderMode currentMode, bool useContext = true)
+    public static string BuildChatSystemMessage(ContextInfo context, ReaderMode currentMode, bool useContext = true, string? responseLanguage = null)
     {
         var parts = new List<string>
         {
-            $"You are Clarify follow-up chat.\nThe current reader mode is {currentMode.Name}.\nAnswer the user's follow-up question directly in the first sentence.\nUse the prior explanation and provided source context.\nIf uncertain, provide your best guess first, then briefly note ambiguity.\nKeep responses concise and practical.\nAlways end with a complete sentence.",
-            $"Source context: {SourceSummary(context)}",
-            $"Context quality: {ContextQualitySummary(context)}"
+            $"You are Clarify follow-up chat.\nThe current reader mode is {currentMode.Name}.\nAnswer the user's follow-up question directly in the first sentence.\nUse the prior explanation and provided source context.\nIf uncertain, provide your best guess first, then briefly note ambiguity.\nKeep responses concise and practical.\nAlways end with a complete sentence."
         };
+
+        var languageDirective = LanguageDirective(responseLanguage);
+        if (languageDirective is not null)
+            parts.Add(languageDirective);
+
+        parts.Add($"Source context: {SourceSummary(context)}");
+        parts.Add($"Context quality: {ContextQualitySummary(context)}");
 
         var selectedText = Trimmed(context.SelectedText);
         if (selectedText is not null)
@@ -88,9 +93,9 @@ public static class PromptBuilder
         return string.Join("\n\n", parts);
     }
 
-    private static PromptParts BuildScreenshot(ContextInfo context)
+    private static PromptParts BuildScreenshot(ContextInfo context, string? responseLanguage = null)
     {
-        const string instructions =
+        var instructions =
             "You are Clarify, a fast reading assistant.\n\n" +
             "Primary task: explain what is in the screenshot in the simplest everyday words possible.\n\n" +
             "First identify the most important visible formula, text, chart label, diagram label, or object.\n\n" +
@@ -100,6 +105,11 @@ public static class PromptBuilder
             "If the screenshot contains readable text or a formula, the extracted content line should transcribe the most important part.\n" +
             "If it is mostly a photo, chart, or diagram without clear text, the extracted content line should be a short detected-content summary instead.\n" +
             "Use plain everyday words. Keep the explanation brief and beginner-friendly. Do not add filler.";
+
+        var languageDirective = LanguageDirective(responseLanguage);
+        if (languageDirective is not null)
+            // Keep the section labels in English so downstream parsing of "Extracted content:" / "Explanation:" still works.
+            instructions += "\n\n" + languageDirective + " Keep the two section labels (\"Extracted content:\" and \"Explanation:\") in English.";
 
         var input = string.Join(
             "\n\n",
@@ -113,7 +123,7 @@ public static class PromptBuilder
         return new PromptParts(instructions, input, 220);
     }
 
-    private static string BuildInstructions(ContextInfo context, ReaderMode mode, ExplanationIntent intent, bool useContext)
+    private static string BuildInstructions(ContextInfo context, ReaderMode mode, ExplanationIntent intent, bool useContext, string? responseLanguage = null)
     {
         var parts = new List<string>
         {
@@ -123,6 +133,10 @@ public static class PromptBuilder
             "Optimize for a fast, precise answer. Shorter is better.",
             "The response must be complete. Never stop mid-sentence."
         };
+
+        var languageDirective = LanguageDirective(responseLanguage);
+        if (languageDirective is not null)
+            parts.Add(languageDirective);
 
         if (useContext)
         {
@@ -287,6 +301,17 @@ public static class PromptBuilder
         }
 
         yield return "Constraint: end with a complete sentence, not a fragment.";
+    }
+
+    /// <summary>A strong "answer in this language" directive, or null for Auto (mirror the source).</summary>
+    private static string? LanguageDirective(string? responseLanguage)
+    {
+        if (ResponseLanguages.IsAuto(responseLanguage))
+            return null;
+
+        var language = responseLanguage!.Trim();
+        return $"Write the entire response in {language}, regardless of the language of the selected text. " +
+               "Only code, technical identifiers, and proper names may stay in their original form.";
     }
 
     private static int WordCount(string? text) => (text ?? string.Empty)

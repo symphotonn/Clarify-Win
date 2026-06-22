@@ -139,6 +139,13 @@
                         <TextBlock Text="Explains the selection using nearby text. Turn off to define it on its own."
                                    Style="{StaticResource FieldHint}"
                                    Margin="24,4,0,0" />
+
+                        <TextBlock Text="Response language" Style="{StaticResource FieldLabel}" Margin="0,18,0,0" />
+                        <ComboBox x:Name="ResponseLanguageCombo"
+                                  DisplayMemberPath="DisplayName"
+                                  AutomationProperties.Name="Response language" />
+                        <TextBlock Text="Language for explanations and answers. “Auto” replies in the same language as the selected text. The cloud voice reads whichever language is used."
+                                   Style="{StaticResource FieldHint}" />
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>

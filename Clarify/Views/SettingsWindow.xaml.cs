@@ -85,6 +85,9 @@ public partial class SettingsWindow : Window
         HistoryEnabledCheck.IsChecked = settings.HistoryEnabled;
         UseContextCheck.IsChecked = settings.UseContext;
 
+        ResponseLanguageCombo.ItemsSource = ResponseLanguages.All;
+        ResponseLanguageCombo.SelectedItem = ResponseLanguages.Resolve(settings.ResponseLanguage);
+
         LoadVoiceSettings(settings);
     }
 
@@ -322,6 +325,7 @@ public partial class SettingsWindow : Window
             s.ThemeName = themeName;
             s.HistoryEnabled = HistoryEnabledCheck.IsChecked != false;
             s.UseContext = UseContextCheck.IsChecked != false;
+            s.ResponseLanguage = (ResponseLanguageCombo.SelectedItem as LanguageOption)?.Id ?? ResponseLanguages.Auto;
             ApplyVoiceControlsTo(s);
             if (hotkeyOk)
             {
@@ -423,6 +427,7 @@ public partial class SettingsWindow : Window
         ScreenshotHotkeyError.Visibility = Visibility.Collapsed;
         HistoryEnabledCheck.IsChecked = true;
         UseContextCheck.IsChecked = true;
+        ResponseLanguageCombo.SelectedItem = ResponseLanguages.Resolve(ResponseLanguages.Auto);
         AutoReadCheck.IsChecked = false;
         PrefetchVoiceCheck.IsChecked = false;
     }

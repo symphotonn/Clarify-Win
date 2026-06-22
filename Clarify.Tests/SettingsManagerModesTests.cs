@@ -152,6 +152,31 @@ public sealed class SettingsManagerModesTests : IDisposable
     }
 
     [Fact]
+    public async Task ResponseLanguage_RoundTripsThroughDisk_AndDefaultsToAuto()
+    {
+        var path = SettingsPath;
+        var manager = new SettingsManager(path);
+        await manager.UpdateAsync(s => s.ResponseLanguage = "Chinese (Simplified)");
+
+        var reloaded = new SettingsManager(path);
+        await reloaded.LoadAsync();
+
+        Assert.Equal("Chinese (Simplified)", reloaded.ResponseLanguage);
+        // A fresh settings object stays on Auto (original mirror-the-source behaviour).
+        Assert.Equal(ResponseLanguages.Auto, new AppSettings().ResponseLanguage);
+    }
+
+    [Fact]
+    public void ResponseLanguages_ResolveFallsBackToAuto_ForUnknownId()
+    {
+        Assert.Equal(ResponseLanguages.Auto, ResponseLanguages.Resolve("klingon").Id);
+        Assert.Equal("Japanese", ResponseLanguages.Resolve("Japanese").Id);
+        Assert.True(ResponseLanguages.IsAuto(null));
+        Assert.True(ResponseLanguages.IsAuto("  "));
+        Assert.False(ResponseLanguages.IsAuto("French"));
+    }
+
+    [Fact]
     public void ResolveDefaultMode_HonorsConfiguredDefault()
     {
         var manager = new SettingsManager(SettingsPath);

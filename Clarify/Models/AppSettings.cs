@@ -20,6 +20,13 @@ public sealed class AppSettings
     /// <summary>When true, explanations use the surrounding text to interpret the selection in
     /// context. When false, the selection is explained on its own (dictionary-style).</summary>
     public bool UseContext { get; set; } = true;
+
+    /// <summary>Language explanations and chat answers are written in. "Auto" (default) keeps the
+    /// original behaviour: answer in the same language as the selected text. Any other value (see
+    /// <see cref="ResponseLanguages"/>) forces the response into that language. The cloud voice
+    /// reads whatever language the text is in, so this also changes what is spoken.</summary>
+    public string ResponseLanguage { get; set; } = ResponseLanguages.Auto;
+
     public List<OverlayPlacementState> OverlayPlacements { get; set; } = [];
 
     /// <summary>User-customizable reader modes (overlay tabs). Seeded with the built-in defaults;
