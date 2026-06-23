@@ -60,4 +60,24 @@ public sealed class LocalizationTests
         LocalizationManager.Apply("");
         LocalizationManager.Apply(null);
     }
+
+    [Fact]
+    public void Strings_HonorAppliedLanguage_EvenWhenAmbientCultureReverts()
+    {
+        // Regression: WPF restores CurrentUICulture from the captured ExecutionContext on each
+        // Dispatcher message, so it reverts to the OS default in windows/handlers created after
+        // startup. Lookups must follow the language LocalizationManager applied, not the ambient one.
+        var previousUi = CultureInfo.CurrentUICulture;
+        try
+        {
+            LocalizationManager.Apply("ja");
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-US"); // simulate the revert
+            Assert.Equal("終了", Strings.TrayQuit);
+        }
+        finally
+        {
+            LocalizationManager.Apply(LocalizationManager.Auto); // reset shared static
+            CultureInfo.CurrentUICulture = previousUi;
+        }
+    }
 }

@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Resources;
+using Clarify.Windows.Services;
 
 namespace Clarify.Windows.Resources;
 
@@ -13,9 +14,12 @@ public static class Strings
     private static readonly ResourceManager Manager =
         new("Clarify.Windows.Resources.Strings", typeof(Strings).Assembly);
 
-    /// <summary>Looks up a key; returns the key itself if missing (so nothing renders blank).</summary>
+    /// <summary>Looks up a key; returns the key itself if missing (so nothing renders blank). Resolves
+    /// against the culture <see cref="LocalizationManager"/> applied at startup (falling back to
+    /// <see cref="CultureInfo.CurrentUICulture"/> when following Windows), rather than the ambient
+    /// culture, which WPF resets to the OS default on Dispatcher messages after startup.</summary>
     public static string Get(string key) =>
-        Manager.GetString(key, CultureInfo.CurrentUICulture) ?? key;
+        Manager.GetString(key, LocalizationManager.Current ?? CultureInfo.CurrentUICulture) ?? key;
 
     // Tray menu
     public static string TrayAbout => Get(nameof(TrayAbout));
