@@ -57,12 +57,12 @@ public partial class SettingsWindow : Window
         ModelBox.Text = settings.ModelName;
         BaseUrlBox.Text = settings.BaseUrl;
         if (_settingsManager.Settings.BaseUrlFromEnvironment)
-            BaseUrlHint.Text = "Using CLARIFY_BASE_URL environment variable";
+            BaseUrlHint.Text = Strings.SettingsBaseUrlEnvVar;
 
         if (_settingsManager.ApiKeyFromEnvironment)
-            ApiKeyHint.Text = "Using OPENAI_API_KEY environment variable";
+            ApiKeyHint.Text = Strings.SettingsApiKeyEnvVar;
         else if (string.IsNullOrWhiteSpace(settings.ApiKey))
-            ApiKeyHint.Text = "Required \u2014 an OpenAI key (platform.openai.com) or your endpoint's key";
+            ApiKeyHint.Text = Strings.SettingsApiKeyHint;
         else
             ApiKeyHint.Text = string.Empty;
 
@@ -179,13 +179,13 @@ public partial class SettingsWindow : Window
         PreviewVoiceButton.IsEnabled = false;
         try
         {
-            await _previewSpeech.SpeakAsync("This is how Clarify will read text aloud.");
+            await _previewSpeech.SpeakAsync(Strings.SettingsPreviewSpeech);
         }
         catch (Exception ex)
         {
             Logger.Error($"Voice preview failed: {ex.Message}");
             MessageBox.Show(
-                $"Couldn't play the preview: {ex.Message}",
+                string.Format(Strings.SettingsPreviewError, ex.Message),
                 "Clarify", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
         finally
@@ -218,7 +218,7 @@ public partial class SettingsWindow : Window
         _captureTarget = HotkeyCaptureTarget.Text;
         HotkeyCapture.Visibility = Visibility.Visible;
         HotkeyError.Visibility = Visibility.Collapsed;
-        SetHotkeyButton.Content = "Cancel";
+        SetHotkeyButton.Content = Strings.CommonCancel;
         PreviewKeyDown += OnHotkeyCapture;
     }
 
@@ -234,7 +234,7 @@ public partial class SettingsWindow : Window
         _captureTarget = HotkeyCaptureTarget.Screenshot;
         ScreenshotHotkeyCapture.Visibility = Visibility.Visible;
         ScreenshotHotkeyError.Visibility = Visibility.Collapsed;
-        SetScreenshotHotkeyButton.Content = "Cancel";
+        SetScreenshotHotkeyButton.Content = Strings.CommonCancel;
         PreviewKeyDown += OnHotkeyCapture;
     }
 
@@ -288,8 +288,8 @@ public partial class SettingsWindow : Window
         _captureTarget = HotkeyCaptureTarget.None;
         HotkeyCapture.Visibility = Visibility.Collapsed;
         ScreenshotHotkeyCapture.Visibility = Visibility.Collapsed;
-        SetHotkeyButton.Content = "Set";
-        SetScreenshotHotkeyButton.Content = "Set";
+        SetHotkeyButton.Content = Strings.CommonSet;
+        SetScreenshotHotkeyButton.Content = Strings.CommonSet;
         PreviewKeyDown -= OnHotkeyCapture;
     }
 
@@ -304,7 +304,7 @@ public partial class SettingsWindow : Window
         var hasConflict = _pendingHotkey.HasSameGestureAs(_pendingScreenshotHotkey);
         if (hasConflict)
         {
-            var conflictMessage = "Text and screenshot hotkeys must be different.";
+            var conflictMessage = Strings.SettingsHotkeysDifferent;
             HotkeyError.Text = conflictMessage;
             ScreenshotHotkeyError.Text = conflictMessage;
             HotkeyError.Visibility = Visibility.Visible;
@@ -318,7 +318,7 @@ public partial class SettingsWindow : Window
             hotkeyOk = _tryRegisterHotkeys(_pendingHotkey, _pendingScreenshotHotkey);
             if (!hotkeyOk)
             {
-                var message = "One of these hotkeys is already in use.";
+                var message = Strings.SettingsHotkeyInUse;
                 HotkeyError.Text = message;
                 ScreenshotHotkeyError.Text = message;
                 HotkeyError.Visibility = Visibility.Visible;
@@ -384,12 +384,12 @@ public partial class SettingsWindow : Window
         var apiKey = ApiKeyBox.Password.Trim();
         if (string.IsNullOrWhiteSpace(apiKey))
         {
-            ShowApiKeyTestResult("Enter an API key first.", false);
+            ShowApiKeyTestResult(Strings.SettingsEnterApiKeyFirst, false);
             return;
         }
 
         TestApiKeyButton.IsEnabled = false;
-        TestApiKeyButton.Content = "Testing...";
+        TestApiKeyButton.Content = Strings.SettingsTesting;
 
         try
         {
@@ -401,20 +401,20 @@ public partial class SettingsWindow : Window
             using var response = await client.SendAsync(request);
 
             if (response.IsSuccessStatusCode)
-                ShowApiKeyTestResult("Valid", true);
+                ShowApiKeyTestResult(Strings.SettingsApiKeyValid, true);
             else if ((int)response.StatusCode == 401)
-                ShowApiKeyTestResult("Invalid key", false);
+                ShowApiKeyTestResult(Strings.SettingsApiKeyInvalid, false);
             else
-                ShowApiKeyTestResult($"API error ({(int)response.StatusCode})", false);
+                ShowApiKeyTestResult(string.Format(Strings.SettingsApiError, (int)response.StatusCode), false);
         }
         catch
         {
-            ShowApiKeyTestResult("Connection failed", false);
+            ShowApiKeyTestResult(Strings.SettingsConnectionFailed, false);
         }
         finally
         {
             TestApiKeyButton.IsEnabled = true;
-            TestApiKeyButton.Content = "_Test";
+            TestApiKeyButton.Content = Strings.SettingsTest;
         }
     }
 
@@ -452,7 +452,7 @@ public partial class SettingsWindow : Window
         _pendingScreenshotHotkey = HotkeyBinding.ScreenshotDefault;
         HotkeyDisplay.Text = _pendingHotkey.DisplayText;
         ScreenshotHotkeyDisplay.Text = _pendingScreenshotHotkey.DisplayText;
-        ApiKeyHint.Text = "Required \u2014 an OpenAI key (platform.openai.com) or your endpoint's key";
+        ApiKeyHint.Text = Strings.SettingsApiKeyHint;
         ApiKeyTestResult.Visibility = Visibility.Collapsed;
         HotkeyError.Visibility = Visibility.Collapsed;
         ScreenshotHotkeyError.Visibility = Visibility.Collapsed;

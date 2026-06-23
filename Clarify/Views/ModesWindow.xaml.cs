@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Controls;
 using Clarify.Windows.Models;
+using Clarify.Windows.Resources;
 using Clarify.Windows.Services;
 
 namespace Clarify.Windows.Views;
@@ -31,7 +32,7 @@ public partial class ModesWindow : Window
     private int EnabledCount => _modes.Count(m => m.Enabled);
 
     private void UpdateEnabledCount() =>
-        EnabledCountText.Text = $"{EnabledCount} of {ReaderModeDefaults.MaxEnabledModes} modes shown in the overlay.";
+        EnabledCountText.Text = string.Format(Strings.ModesEnabledCount, EnabledCount, ReaderModeDefaults.MaxEnabledModes);
 
     private void OnEnabledToggled(object sender, RoutedEventArgs e)
     {
@@ -40,7 +41,7 @@ public partial class ModesWindow : Window
         {
             cb.IsChecked = false;
             MessageBox.Show(
-                $"The overlay shows up to {ReaderModeDefaults.MaxEnabledModes} modes. Turn one off to enable another.",
+                string.Format(Strings.ModesMaxReached, ReaderModeDefaults.MaxEnabledModes),
                 "Clarify", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
@@ -67,11 +68,11 @@ public partial class ModesWindow : Window
     {
         var mode = new ReaderMode
         {
-            Name = "New mode",
+            Name = Strings.ModesNewMode,
             // Start disabled if the overlay is already full; the user can swap one out to enable it.
             Enabled = EnabledCount < ReaderModeDefaults.MaxEnabledModes,
             Length = ModeLength.Short,
-            Instruction = "Describe what the AI should do with the selected text."
+            Instruction = Strings.ModesNewInstruction
         };
         _modes.Add(mode);
         ModeList.SelectedItem = mode;
@@ -85,7 +86,7 @@ public partial class ModesWindow : Window
         if (Selected is null) return;
         if (_modes.Count <= 1)
         {
-            MessageBox.Show("Keep at least one mode.", "Clarify", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(Strings.ModesKeepOne, "Clarify", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
@@ -125,8 +126,8 @@ public partial class ModesWindow : Window
     private void OnResetDefaults(object sender, RoutedEventArgs e)
     {
         var result = MessageBox.Show(
-            "Replace all modes with the built-in Explain / Simplify / Summarize defaults?",
-            "Reset modes",
+            Strings.ModesResetConfirm,
+            Strings.ModesResetTitle,
             MessageBoxButton.OKCancel,
             MessageBoxImage.Warning);
         if (result != MessageBoxResult.OK) return;
@@ -143,13 +144,13 @@ public partial class ModesWindow : Window
     {
         foreach (var mode in _modes)
         {
-            mode.Name = string.IsNullOrWhiteSpace(mode.Name) ? "Untitled" : mode.Name.Trim();
+            mode.Name = string.IsNullOrWhiteSpace(mode.Name) ? Strings.ModesUntitled : mode.Name.Trim();
             mode.Instruction = mode.Instruction?.Trim() ?? string.Empty;
         }
 
         if (!_modes.Any(m => m.Enabled))
         {
-            MessageBox.Show("Enable at least one mode.", "Clarify", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(Strings.ModesEnableOne, "Clarify", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 

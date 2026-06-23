@@ -106,4 +106,173 @@
   <data name="LanguageAuto" xml:space="preserve"><value>Auto — match Windows</value></data>
   <data name="SettingsRestartTitle" xml:space="preserve"><value>Display language</value></data>
   <data name="SettingsRestartPrompt" xml:space="preserve"><value>Restart Clarify now to apply the new display language?</value></data>
+
+  <!-- ===== Common ===== -->
+  <data name="CommonSave" xml:space="preserve"><value>_Save</value></data>
+  <data name="CommonResetDefaults" xml:space="preserve"><value>_Reset to Defaults</value></data>
+  <data name="CommonSet" xml:space="preserve"><value>Set</value></data>
+  <data name="CommonCancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="CommonOK" xml:space="preserve"><value>OK</value></data>
+  <data name="CommonOpen" xml:space="preserve"><value>Open</value></data>
+  <data name="CommonAdvanced" xml:space="preserve"><value>Advanced</value></data>
+  <data name="CommonSaved" xml:space="preserve"><value>Saved!</value></data>
+
+  <!-- ===== Window titles &amp; headings ===== -->
+  <data name="SettingsTitle" xml:space="preserve"><value>Clarify Settings</value></data>
+  <data name="SettingsHeading" xml:space="preserve"><value>Settings</value></data>
+  <data name="AboutTitle" xml:space="preserve"><value>About Clarify</value></data>
+  <data name="OnboardingTitle" xml:space="preserve"><value>Welcome to Clarify</value></data>
+  <data name="HistoryTitle" xml:space="preserve"><value>Clarify History</value></data>
+  <data name="HistoryHeading" xml:space="preserve"><value>Recent History</value></data>
+  <data name="ModesTitle" xml:space="preserve"><value>Manage Modes</value></data>
+
+  <!-- ===== Settings tabs ===== -->
+  <data name="SettingsTabGeneral" xml:space="preserve"><value>General</value></data>
+  <data name="SettingsTabAI" xml:space="preserve"><value>AI</value></data>
+  <data name="SettingsTabVoice" xml:space="preserve"><value>Voice</value></data>
+  <data name="SettingsTabModes" xml:space="preserve"><value>Modes</value></data>
+  <data name="SettingsTabShortcuts" xml:space="preserve"><value>Shortcuts</value></data>
+  <data name="SettingsTabAppearance" xml:space="preserve"><value>Appearance</value></data>
+
+  <!-- ===== Settings: General ===== -->
+  <data name="SettingsStartWithWindows" xml:space="preserve"><value>Start with Windows</value></data>
+  <data name="SettingsSaveHistory" xml:space="preserve"><value>Save recent history locally</value></data>
+  <data name="SettingsSaveHistoryHint" xml:space="preserve"><value>Stores the last 20 captures on this device only.</value></data>
+  <data name="SettingsUseContext" xml:space="preserve"><value>Use surrounding context</value></data>
+  <data name="SettingsUseContextHint" xml:space="preserve"><value>Explains the selection using nearby text. Turn off to define it on its own.</value></data>
+  <data name="SettingsResponseLanguage" xml:space="preserve"><value>Response language</value></data>
+  <data name="SettingsResponseLanguageHint" xml:space="preserve"><value>Language for explanations and answers. “Auto” replies in the same language as the selected text. The cloud voice reads whichever language is used.</value></data>
+
+  <!-- ===== Settings: AI ===== -->
+  <data name="SettingsApiKey" xml:space="preserve"><value>API Key</value></data>
+  <data name="SettingsTest" xml:space="preserve"><value>_Test</value></data>
+  <data name="SettingsTesting" xml:space="preserve"><value>Testing...</value></data>
+  <data name="SettingsApiKeyHint" xml:space="preserve"><value>Required — an OpenAI key (platform.openai.com) or your endpoint's key</value></data>
+  <data name="SettingsApiKeyEnvVar" xml:space="preserve"><value>Using OPENAI_API_KEY environment variable</value></data>
+  <data name="SettingsBaseUrlEnvVar" xml:space="preserve"><value>Using CLARIFY_BASE_URL environment variable</value></data>
+  <data name="SettingsModel" xml:space="preserve"><value>Model</value></data>
+  <data name="SettingsApiBaseUrl" xml:space="preserve"><value>API Base URL</value></data>
+  <data name="SettingsBaseUrlHint" xml:space="preserve"><value>Optional. Any OpenAI-compatible endpoint; include /v1.</value></data>
+  <data name="SettingsApiKeyValid" xml:space="preserve"><value>Valid</value></data>
+  <data name="SettingsApiKeyInvalid" xml:space="preserve"><value>Invalid key</value></data>
+  <data name="SettingsApiError" xml:space="preserve"><value>API error ({0})</value></data>
+  <data name="SettingsConnectionFailed" xml:space="preserve"><value>Connection failed</value></data>
+  <data name="SettingsEnterApiKeyFirst" xml:space="preserve"><value>Enter an API key first.</value></data>
+
+  <!-- ===== Settings: Voice ===== -->
+  <data name="SettingsVoiceIntro" xml:space="preserve"><value>How the “Hear” button reads text aloud.</value></data>
+  <data name="SettingsVoiceLocal" xml:space="preserve"><value>Device voice — free, offline, instant</value></data>
+  <data name="SettingsVoiceCloud" xml:space="preserve"><value>Cloud voice (OpenAI-compatible) — natural, uses an API key</value></data>
+  <data name="SettingsVoiceSpeed" xml:space="preserve"><value>Speed (slower ‹ › faster)</value></data>
+  <data name="SettingsVoiceLabel" xml:space="preserve"><value>Voice</value></data>
+  <data name="SettingsVolume" xml:space="preserve"><value>Volume</value></data>
+  <data name="SettingsQuality" xml:space="preserve"><value>Quality</value></data>
+  <data name="SettingsVoiceEndpoint" xml:space="preserve"><value>Voice endpoint</value></data>
+  <data name="SettingsVoiceEndpointHint" xml:space="preserve"><value>Blank = OpenAI. Include /v1.</value></data>
+  <data name="SettingsVoiceApiKey" xml:space="preserve"><value>Voice API key</value></data>
+  <data name="SettingsVoiceKeyHint" xml:space="preserve"><value>Blank = main key.</value></data>
+  <data name="SettingsAutoRead" xml:space="preserve"><value>Read the explanation aloud automatically</value></data>
+  <data name="SettingsAutoReadHint" xml:space="preserve"><value>Speaks each explanation as soon as it finishes — no Hear click needed.</value></data>
+  <data name="SettingsPrefetch" xml:space="preserve"><value>Prefetch cloud audio for instant playback</value></data>
+  <data name="SettingsPrefetchHint" xml:space="preserve"><value>Synthesizes the audio in the background when the explanation is ready, so Hear starts instantly. Uses a small TTS charge each time.</value></data>
+  <data name="SettingsPreviewVoice" xml:space="preserve"><value>Preview voice</value></data>
+  <data name="SettingsPreviewSpeech" xml:space="preserve"><value>This is how Clarify will read text aloud.</value></data>
+  <data name="SettingsPreviewError" xml:space="preserve"><value>Couldn't play the preview: {0}</value></data>
+
+  <!-- ===== Settings: Modes ===== -->
+  <data name="SettingsModesIntro" xml:space="preserve"><value>Customize the overlay tabs — rename, reorder, edit prompts, set the default, or add your own modes.</value></data>
+  <data name="SettingsManageModes" xml:space="preserve"><value>Manage Modes…</value></data>
+  <data name="SettingsManageModesName" xml:space="preserve"><value>Manage modes</value></data>
+
+  <!-- ===== Settings: Shortcuts ===== -->
+  <data name="SettingsTextHotkey" xml:space="preserve"><value>Text Hotkey</value></data>
+  <data name="SettingsScreenshotHotkey" xml:space="preserve"><value>Screenshot Hotkey</value></data>
+  <data name="SettingsPressKeys" xml:space="preserve"><value>Press a key combination...</value></data>
+  <data name="SettingsHotkeysDifferent" xml:space="preserve"><value>Text and screenshot hotkeys must be different.</value></data>
+  <data name="SettingsHotkeyInUse" xml:space="preserve"><value>One of these hotkeys is already in use.</value></data>
+  <data name="SettingsSetTextHotkeyName" xml:space="preserve"><value>Set text hotkey</value></data>
+  <data name="SettingsSetScreenshotHotkeyName" xml:space="preserve"><value>Set screenshot hotkey</value></data>
+
+  <!-- ===== Settings: Appearance ===== -->
+  <data name="SettingsTheme" xml:space="preserve"><value>Theme</value></data>
+  <data name="ThemeSystem" xml:space="preserve"><value>System</value></data>
+  <data name="ThemeLight" xml:space="preserve"><value>Light</value></data>
+  <data name="ThemeDarkViolet" xml:space="preserve"><value>Dark Violet</value></data>
+  <data name="ThemeWarmCream" xml:space="preserve"><value>Warm Cream</value></data>
+  <data name="ThemeSystemName" xml:space="preserve"><value>System theme (follows Windows)</value></data>
+  <data name="ThemeLightName" xml:space="preserve"><value>Light theme</value></data>
+  <data name="ThemeDarkVioletName" xml:space="preserve"><value>Dark Violet theme</value></data>
+  <data name="ThemeWarmCreamName" xml:space="preserve"><value>Warm Cream theme</value></data>
+
+  <!-- ===== Settings: automation names ===== -->
+  <data name="SettingsSaveName" xml:space="preserve"><value>Save settings</value></data>
+  <data name="SettingsResetName" xml:space="preserve"><value>Reset settings to defaults</value></data>
+  <data name="SettingsTestApiKeyName" xml:space="preserve"><value>Test API key</value></data>
+  <data name="SettingsSpeakingSpeedName" xml:space="preserve"><value>Speaking speed</value></data>
+
+  <!-- ===== About ===== -->
+  <data name="AboutVersion" xml:space="preserve"><value>Version {0}</value></data>
+  <data name="AboutTagline" xml:space="preserve"><value>Select text, press your hotkey, and get a faster explanation, simplification, or summary.</value></data>
+  <data name="AboutHotkey" xml:space="preserve"><value>Hotkey:  {0}</value></data>
+
+  <!-- ===== Onboarding ===== -->
+  <data name="OnboardingBody" xml:space="preserve"><value>Select text anywhere, press your hotkey, and get an instant explanation, simplification, or summary in a floating panel.</value></data>
+  <data name="OnboardingHotkeyLabel" xml:space="preserve"><value>Your hotkey:</value></data>
+  <data name="OnboardingNext" xml:space="preserve"><value>Next, add your OpenAI API key in Settings so Clarify can generate explanations.</value></data>
+  <data name="OnboardingGetStarted" xml:space="preserve"><value>_Get Started</value></data>
+  <data name="OnboardingGetStartedName" xml:space="preserve"><value>Get started and open Settings</value></data>
+
+  <!-- ===== History ===== -->
+  <data name="HistoryLoading" xml:space="preserve"><value>Loading...</value></data>
+  <data name="HistoryDisabled" xml:space="preserve"><value>History is disabled in Settings.</value></data>
+  <data name="HistoryDisabledDetail" xml:space="preserve"><value>Turn on “Save recent history” in Settings to keep recent captures.</value></data>
+  <data name="HistoryNoCaptures" xml:space="preserve"><value>No recent captures yet.</value></data>
+  <data name="HistoryShowingOne" xml:space="preserve"><value>Showing 1 recent capture.</value></data>
+  <data name="HistoryShowingMany" xml:space="preserve"><value>Showing {0} recent captures.</value></data>
+  <data name="HistoryEmptyDetail" xml:space="preserve"><value>Captures you make will appear here.</value></data>
+  <data name="HistoryEmptyTitle" xml:space="preserve"><value>No history yet</value></data>
+  <data name="HistoryCopied" xml:space="preserve"><value>Copied response to clipboard.</value></data>
+  <data name="HistoryClipboardError" xml:space="preserve"><value>Could not access the clipboard right now.</value></data>
+  <data name="HistoryCleared" xml:space="preserve"><value>History cleared.</value></data>
+  <data name="HistoryRefresh" xml:space="preserve"><value>Refresh</value></data>
+  <data name="HistoryClearAll" xml:space="preserve"><value>Clear All</value></data>
+  <data name="HistoryClearAllName" xml:space="preserve"><value>Clear all history</value></data>
+  <data name="HistoryOpenEntryName" xml:space="preserve"><value>Open this entry in the overlay</value></data>
+  <data name="HistoryCopyEntryName" xml:space="preserve"><value>Copy this entry</value></data>
+
+  <!-- ===== Modes ===== -->
+  <data name="ModesIntro" xml:space="preserve"><value>These are the tabs in the overlay. Toggle, reorder, rename, edit the prompt, or add your own.</value></data>
+  <data name="ModesEnabledCount" xml:space="preserve"><value>{0} of {1} modes shown in the overlay.</value></data>
+  <data name="ModesAddMode" xml:space="preserve"><value>Add Mode</value></data>
+  <data name="ModesResetDefaults" xml:space="preserve"><value>Reset to Defaults</value></data>
+  <data name="ModesDone" xml:space="preserve"><value>Done</value></data>
+  <data name="ModesEditing" xml:space="preserve"><value>Editing: {0}</value></data>
+  <data name="ModesDefaultBadge" xml:space="preserve"><value>DEFAULT</value></data>
+  <data name="ModesName" xml:space="preserve"><value>Name</value></data>
+  <data name="ModesInstruction" xml:space="preserve"><value>Instruction (what the AI should do)</value></data>
+  <data name="ModesLength" xml:space="preserve"><value>Length</value></data>
+  <data name="ModesSetDefault" xml:space="preserve"><value>Set as Default</value></data>
+  <data name="ModesDelete" xml:space="preserve"><value>Delete</value></data>
+  <data name="ModeLengthShort" xml:space="preserve"><value>Short</value></data>
+  <data name="ModeLengthMedium" xml:space="preserve"><value>Medium</value></data>
+  <data name="ModeLengthLong" xml:space="preserve"><value>Long</value></data>
+  <data name="ModesNewMode" xml:space="preserve"><value>New mode</value></data>
+  <data name="ModesNewInstruction" xml:space="preserve"><value>Describe what the AI should do with the selected text.</value></data>
+  <data name="ModesUntitled" xml:space="preserve"><value>Untitled</value></data>
+  <data name="ModesMaxReached" xml:space="preserve"><value>The overlay shows up to {0} modes. Turn one off to enable another.</value></data>
+  <data name="ModesKeepOne" xml:space="preserve"><value>Keep at least one mode.</value></data>
+  <data name="ModesEnableOne" xml:space="preserve"><value>Enable at least one mode.</value></data>
+  <data name="ModesResetConfirm" xml:space="preserve"><value>Replace all modes with the built-in Explain / Simplify / Summarize defaults?</value></data>
+  <data name="ModesResetTitle" xml:space="preserve"><value>Reset modes</value></data>
+  <data name="ModesEnabledName" xml:space="preserve"><value>Enabled</value></data>
+  <data name="ModesAddModeName" xml:space="preserve"><value>Add a new mode</value></data>
+  <data name="ModesResetDefaultsName" xml:space="preserve"><value>Reset modes to defaults</value></data>
+  <data name="ModesMoveUpName" xml:space="preserve"><value>Move mode up</value></data>
+  <data name="ModesMoveDownName" xml:space="preserve"><value>Move mode down</value></data>
+  <data name="ModesSetDefaultName" xml:space="preserve"><value>Set this mode as default</value></data>
+  <data name="ModesDeleteName" xml:space="preserve"><value>Delete this mode</value></data>
+
+  <!-- ===== Snip overlay ===== -->
+  <data name="SnipTitle" xml:space="preserve"><value>Screenshot Explain</value></data>
+  <data name="SnipHint" xml:space="preserve"><value>Drag to capture. Press Esc to cancel.</value></data>
 </root>

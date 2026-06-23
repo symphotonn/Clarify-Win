@@ -1,4 +1,6 @@
+using System.Collections;
 using System.Globalization;
+using System.Resources;
 using Clarify.Windows.Resources;
 using Clarify.Windows.Services;
 using Xunit;
@@ -59,6 +61,26 @@ public sealed class LocalizationTests
         LocalizationManager.Apply(LocalizationManager.Auto);
         LocalizationManager.Apply("");
         LocalizationManager.Apply(null);
+    }
+
+    [Fact]
+    public void Strings_EveryNeutralKey_IsTranslatedInEverySatellite()
+    {
+        // Guards against a key being added to Strings.resx but omitted from a translation file
+        // (it would otherwise silently fall back to English). tryParents:false loads only the
+        // satellite's own set, so a key absent there reads as null here.
+        var manager = new ResourceManager("Clarify.Windows.Resources.Strings", typeof(Strings).Assembly);
+        var neutral = manager.GetResourceSet(CultureInfo.InvariantCulture, createIfNotExists: true, tryParents: true)!;
+        var keys = neutral.Cast<DictionaryEntry>().Select(e => (string)e.Key).ToList();
+        Assert.NotEmpty(keys);
+
+        foreach (var culture in new[] { "zh-Hans", "ja", "fr" })
+        {
+            var set = manager.GetResourceSet(CultureInfo.GetCultureInfo(culture), createIfNotExists: true, tryParents: false);
+            Assert.NotNull(set);
+            var missing = keys.Where(k => set!.GetString(k) is null).ToList();
+            Assert.True(missing.Count == 0, $"{culture} is missing: {string.Join(", ", missing)}");
+        }
     }
 
     [Fact]

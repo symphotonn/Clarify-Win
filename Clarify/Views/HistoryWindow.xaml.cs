@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Controls;
 using Clarify.Windows.Models;
+using Clarify.Windows.Resources;
 using Clarify.Windows.Services;
 using Clarify.Windows.ViewModels;
 
@@ -32,8 +33,8 @@ public partial class HistoryWindow : Window
 
         if (!_settingsManager.HistoryEnabled)
         {
-            HistoryStatus.Text = "History is disabled in Settings.";
-            EmptyStateDetail.Text = "Turn on “Save recent history” in Settings to keep recent captures.";
+            HistoryStatus.Text = Strings.HistoryDisabled;
+            EmptyStateDetail.Text = Strings.HistoryDisabledDetail;
             EmptyState.Visibility = Visibility.Visible;
             return;
         }
@@ -42,11 +43,14 @@ public partial class HistoryWindow : Window
         foreach (var entry in entries)
             Entries.Add(entry);
 
-        HistoryStatus.Text = Entries.Count == 0
-            ? "No recent captures yet."
-            : $"Showing {Entries.Count} recent capture{(Entries.Count == 1 ? string.Empty : "s")}.";
+        HistoryStatus.Text = Entries.Count switch
+        {
+            0 => Strings.HistoryNoCaptures,
+            1 => Strings.HistoryShowingOne,
+            _ => string.Format(Strings.HistoryShowingMany, Entries.Count)
+        };
 
-        EmptyStateDetail.Text = "Captures you make will appear here.";
+        EmptyStateDetail.Text = Strings.HistoryEmptyDetail;
         EmptyState.Visibility = Entries.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
@@ -66,11 +70,11 @@ public partial class HistoryWindow : Window
             try
             {
                 Clipboard.SetText(entry.ResponseText);
-                HistoryStatus.Text = "Copied response to clipboard.";
+                HistoryStatus.Text = Strings.HistoryCopied;
             }
             catch
             {
-                HistoryStatus.Text = "Could not access the clipboard right now.";
+                HistoryStatus.Text = Strings.HistoryClipboardError;
             }
         }
     }
@@ -84,6 +88,6 @@ public partial class HistoryWindow : Window
     {
         await _historyStore.ClearAsync();
         await RefreshAsync();
-        HistoryStatus.Text = "History cleared.";
+        HistoryStatus.Text = Strings.HistoryCleared;
     }
 }

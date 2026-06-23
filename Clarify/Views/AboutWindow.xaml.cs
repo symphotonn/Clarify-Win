@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Windows;
+using Clarify.Windows.Resources;
 
 namespace Clarify.Windows.Views;
 
@@ -9,11 +10,11 @@ public partial class AboutWindow : Window
     {
         InitializeComponent();
         var version = Assembly.GetExecutingAssembly().GetName().Version;
-        VersionText.Text = $"Version {version?.ToString(3) ?? "1.0.0"}";
+        VersionText.Text = string.Format(Strings.AboutVersion, version?.ToString(3) ?? "1.0.0");
 
         if (!string.IsNullOrWhiteSpace(hotkeyDisplay))
         {
-            HotkeyInfo.Text = $"Hotkey:  {hotkeyDisplay}";
+            HotkeyInfo.Text = string.Format(Strings.AboutHotkey, hotkeyDisplay);
             HotkeyInfo.Visibility = Visibility.Visible;
         }
     }

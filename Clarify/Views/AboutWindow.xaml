@@ -1,7 +1,8 @@
 <Window x:Class="Clarify.Windows.Views.AboutWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="About Clarify"
+        xmlns:res="clr-namespace:Clarify.Windows.Resources"
+        Title="{x:Static res:Strings.AboutTitle}"
         Width="320" SizeToContent="Height"
         WindowStartupLocation="CenterScreen"
         ResizeMode="NoResize"
@@ -18,7 +19,7 @@
                    Foreground="{DynamicResource ClarifyTertiary}"
                    HorizontalAlignment="Center"
                    Margin="0,4,0,0" />
-        <TextBlock Text="Select text, press your hotkey, and get a faster explanation, simplification, or summary."
+        <TextBlock Text="{x:Static res:Strings.AboutTagline}"
                    FontSize="13"
                    Foreground="{DynamicResource ClarifyBody}"
                    HorizontalAlignment="Center"
@@ -32,7 +33,7 @@
                    HorizontalAlignment="Center"
                    Margin="0,12,0,0"
                    Visibility="Collapsed" />
-        <Button Content="OK"
+        <Button Content="{x:Static res:Strings.CommonOK}"
                 Style="{StaticResource PrimaryButton}"
                 Padding="16,6"
                 HorizontalAlignment="Center"

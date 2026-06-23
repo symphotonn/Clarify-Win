@@ -102,4 +102,173 @@
   <data name="LanguageAuto" xml:space="preserve"><value>自動 — Windows に合わせる</value></data>
   <data name="SettingsRestartTitle" xml:space="preserve"><value>表示言語</value></data>
   <data name="SettingsRestartPrompt" xml:space="preserve"><value>新しい表示言語を適用するために、今すぐ Clarify を再起動しますか？</value></data>
+
+  <!-- ===== Common ===== -->
+  <data name="CommonSave" xml:space="preserve"><value>保存(_S)</value></data>
+  <data name="CommonResetDefaults" xml:space="preserve"><value>既定値に戻す(_R)</value></data>
+  <data name="CommonSet" xml:space="preserve"><value>設定</value></data>
+  <data name="CommonCancel" xml:space="preserve"><value>キャンセル</value></data>
+  <data name="CommonOK" xml:space="preserve"><value>OK</value></data>
+  <data name="CommonOpen" xml:space="preserve"><value>開く</value></data>
+  <data name="CommonAdvanced" xml:space="preserve"><value>詳細設定</value></data>
+  <data name="CommonSaved" xml:space="preserve"><value>保存しました！</value></data>
+
+  <!-- ===== Window titles &amp; headings ===== -->
+  <data name="SettingsTitle" xml:space="preserve"><value>Clarify の設定</value></data>
+  <data name="SettingsHeading" xml:space="preserve"><value>設定</value></data>
+  <data name="AboutTitle" xml:space="preserve"><value>Clarify について</value></data>
+  <data name="OnboardingTitle" xml:space="preserve"><value>Clarify へようこそ</value></data>
+  <data name="HistoryTitle" xml:space="preserve"><value>Clarify の履歴</value></data>
+  <data name="HistoryHeading" xml:space="preserve"><value>最近の履歴</value></data>
+  <data name="ModesTitle" xml:space="preserve"><value>モードを管理</value></data>
+
+  <!-- ===== Settings tabs ===== -->
+  <data name="SettingsTabGeneral" xml:space="preserve"><value>一般</value></data>
+  <data name="SettingsTabAI" xml:space="preserve"><value>AI</value></data>
+  <data name="SettingsTabVoice" xml:space="preserve"><value>音声</value></data>
+  <data name="SettingsTabModes" xml:space="preserve"><value>モード</value></data>
+  <data name="SettingsTabShortcuts" xml:space="preserve"><value>ショートカット</value></data>
+  <data name="SettingsTabAppearance" xml:space="preserve"><value>外観</value></data>
+
+  <!-- ===== Settings: General ===== -->
+  <data name="SettingsStartWithWindows" xml:space="preserve"><value>Windows 起動時に開始</value></data>
+  <data name="SettingsSaveHistory" xml:space="preserve"><value>最近の履歴をローカルに保存</value></data>
+  <data name="SettingsSaveHistoryHint" xml:space="preserve"><value>この端末にのみ直近 20 件を保存します。</value></data>
+  <data name="SettingsUseContext" xml:space="preserve"><value>周囲の文脈を使用</value></data>
+  <data name="SettingsUseContextHint" xml:space="preserve"><value>近くのテキストを使って選択箇所を説明します。オフにすると単独で解釈します。</value></data>
+  <data name="SettingsResponseLanguage" xml:space="preserve"><value>応答の言語</value></data>
+  <data name="SettingsResponseLanguageHint" xml:space="preserve"><value>説明や回答に使う言語です。「自動」は選択したテキストと同じ言語で応答します。クラウド音声は使用された言語を読み上げます。</value></data>
+
+  <!-- ===== Settings: AI ===== -->
+  <data name="SettingsApiKey" xml:space="preserve"><value>API キー</value></data>
+  <data name="SettingsTest" xml:space="preserve"><value>テスト(_T)</value></data>
+  <data name="SettingsTesting" xml:space="preserve"><value>テスト中…</value></data>
+  <data name="SettingsApiKeyHint" xml:space="preserve"><value>必須 — OpenAI キー（platform.openai.com）またはお使いのエンドポイントのキー</value></data>
+  <data name="SettingsApiKeyEnvVar" xml:space="preserve"><value>OPENAI_API_KEY 環境変数を使用中</value></data>
+  <data name="SettingsBaseUrlEnvVar" xml:space="preserve"><value>CLARIFY_BASE_URL 環境変数を使用中</value></data>
+  <data name="SettingsModel" xml:space="preserve"><value>モデル</value></data>
+  <data name="SettingsApiBaseUrl" xml:space="preserve"><value>API ベース URL</value></data>
+  <data name="SettingsBaseUrlHint" xml:space="preserve"><value>任意。OpenAI 互換のエンドポイント。/v1 を含めてください。</value></data>
+  <data name="SettingsApiKeyValid" xml:space="preserve"><value>有効</value></data>
+  <data name="SettingsApiKeyInvalid" xml:space="preserve"><value>キーが無効</value></data>
+  <data name="SettingsApiError" xml:space="preserve"><value>API エラー（{0}）</value></data>
+  <data name="SettingsConnectionFailed" xml:space="preserve"><value>接続に失敗しました</value></data>
+  <data name="SettingsEnterApiKeyFirst" xml:space="preserve"><value>先に API キーを入力してください。</value></data>
+
+  <!-- ===== Settings: Voice ===== -->
+  <data name="SettingsVoiceIntro" xml:space="preserve"><value>「読み上げ」ボタンがテキストを読み上げる方法です。</value></data>
+  <data name="SettingsVoiceLocal" xml:space="preserve"><value>デバイス音声 — 無料・オフライン・瞬時</value></data>
+  <data name="SettingsVoiceCloud" xml:space="preserve"><value>クラウド音声（OpenAI 互換）— 自然、API キーが必要</value></data>
+  <data name="SettingsVoiceSpeed" xml:space="preserve"><value>速度（遅い ‹ › 速い）</value></data>
+  <data name="SettingsVoiceLabel" xml:space="preserve"><value>音声</value></data>
+  <data name="SettingsVolume" xml:space="preserve"><value>音量</value></data>
+  <data name="SettingsQuality" xml:space="preserve"><value>品質</value></data>
+  <data name="SettingsVoiceEndpoint" xml:space="preserve"><value>音声エンドポイント</value></data>
+  <data name="SettingsVoiceEndpointHint" xml:space="preserve"><value>空欄 = OpenAI。/v1 を含めてください。</value></data>
+  <data name="SettingsVoiceApiKey" xml:space="preserve"><value>音声 API キー</value></data>
+  <data name="SettingsVoiceKeyHint" xml:space="preserve"><value>空欄 = メインキーを使用。</value></data>
+  <data name="SettingsAutoRead" xml:space="preserve"><value>説明を自動で読み上げる</value></data>
+  <data name="SettingsAutoReadHint" xml:space="preserve"><value>説明が完成するとすぐに読み上げます — 「読み上げ」をクリックする必要はありません。</value></data>
+  <data name="SettingsPrefetch" xml:space="preserve"><value>クラウド音声を事前取得して即時再生</value></data>
+  <data name="SettingsPrefetchHint" xml:space="preserve"><value>説明が用意できると背景で音声を合成し、「読み上げ」が即座に始まります。毎回わずかな TTS 料金がかかります。</value></data>
+  <data name="SettingsPreviewVoice" xml:space="preserve"><value>音声をプレビュー</value></data>
+  <data name="SettingsPreviewSpeech" xml:space="preserve"><value>これが Clarify によるテキストの読み上げ方です。</value></data>
+  <data name="SettingsPreviewError" xml:space="preserve"><value>プレビューを再生できませんでした：{0}</value></data>
+
+  <!-- ===== Settings: Modes ===== -->
+  <data name="SettingsModesIntro" xml:space="preserve"><value>オーバーレイのタブをカスタマイズ — 名前変更・並べ替え・プロンプト編集・既定設定・独自モードの追加ができます。</value></data>
+  <data name="SettingsManageModes" xml:space="preserve"><value>モードを管理…</value></data>
+  <data name="SettingsManageModesName" xml:space="preserve"><value>モードを管理</value></data>
+
+  <!-- ===== Settings: Shortcuts ===== -->
+  <data name="SettingsTextHotkey" xml:space="preserve"><value>テキストのホットキー</value></data>
+  <data name="SettingsScreenshotHotkey" xml:space="preserve"><value>スクリーンショットのホットキー</value></data>
+  <data name="SettingsPressKeys" xml:space="preserve"><value>キーの組み合わせを押してください…</value></data>
+  <data name="SettingsHotkeysDifferent" xml:space="preserve"><value>テキストとスクリーンショットのホットキーは別にしてください。</value></data>
+  <data name="SettingsHotkeyInUse" xml:space="preserve"><value>いずれかのホットキーは既に使用されています。</value></data>
+  <data name="SettingsSetTextHotkeyName" xml:space="preserve"><value>テキストのホットキーを設定</value></data>
+  <data name="SettingsSetScreenshotHotkeyName" xml:space="preserve"><value>スクリーンショットのホットキーを設定</value></data>
+
+  <!-- ===== Settings: Appearance ===== -->
+  <data name="SettingsTheme" xml:space="preserve"><value>テーマ</value></data>
+  <data name="ThemeSystem" xml:space="preserve"><value>システム</value></data>
+  <data name="ThemeLight" xml:space="preserve"><value>ライト</value></data>
+  <data name="ThemeDarkViolet" xml:space="preserve"><value>ダークバイオレット</value></data>
+  <data name="ThemeWarmCream" xml:space="preserve"><value>ウォームクリーム</value></data>
+  <data name="ThemeSystemName" xml:space="preserve"><value>システムテーマ（Windows に従う）</value></data>
+  <data name="ThemeLightName" xml:space="preserve"><value>ライトテーマ</value></data>
+  <data name="ThemeDarkVioletName" xml:space="preserve"><value>ダークバイオレットテーマ</value></data>
+  <data name="ThemeWarmCreamName" xml:space="preserve"><value>ウォームクリームテーマ</value></data>
+
+  <!-- ===== Settings: automation names ===== -->
+  <data name="SettingsSaveName" xml:space="preserve"><value>設定を保存</value></data>
+  <data name="SettingsResetName" xml:space="preserve"><value>設定を既定値に戻す</value></data>
+  <data name="SettingsTestApiKeyName" xml:space="preserve"><value>API キーをテスト</value></data>
+  <data name="SettingsSpeakingSpeedName" xml:space="preserve"><value>読み上げ速度</value></data>
+
+  <!-- ===== About ===== -->
+  <data name="AboutVersion" xml:space="preserve"><value>バージョン {0}</value></data>
+  <data name="AboutTagline" xml:space="preserve"><value>テキストを選択してホットキーを押すと、より速く説明・簡略化・要約が得られます。</value></data>
+  <data name="AboutHotkey" xml:space="preserve"><value>ホットキー：  {0}</value></data>
+
+  <!-- ===== Onboarding ===== -->
+  <data name="OnboardingBody" xml:space="preserve"><value>どこでもテキストを選択してホットキーを押すと、フローティングパネルに説明・簡略化・要約が即座に表示されます。</value></data>
+  <data name="OnboardingHotkeyLabel" xml:space="preserve"><value>あなたのホットキー：</value></data>
+  <data name="OnboardingNext" xml:space="preserve"><value>次に、設定で OpenAI API キーを追加すると、Clarify が説明を生成できます。</value></data>
+  <data name="OnboardingGetStarted" xml:space="preserve"><value>はじめる(_G)</value></data>
+  <data name="OnboardingGetStartedName" xml:space="preserve"><value>はじめて設定を開く</value></data>
+
+  <!-- ===== History ===== -->
+  <data name="HistoryLoading" xml:space="preserve"><value>読み込み中…</value></data>
+  <data name="HistoryDisabled" xml:space="preserve"><value>履歴は設定で無効になっています。</value></data>
+  <data name="HistoryDisabledDetail" xml:space="preserve"><value>最近の取得を残すには、設定で「最近の履歴を保存」をオンにしてください。</value></data>
+  <data name="HistoryNoCaptures" xml:space="preserve"><value>最近の取得はまだありません。</value></data>
+  <data name="HistoryShowingOne" xml:space="preserve"><value>最近の取得を 1 件表示中。</value></data>
+  <data name="HistoryShowingMany" xml:space="preserve"><value>最近の取得を {0} 件表示中。</value></data>
+  <data name="HistoryEmptyDetail" xml:space="preserve"><value>取得した内容がここに表示されます。</value></data>
+  <data name="HistoryEmptyTitle" xml:space="preserve"><value>まだ履歴はありません</value></data>
+  <data name="HistoryCopied" xml:space="preserve"><value>応答をクリップボードにコピーしました。</value></data>
+  <data name="HistoryClipboardError" xml:space="preserve"><value>現在クリップボードにアクセスできません。</value></data>
+  <data name="HistoryCleared" xml:space="preserve"><value>履歴を消去しました。</value></data>
+  <data name="HistoryRefresh" xml:space="preserve"><value>更新</value></data>
+  <data name="HistoryClearAll" xml:space="preserve"><value>すべて消去</value></data>
+  <data name="HistoryClearAllName" xml:space="preserve"><value>すべての履歴を消去</value></data>
+  <data name="HistoryOpenEntryName" xml:space="preserve"><value>この項目をオーバーレイで開く</value></data>
+  <data name="HistoryCopyEntryName" xml:space="preserve"><value>この項目をコピー</value></data>
+
+  <!-- ===== Modes ===== -->
+  <data name="ModesIntro" xml:space="preserve"><value>これらはオーバーレイのタブです。切り替え・並べ替え・名前変更・プロンプト編集・独自追加ができます。</value></data>
+  <data name="ModesEnabledCount" xml:space="preserve"><value>オーバーレイに {1} 個中 {0} 個のモードを表示中。</value></data>
+  <data name="ModesAddMode" xml:space="preserve"><value>モードを追加</value></data>
+  <data name="ModesResetDefaults" xml:space="preserve"><value>既定値に戻す</value></data>
+  <data name="ModesDone" xml:space="preserve"><value>完了</value></data>
+  <data name="ModesEditing" xml:space="preserve"><value>編集中：{0}</value></data>
+  <data name="ModesDefaultBadge" xml:space="preserve"><value>既定</value></data>
+  <data name="ModesName" xml:space="preserve"><value>名前</value></data>
+  <data name="ModesInstruction" xml:space="preserve"><value>指示（AI に何をさせるか）</value></data>
+  <data name="ModesLength" xml:space="preserve"><value>長さ</value></data>
+  <data name="ModesSetDefault" xml:space="preserve"><value>既定に設定</value></data>
+  <data name="ModesDelete" xml:space="preserve"><value>削除</value></data>
+  <data name="ModeLengthShort" xml:space="preserve"><value>短い</value></data>
+  <data name="ModeLengthMedium" xml:space="preserve"><value>標準</value></data>
+  <data name="ModeLengthLong" xml:space="preserve"><value>長い</value></data>
+  <data name="ModesNewMode" xml:space="preserve"><value>新しいモード</value></data>
+  <data name="ModesNewInstruction" xml:space="preserve"><value>選択したテキストに対して AI に何をさせるかを記述します。</value></data>
+  <data name="ModesUntitled" xml:space="preserve"><value>無題</value></data>
+  <data name="ModesMaxReached" xml:space="preserve"><value>オーバーレイには最大 {0} 個のモードを表示できます。別のものを有効にするには 1 つオフにしてください。</value></data>
+  <data name="ModesKeepOne" xml:space="preserve"><value>モードは少なくとも 1 つ残してください。</value></data>
+  <data name="ModesEnableOne" xml:space="preserve"><value>モードを少なくとも 1 つ有効にしてください。</value></data>
+  <data name="ModesResetConfirm" xml:space="preserve"><value>すべてのモードを組み込みの「説明 / 簡略化 / 要約」の既定に置き換えますか？</value></data>
+  <data name="ModesResetTitle" xml:space="preserve"><value>モードをリセット</value></data>
+  <data name="ModesEnabledName" xml:space="preserve"><value>有効</value></data>
+  <data name="ModesAddModeName" xml:space="preserve"><value>新しいモードを追加</value></data>
+  <data name="ModesResetDefaultsName" xml:space="preserve"><value>モードを既定値に戻す</value></data>
+  <data name="ModesMoveUpName" xml:space="preserve"><value>モードを上へ移動</value></data>
+  <data name="ModesMoveDownName" xml:space="preserve"><value>モードを下へ移動</value></data>
+  <data name="ModesSetDefaultName" xml:space="preserve"><value>このモードを既定に設定</value></data>
+  <data name="ModesDeleteName" xml:space="preserve"><value>このモードを削除</value></data>
+
+  <!-- ===== Snip overlay ===== -->
+  <data name="SnipTitle" xml:space="preserve"><value>スクリーンショットを説明</value></data>
+  <data name="SnipHint" xml:space="preserve"><value>ドラッグして取得。Esc でキャンセル。</value></data>
 </root>

@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Resources;
+using Clarify.Windows.Models;
 using Clarify.Windows.Services;
 
 namespace Clarify.Windows.Resources;
@@ -68,4 +69,176 @@ public static class Strings
     public static string LanguageAuto => Get(nameof(LanguageAuto));
     public static string SettingsRestartTitle => Get(nameof(SettingsRestartTitle));
     public static string SettingsRestartPrompt => Get(nameof(SettingsRestartPrompt));
+
+    // Common
+    public static string CommonSave => Get(nameof(CommonSave));
+    public static string CommonResetDefaults => Get(nameof(CommonResetDefaults));
+    public static string CommonSet => Get(nameof(CommonSet));
+    public static string CommonCancel => Get(nameof(CommonCancel));
+    public static string CommonOK => Get(nameof(CommonOK));
+    public static string CommonOpen => Get(nameof(CommonOpen));
+    public static string CommonAdvanced => Get(nameof(CommonAdvanced));
+    public static string CommonSaved => Get(nameof(CommonSaved));
+
+    // Window titles & headings
+    public static string SettingsTitle => Get(nameof(SettingsTitle));
+    public static string SettingsHeading => Get(nameof(SettingsHeading));
+    public static string AboutTitle => Get(nameof(AboutTitle));
+    public static string OnboardingTitle => Get(nameof(OnboardingTitle));
+    public static string HistoryTitle => Get(nameof(HistoryTitle));
+    public static string HistoryHeading => Get(nameof(HistoryHeading));
+    public static string ModesTitle => Get(nameof(ModesTitle));
+
+    // Settings tabs
+    public static string SettingsTabGeneral => Get(nameof(SettingsTabGeneral));
+    public static string SettingsTabAI => Get(nameof(SettingsTabAI));
+    public static string SettingsTabVoice => Get(nameof(SettingsTabVoice));
+    public static string SettingsTabModes => Get(nameof(SettingsTabModes));
+    public static string SettingsTabShortcuts => Get(nameof(SettingsTabShortcuts));
+    public static string SettingsTabAppearance => Get(nameof(SettingsTabAppearance));
+
+    // Settings: General
+    public static string SettingsStartWithWindows => Get(nameof(SettingsStartWithWindows));
+    public static string SettingsSaveHistory => Get(nameof(SettingsSaveHistory));
+    public static string SettingsSaveHistoryHint => Get(nameof(SettingsSaveHistoryHint));
+    public static string SettingsUseContext => Get(nameof(SettingsUseContext));
+    public static string SettingsUseContextHint => Get(nameof(SettingsUseContextHint));
+    public static string SettingsResponseLanguage => Get(nameof(SettingsResponseLanguage));
+    public static string SettingsResponseLanguageHint => Get(nameof(SettingsResponseLanguageHint));
+
+    // Settings: AI
+    public static string SettingsApiKey => Get(nameof(SettingsApiKey));
+    public static string SettingsTest => Get(nameof(SettingsTest));
+    public static string SettingsTesting => Get(nameof(SettingsTesting));
+    public static string SettingsApiKeyHint => Get(nameof(SettingsApiKeyHint));
+    public static string SettingsApiKeyEnvVar => Get(nameof(SettingsApiKeyEnvVar));
+    public static string SettingsBaseUrlEnvVar => Get(nameof(SettingsBaseUrlEnvVar));
+    public static string SettingsModel => Get(nameof(SettingsModel));
+    public static string SettingsApiBaseUrl => Get(nameof(SettingsApiBaseUrl));
+    public static string SettingsBaseUrlHint => Get(nameof(SettingsBaseUrlHint));
+    public static string SettingsApiKeyValid => Get(nameof(SettingsApiKeyValid));
+    public static string SettingsApiKeyInvalid => Get(nameof(SettingsApiKeyInvalid));
+    public static string SettingsApiError => Get(nameof(SettingsApiError));
+    public static string SettingsConnectionFailed => Get(nameof(SettingsConnectionFailed));
+    public static string SettingsEnterApiKeyFirst => Get(nameof(SettingsEnterApiKeyFirst));
+
+    // Settings: Voice
+    public static string SettingsVoiceIntro => Get(nameof(SettingsVoiceIntro));
+    public static string SettingsVoiceLocal => Get(nameof(SettingsVoiceLocal));
+    public static string SettingsVoiceCloud => Get(nameof(SettingsVoiceCloud));
+    public static string SettingsVoiceSpeed => Get(nameof(SettingsVoiceSpeed));
+    public static string SettingsVoiceLabel => Get(nameof(SettingsVoiceLabel));
+    public static string SettingsVolume => Get(nameof(SettingsVolume));
+    public static string SettingsQuality => Get(nameof(SettingsQuality));
+    public static string SettingsVoiceEndpoint => Get(nameof(SettingsVoiceEndpoint));
+    public static string SettingsVoiceEndpointHint => Get(nameof(SettingsVoiceEndpointHint));
+    public static string SettingsVoiceApiKey => Get(nameof(SettingsVoiceApiKey));
+    public static string SettingsVoiceKeyHint => Get(nameof(SettingsVoiceKeyHint));
+    public static string SettingsAutoRead => Get(nameof(SettingsAutoRead));
+    public static string SettingsAutoReadHint => Get(nameof(SettingsAutoReadHint));
+    public static string SettingsPrefetch => Get(nameof(SettingsPrefetch));
+    public static string SettingsPrefetchHint => Get(nameof(SettingsPrefetchHint));
+    public static string SettingsPreviewVoice => Get(nameof(SettingsPreviewVoice));
+    public static string SettingsPreviewSpeech => Get(nameof(SettingsPreviewSpeech));
+    public static string SettingsPreviewError => Get(nameof(SettingsPreviewError));
+
+    // Settings: Modes
+    public static string SettingsModesIntro => Get(nameof(SettingsModesIntro));
+    public static string SettingsManageModes => Get(nameof(SettingsManageModes));
+    public static string SettingsManageModesName => Get(nameof(SettingsManageModesName));
+
+    // Settings: Shortcuts
+    public static string SettingsTextHotkey => Get(nameof(SettingsTextHotkey));
+    public static string SettingsScreenshotHotkey => Get(nameof(SettingsScreenshotHotkey));
+    public static string SettingsPressKeys => Get(nameof(SettingsPressKeys));
+    public static string SettingsHotkeysDifferent => Get(nameof(SettingsHotkeysDifferent));
+    public static string SettingsHotkeyInUse => Get(nameof(SettingsHotkeyInUse));
+    public static string SettingsSetTextHotkeyName => Get(nameof(SettingsSetTextHotkeyName));
+    public static string SettingsSetScreenshotHotkeyName => Get(nameof(SettingsSetScreenshotHotkeyName));
+
+    // Settings: Appearance
+    public static string SettingsTheme => Get(nameof(SettingsTheme));
+    public static string ThemeSystem => Get(nameof(ThemeSystem));
+    public static string ThemeLight => Get(nameof(ThemeLight));
+    public static string ThemeDarkViolet => Get(nameof(ThemeDarkViolet));
+    public static string ThemeWarmCream => Get(nameof(ThemeWarmCream));
+    public static string ThemeSystemName => Get(nameof(ThemeSystemName));
+    public static string ThemeLightName => Get(nameof(ThemeLightName));
+    public static string ThemeDarkVioletName => Get(nameof(ThemeDarkVioletName));
+    public static string ThemeWarmCreamName => Get(nameof(ThemeWarmCreamName));
+
+    // Settings: automation names
+    public static string SettingsSaveName => Get(nameof(SettingsSaveName));
+    public static string SettingsResetName => Get(nameof(SettingsResetName));
+    public static string SettingsTestApiKeyName => Get(nameof(SettingsTestApiKeyName));
+    public static string SettingsSpeakingSpeedName => Get(nameof(SettingsSpeakingSpeedName));
+
+    // About
+    public static string AboutVersion => Get(nameof(AboutVersion));
+    public static string AboutTagline => Get(nameof(AboutTagline));
+    public static string AboutHotkey => Get(nameof(AboutHotkey));
+
+    // Onboarding
+    public static string OnboardingBody => Get(nameof(OnboardingBody));
+    public static string OnboardingHotkeyLabel => Get(nameof(OnboardingHotkeyLabel));
+    public static string OnboardingNext => Get(nameof(OnboardingNext));
+    public static string OnboardingGetStarted => Get(nameof(OnboardingGetStarted));
+    public static string OnboardingGetStartedName => Get(nameof(OnboardingGetStartedName));
+
+    // History
+    public static string HistoryLoading => Get(nameof(HistoryLoading));
+    public static string HistoryDisabled => Get(nameof(HistoryDisabled));
+    public static string HistoryDisabledDetail => Get(nameof(HistoryDisabledDetail));
+    public static string HistoryNoCaptures => Get(nameof(HistoryNoCaptures));
+    public static string HistoryShowingOne => Get(nameof(HistoryShowingOne));
+    public static string HistoryShowingMany => Get(nameof(HistoryShowingMany));
+    public static string HistoryEmptyDetail => Get(nameof(HistoryEmptyDetail));
+    public static string HistoryEmptyTitle => Get(nameof(HistoryEmptyTitle));
+    public static string HistoryCopied => Get(nameof(HistoryCopied));
+    public static string HistoryClipboardError => Get(nameof(HistoryClipboardError));
+    public static string HistoryCleared => Get(nameof(HistoryCleared));
+    public static string HistoryRefresh => Get(nameof(HistoryRefresh));
+    public static string HistoryClearAll => Get(nameof(HistoryClearAll));
+    public static string HistoryClearAllName => Get(nameof(HistoryClearAllName));
+    public static string HistoryOpenEntryName => Get(nameof(HistoryOpenEntryName));
+    public static string HistoryCopyEntryName => Get(nameof(HistoryCopyEntryName));
+
+    // Modes
+    public static string ModesIntro => Get(nameof(ModesIntro));
+    public static string ModesEnabledCount => Get(nameof(ModesEnabledCount));
+    public static string ModesAddMode => Get(nameof(ModesAddMode));
+    public static string ModesResetDefaults => Get(nameof(ModesResetDefaults));
+    public static string ModesDone => Get(nameof(ModesDone));
+    public static string ModesEditing => Get(nameof(ModesEditing));
+    public static string ModesDefaultBadge => Get(nameof(ModesDefaultBadge));
+    public static string ModesName => Get(nameof(ModesName));
+    public static string ModesInstruction => Get(nameof(ModesInstruction));
+    public static string ModesLength => Get(nameof(ModesLength));
+    public static string ModesSetDefault => Get(nameof(ModesSetDefault));
+    public static string ModesDelete => Get(nameof(ModesDelete));
+    public static string ModeLengthShort => Get(nameof(ModeLengthShort));
+    public static string ModeLengthMedium => Get(nameof(ModeLengthMedium));
+    public static string ModeLengthLong => Get(nameof(ModeLengthLong));
+    public static string ModesNewMode => Get(nameof(ModesNewMode));
+    public static string ModesNewInstruction => Get(nameof(ModesNewInstruction));
+    public static string ModesUntitled => Get(nameof(ModesUntitled));
+    public static string ModesMaxReached => Get(nameof(ModesMaxReached));
+    public static string ModesKeepOne => Get(nameof(ModesKeepOne));
+    public static string ModesEnableOne => Get(nameof(ModesEnableOne));
+    public static string ModesResetConfirm => Get(nameof(ModesResetConfirm));
+    public static string ModesResetTitle => Get(nameof(ModesResetTitle));
+    public static string ModesEnabledName => Get(nameof(ModesEnabledName));
+    public static string ModesAddModeName => Get(nameof(ModesAddModeName));
+    public static string ModesResetDefaultsName => Get(nameof(ModesResetDefaultsName));
+    public static string ModesMoveUpName => Get(nameof(ModesMoveUpName));
+    public static string ModesMoveDownName => Get(nameof(ModesMoveDownName));
+    public static string ModesSetDefaultName => Get(nameof(ModesSetDefaultName));
+    public static string ModesDeleteName => Get(nameof(ModesDeleteName));
+
+    // Modes (length) — looked up dynamically by enum name via Get($"ModeLength{value}")
+    public static string ModeLengthLabel(ModeLength length) => Get($"ModeLength{length}");
+
+    // Snip overlay
+    public static string SnipTitle => Get(nameof(SnipTitle));
+    public static string SnipHint => Get(nameof(SnipHint));
 }

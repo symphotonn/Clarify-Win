@@ -2,7 +2,8 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:models="clr-namespace:Clarify.Windows.Models"
-        Title="Clarify History"
+        xmlns:res="clr-namespace:Clarify.Windows.Resources"
+        Title="{x:Static res:Strings.HistoryTitle}"
         Width="560"
         Height="560"
         WindowStartupLocation="CenterScreen"
@@ -16,7 +17,7 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <TextBlock Text="Recent History"
+        <TextBlock Text="{x:Static res:Strings.HistoryHeading}"
                    FontSize="22"
                    FontWeight="SemiBold"
                    Foreground="{DynamicResource ClarifyHeadline}" />
@@ -27,7 +28,7 @@
                    Foreground="{DynamicResource ClarifyTertiary}"
                    FontSize="12"
                    AutomationProperties.LiveSetting="Polite"
-                   Text="Loading..." />
+                   Text="{x:Static res:Strings.HistoryLoading}" />
 
         <Border Grid.Row="2"
                 BorderBrush="{DynamicResource ClarifyDivider}"
@@ -67,16 +68,16 @@
                                                TextWrapping="Wrap" />
 
                                     <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                                        <Button Content="Open"
+                                        <Button Content="{x:Static res:Strings.CommonOpen}"
                                                 Style="{StaticResource SecondaryButton}"
                                                 Tag="{Binding}"
-                                                AutomationProperties.Name="Open this entry in the overlay"
+                                                AutomationProperties.Name="{x:Static res:Strings.HistoryOpenEntryName}"
                                                 Click="OnOpenClick" />
-                                        <Button Content="Copy"
+                                        <Button Content="{x:Static res:Strings.OverlayCopy}"
                                                 Style="{StaticResource SecondaryButton}"
                                                 Margin="8,0,0,0"
                                                 Tag="{Binding}"
-                                                AutomationProperties.Name="Copy this entry"
+                                                AutomationProperties.Name="{x:Static res:Strings.HistoryCopyEntryName}"
                                                 Click="OnCopyClick" />
                                         <TextBlock Text="{Binding Timestamp}"
                                                    Margin="12,0,0,0"
@@ -98,14 +99,14 @@
                            FontSize="32"
                            HorizontalAlignment="Center"
                            Foreground="{DynamicResource ClarifyTertiary}" />
-                <TextBlock Text="No history yet"
+                <TextBlock Text="{x:Static res:Strings.HistoryEmptyTitle}"
                            FontSize="14"
                            FontWeight="SemiBold"
                            HorizontalAlignment="Center"
                            Foreground="{DynamicResource ClarifyHeadline}"
                            Margin="0,8,0,0" />
                 <TextBlock x:Name="EmptyStateDetail"
-                           Text="Captures you make will appear here."
+                           Text="{x:Static res:Strings.HistoryEmptyDetail}"
                            HorizontalAlignment="Center"
                            TextAlignment="Center"
                            Foreground="{DynamicResource ClarifyTertiary}"
@@ -118,13 +119,13 @@
                     Orientation="Horizontal"
                     HorizontalAlignment="Right"
                     Margin="0,12,0,0">
-            <Button Content="Refresh"
+            <Button Content="{x:Static res:Strings.HistoryRefresh}"
                     Style="{StaticResource SecondaryButton}"
                     Click="OnRefreshClick" />
-            <Button Content="Clear All"
+            <Button Content="{x:Static res:Strings.HistoryClearAll}"
                     Style="{StaticResource SubtleButton}"
                     Margin="8,0,0,0"
-                    AutomationProperties.Name="Clear all history"
+                    AutomationProperties.Name="{x:Static res:Strings.HistoryClearAllName}"
                     Click="OnClearClick" />
         </StackPanel>
     </Grid>

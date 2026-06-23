@@ -102,4 +102,173 @@
   <data name="LanguageAuto" xml:space="preserve"><value>自动 — 跟随 Windows</value></data>
   <data name="SettingsRestartTitle" xml:space="preserve"><value>显示语言</value></data>
   <data name="SettingsRestartPrompt" xml:space="preserve"><value>立即重启 Clarify 以应用新的显示语言？</value></data>
+
+  <!-- ===== Common ===== -->
+  <data name="CommonSave" xml:space="preserve"><value>保存(_S)</value></data>
+  <data name="CommonResetDefaults" xml:space="preserve"><value>重置为默认值(_R)</value></data>
+  <data name="CommonSet" xml:space="preserve"><value>设置</value></data>
+  <data name="CommonCancel" xml:space="preserve"><value>取消</value></data>
+  <data name="CommonOK" xml:space="preserve"><value>确定</value></data>
+  <data name="CommonOpen" xml:space="preserve"><value>打开</value></data>
+  <data name="CommonAdvanced" xml:space="preserve"><value>高级</value></data>
+  <data name="CommonSaved" xml:space="preserve"><value>已保存！</value></data>
+
+  <!-- ===== Window titles &amp; headings ===== -->
+  <data name="SettingsTitle" xml:space="preserve"><value>Clarify 设置</value></data>
+  <data name="SettingsHeading" xml:space="preserve"><value>设置</value></data>
+  <data name="AboutTitle" xml:space="preserve"><value>关于 Clarify</value></data>
+  <data name="OnboardingTitle" xml:space="preserve"><value>欢迎使用 Clarify</value></data>
+  <data name="HistoryTitle" xml:space="preserve"><value>Clarify 历史记录</value></data>
+  <data name="HistoryHeading" xml:space="preserve"><value>最近历史记录</value></data>
+  <data name="ModesTitle" xml:space="preserve"><value>管理模式</value></data>
+
+  <!-- ===== Settings tabs ===== -->
+  <data name="SettingsTabGeneral" xml:space="preserve"><value>常规</value></data>
+  <data name="SettingsTabAI" xml:space="preserve"><value>AI</value></data>
+  <data name="SettingsTabVoice" xml:space="preserve"><value>语音</value></data>
+  <data name="SettingsTabModes" xml:space="preserve"><value>模式</value></data>
+  <data name="SettingsTabShortcuts" xml:space="preserve"><value>快捷键</value></data>
+  <data name="SettingsTabAppearance" xml:space="preserve"><value>外观</value></data>
+
+  <!-- ===== Settings: General ===== -->
+  <data name="SettingsStartWithWindows" xml:space="preserve"><value>开机时启动</value></data>
+  <data name="SettingsSaveHistory" xml:space="preserve"><value>在本地保存最近历史</value></data>
+  <data name="SettingsSaveHistoryHint" xml:space="preserve"><value>仅在此设备上保存最近 20 条记录。</value></data>
+  <data name="SettingsUseContext" xml:space="preserve"><value>使用周围的上下文</value></data>
+  <data name="SettingsUseContextHint" xml:space="preserve"><value>利用附近的文本来解释所选内容。关闭后将单独解释。</value></data>
+  <data name="SettingsResponseLanguage" xml:space="preserve"><value>回复语言</value></data>
+  <data name="SettingsResponseLanguageHint" xml:space="preserve"><value>解释和回答所用的语言。“自动”会使用与所选文本相同的语言回复。云端语音会朗读所用的语言。</value></data>
+
+  <!-- ===== Settings: AI ===== -->
+  <data name="SettingsApiKey" xml:space="preserve"><value>API 密钥</value></data>
+  <data name="SettingsTest" xml:space="preserve"><value>测试(_T)</value></data>
+  <data name="SettingsTesting" xml:space="preserve"><value>测试中…</value></data>
+  <data name="SettingsApiKeyHint" xml:space="preserve"><value>必填 — OpenAI 密钥（platform.openai.com）或你的端点密钥</value></data>
+  <data name="SettingsApiKeyEnvVar" xml:space="preserve"><value>正在使用 OPENAI_API_KEY 环境变量</value></data>
+  <data name="SettingsBaseUrlEnvVar" xml:space="preserve"><value>正在使用 CLARIFY_BASE_URL 环境变量</value></data>
+  <data name="SettingsModel" xml:space="preserve"><value>模型</value></data>
+  <data name="SettingsApiBaseUrl" xml:space="preserve"><value>API 基础地址</value></data>
+  <data name="SettingsBaseUrlHint" xml:space="preserve"><value>可选。任何兼容 OpenAI 的端点；需包含 /v1。</value></data>
+  <data name="SettingsApiKeyValid" xml:space="preserve"><value>有效</value></data>
+  <data name="SettingsApiKeyInvalid" xml:space="preserve"><value>密钥无效</value></data>
+  <data name="SettingsApiError" xml:space="preserve"><value>API 错误（{0}）</value></data>
+  <data name="SettingsConnectionFailed" xml:space="preserve"><value>连接失败</value></data>
+  <data name="SettingsEnterApiKeyFirst" xml:space="preserve"><value>请先输入 API 密钥。</value></data>
+
+  <!-- ===== Settings: Voice ===== -->
+  <data name="SettingsVoiceIntro" xml:space="preserve"><value>“朗读”按钮如何朗读文本。</value></data>
+  <data name="SettingsVoiceLocal" xml:space="preserve"><value>设备语音 — 免费、离线、即时</value></data>
+  <data name="SettingsVoiceCloud" xml:space="preserve"><value>云端语音（兼容 OpenAI）— 自然，需使用 API 密钥</value></data>
+  <data name="SettingsVoiceSpeed" xml:space="preserve"><value>速度（慢 ‹ › 快）</value></data>
+  <data name="SettingsVoiceLabel" xml:space="preserve"><value>语音</value></data>
+  <data name="SettingsVolume" xml:space="preserve"><value>音量</value></data>
+  <data name="SettingsQuality" xml:space="preserve"><value>质量</value></data>
+  <data name="SettingsVoiceEndpoint" xml:space="preserve"><value>语音端点</value></data>
+  <data name="SettingsVoiceEndpointHint" xml:space="preserve"><value>留空 = OpenAI。需包含 /v1。</value></data>
+  <data name="SettingsVoiceApiKey" xml:space="preserve"><value>语音 API 密钥</value></data>
+  <data name="SettingsVoiceKeyHint" xml:space="preserve"><value>留空 = 使用主密钥。</value></data>
+  <data name="SettingsAutoRead" xml:space="preserve"><value>自动朗读解释</value></data>
+  <data name="SettingsAutoReadHint" xml:space="preserve"><value>解释一生成完毕便立即朗读 — 无需点击“朗读”。</value></data>
+  <data name="SettingsPrefetch" xml:space="preserve"><value>预取云端音频以便即时播放</value></data>
+  <data name="SettingsPrefetchHint" xml:space="preserve"><value>解释就绪后在后台合成音频，使“朗读”可即时开始。每次会产生少量 TTS 费用。</value></data>
+  <data name="SettingsPreviewVoice" xml:space="preserve"><value>试听语音</value></data>
+  <data name="SettingsPreviewSpeech" xml:space="preserve"><value>这就是 Clarify 朗读文本的方式。</value></data>
+  <data name="SettingsPreviewError" xml:space="preserve"><value>无法播放试听：{0}</value></data>
+
+  <!-- ===== Settings: Modes ===== -->
+  <data name="SettingsModesIntro" xml:space="preserve"><value>自定义浮窗标签 — 重命名、重新排序、编辑提示词、设为默认或添加自己的模式。</value></data>
+  <data name="SettingsManageModes" xml:space="preserve"><value>管理模式…</value></data>
+  <data name="SettingsManageModesName" xml:space="preserve"><value>管理模式</value></data>
+
+  <!-- ===== Settings: Shortcuts ===== -->
+  <data name="SettingsTextHotkey" xml:space="preserve"><value>文本快捷键</value></data>
+  <data name="SettingsScreenshotHotkey" xml:space="preserve"><value>截图快捷键</value></data>
+  <data name="SettingsPressKeys" xml:space="preserve"><value>请按下组合键…</value></data>
+  <data name="SettingsHotkeysDifferent" xml:space="preserve"><value>文本和截图快捷键必须不同。</value></data>
+  <data name="SettingsHotkeyInUse" xml:space="preserve"><value>其中一个快捷键已被占用。</value></data>
+  <data name="SettingsSetTextHotkeyName" xml:space="preserve"><value>设置文本快捷键</value></data>
+  <data name="SettingsSetScreenshotHotkeyName" xml:space="preserve"><value>设置截图快捷键</value></data>
+
+  <!-- ===== Settings: Appearance ===== -->
+  <data name="SettingsTheme" xml:space="preserve"><value>主题</value></data>
+  <data name="ThemeSystem" xml:space="preserve"><value>系统</value></data>
+  <data name="ThemeLight" xml:space="preserve"><value>浅色</value></data>
+  <data name="ThemeDarkViolet" xml:space="preserve"><value>深紫</value></data>
+  <data name="ThemeWarmCream" xml:space="preserve"><value>暖米色</value></data>
+  <data name="ThemeSystemName" xml:space="preserve"><value>系统主题（跟随 Windows）</value></data>
+  <data name="ThemeLightName" xml:space="preserve"><value>浅色主题</value></data>
+  <data name="ThemeDarkVioletName" xml:space="preserve"><value>深紫主题</value></data>
+  <data name="ThemeWarmCreamName" xml:space="preserve"><value>暖米色主题</value></data>
+
+  <!-- ===== Settings: automation names ===== -->
+  <data name="SettingsSaveName" xml:space="preserve"><value>保存设置</value></data>
+  <data name="SettingsResetName" xml:space="preserve"><value>将设置重置为默认值</value></data>
+  <data name="SettingsTestApiKeyName" xml:space="preserve"><value>测试 API 密钥</value></data>
+  <data name="SettingsSpeakingSpeedName" xml:space="preserve"><value>朗读速度</value></data>
+
+  <!-- ===== About ===== -->
+  <data name="AboutVersion" xml:space="preserve"><value>版本 {0}</value></data>
+  <data name="AboutTagline" xml:space="preserve"><value>选中文本，按下快捷键，更快获得解释、简化或摘要。</value></data>
+  <data name="AboutHotkey" xml:space="preserve"><value>快捷键：  {0}</value></data>
+
+  <!-- ===== Onboarding ===== -->
+  <data name="OnboardingBody" xml:space="preserve"><value>在任何地方选中文本，按下快捷键，即可在浮动面板中立即获得解释、简化或摘要。</value></data>
+  <data name="OnboardingHotkeyLabel" xml:space="preserve"><value>你的快捷键：</value></data>
+  <data name="OnboardingNext" xml:space="preserve"><value>接下来，在“设置”中添加你的 OpenAI API 密钥，Clarify 才能生成解释。</value></data>
+  <data name="OnboardingGetStarted" xml:space="preserve"><value>开始使用(_G)</value></data>
+  <data name="OnboardingGetStartedName" xml:space="preserve"><value>开始使用并打开设置</value></data>
+
+  <!-- ===== History ===== -->
+  <data name="HistoryLoading" xml:space="preserve"><value>加载中…</value></data>
+  <data name="HistoryDisabled" xml:space="preserve"><value>“历史记录”已在设置中禁用。</value></data>
+  <data name="HistoryDisabledDetail" xml:space="preserve"><value>在设置中开启“保存最近历史”以保留最近的捕获。</value></data>
+  <data name="HistoryNoCaptures" xml:space="preserve"><value>暂无最近的捕获。</value></data>
+  <data name="HistoryShowingOne" xml:space="preserve"><value>正在显示 1 条最近的捕获。</value></data>
+  <data name="HistoryShowingMany" xml:space="preserve"><value>正在显示 {0} 条最近的捕获。</value></data>
+  <data name="HistoryEmptyDetail" xml:space="preserve"><value>你的捕获将显示在此处。</value></data>
+  <data name="HistoryEmptyTitle" xml:space="preserve"><value>暂无历史记录</value></data>
+  <data name="HistoryCopied" xml:space="preserve"><value>已将回复复制到剪贴板。</value></data>
+  <data name="HistoryClipboardError" xml:space="preserve"><value>目前无法访问剪贴板。</value></data>
+  <data name="HistoryCleared" xml:space="preserve"><value>历史记录已清除。</value></data>
+  <data name="HistoryRefresh" xml:space="preserve"><value>刷新</value></data>
+  <data name="HistoryClearAll" xml:space="preserve"><value>全部清除</value></data>
+  <data name="HistoryClearAllName" xml:space="preserve"><value>清除全部历史记录</value></data>
+  <data name="HistoryOpenEntryName" xml:space="preserve"><value>在浮窗中打开此条目</value></data>
+  <data name="HistoryCopyEntryName" xml:space="preserve"><value>复制此条目</value></data>
+
+  <!-- ===== Modes ===== -->
+  <data name="ModesIntro" xml:space="preserve"><value>这些是浮窗中的标签。可启用/禁用、重新排序、重命名、编辑提示词或添加自己的。</value></data>
+  <data name="ModesEnabledCount" xml:space="preserve"><value>浮窗中显示 {1} 个模式中的 {0} 个。</value></data>
+  <data name="ModesAddMode" xml:space="preserve"><value>添加模式</value></data>
+  <data name="ModesResetDefaults" xml:space="preserve"><value>重置为默认值</value></data>
+  <data name="ModesDone" xml:space="preserve"><value>完成</value></data>
+  <data name="ModesEditing" xml:space="preserve"><value>正在编辑：{0}</value></data>
+  <data name="ModesDefaultBadge" xml:space="preserve"><value>默认</value></data>
+  <data name="ModesName" xml:space="preserve"><value>名称</value></data>
+  <data name="ModesInstruction" xml:space="preserve"><value>指令（AI 应执行的操作）</value></data>
+  <data name="ModesLength" xml:space="preserve"><value>长度</value></data>
+  <data name="ModesSetDefault" xml:space="preserve"><value>设为默认</value></data>
+  <data name="ModesDelete" xml:space="preserve"><value>删除</value></data>
+  <data name="ModeLengthShort" xml:space="preserve"><value>简短</value></data>
+  <data name="ModeLengthMedium" xml:space="preserve"><value>适中</value></data>
+  <data name="ModeLengthLong" xml:space="preserve"><value>详细</value></data>
+  <data name="ModesNewMode" xml:space="preserve"><value>新模式</value></data>
+  <data name="ModesNewInstruction" xml:space="preserve"><value>描述 AI 应如何处理所选文本。</value></data>
+  <data name="ModesUntitled" xml:space="preserve"><value>未命名</value></data>
+  <data name="ModesMaxReached" xml:space="preserve"><value>浮窗最多显示 {0} 个模式。请先关闭一个再启用另一个。</value></data>
+  <data name="ModesKeepOne" xml:space="preserve"><value>请至少保留一个模式。</value></data>
+  <data name="ModesEnableOne" xml:space="preserve"><value>请至少启用一个模式。</value></data>
+  <data name="ModesResetConfirm" xml:space="preserve"><value>将所有模式替换为内置的“解释 / 简化 / 摘要”默认设置？</value></data>
+  <data name="ModesResetTitle" xml:space="preserve"><value>重置模式</value></data>
+  <data name="ModesEnabledName" xml:space="preserve"><value>已启用</value></data>
+  <data name="ModesAddModeName" xml:space="preserve"><value>添加新模式</value></data>
+  <data name="ModesResetDefaultsName" xml:space="preserve"><value>将模式重置为默认值</value></data>
+  <data name="ModesMoveUpName" xml:space="preserve"><value>上移模式</value></data>
+  <data name="ModesMoveDownName" xml:space="preserve"><value>下移模式</value></data>
+  <data name="ModesSetDefaultName" xml:space="preserve"><value>将此模式设为默认</value></data>
+  <data name="ModesDeleteName" xml:space="preserve"><value>删除此模式</value></data>
+
+  <!-- ===== Snip overlay ===== -->
+  <data name="SnipTitle" xml:space="preserve"><value>截图解释</value></data>
+  <data name="SnipHint" xml:space="preserve"><value>拖动以捕获。按 Esc 取消。</value></data>
 </root>

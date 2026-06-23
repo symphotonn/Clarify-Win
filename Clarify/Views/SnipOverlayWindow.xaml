@@ -1,6 +1,7 @@
 <Window x:Class="Clarify.Windows.Views.SnipOverlayWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:res="clr-namespace:Clarify.Windows.Resources"
         WindowStyle="None"
         AllowsTransparency="True"
         Background="Transparent"
@@ -20,11 +21,11 @@
                 Canvas.Left="24"
                 Canvas.Top="24">
             <StackPanel>
-                <TextBlock Text="Screenshot Explain"
+                <TextBlock Text="{x:Static res:Strings.SnipTitle}"
                            Foreground="White"
                            FontSize="15"
                            FontWeight="SemiBold" />
-                <TextBlock Text="Drag to capture. Press Esc to cancel."
+                <TextBlock Text="{x:Static res:Strings.SnipHint}"
                            Foreground="#D0D0D0"
                            FontSize="12"
                            Margin="0,4,0,0" />
