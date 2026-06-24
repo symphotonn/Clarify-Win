@@ -1,0 +1,76 @@
+; Inno Setup script for Clarify (Windows).
+; Per-user install (no admin / no UAC): installs to %LocalAppData%\Programs\Clarify,
+; registers a proper Add/Remove Programs entry, and on uninstall also clears the
+; auto-start registry value the app creates when "Start with Windows" is enabled.
+;
+; Build:  iscc /DMyAppVersion=1.0.0 installer\Clarify.iss
+; (or run installer\build.ps1, which publishes the app first and passes the version).
+
+#ifndef MyAppVersion
+  #define MyAppVersion "1.0.0"
+#endif
+#ifndef PublishDir
+  #define PublishDir "..\publish\v" + MyAppVersion
+#endif
+
+#define MyAppName "Clarify"
+#define MyAppPublisher "symphotonn"
+#define MyAppExeName "Clarify.exe"
+#define MyAppURL "https://github.com/symphotonn/Clarify-Windows"
+
+[Setup]
+; Stable AppId — keep constant across versions so upgrades replace in place.
+AppId={{B7F4C2E1-9A3D-4E6B-8C12-5D7A0F3B19C4}
+AppName={#MyAppName}
+AppVersion={#MyAppVersion}
+AppPublisher={#MyAppPublisher}
+AppPublisherURL={#MyAppURL}
+AppSupportURL={#MyAppURL}/issues
+AppUpdatesURL={#MyAppURL}/releases
+VersionInfoVersion={#MyAppVersion}
+WizardStyle=modern
+
+; Per-user install: no admin rights, no UAC prompt.
+PrivilegesRequired=lowest
+PrivilegesRequiredOverridesAllowed=dialog
+DefaultDirName={localappdata}\Programs\{#MyAppName}
+DisableProgramGroupPage=yes
+DefaultGroupName={#MyAppName}
+
+; Close a running instance during install/uninstall so files aren't locked.
+CloseApplications=yes
+RestartApplications=no
+
+OutputDir=..\publish
+OutputBaseFilename=Clarify-Windows-{#MyAppVersion}-Setup
+Compression=lzma2/max
+SolidCompression=yes
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+
+[Languages]
+Name: "english"; MessagesFile: "compiler:Default.isl"
+
+[Tasks]
+Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
+
+[Files]
+; The entire self-contained publish folder (exe + runtime + fr/ja/zh-Hans satellites).
+Source: "{#PublishDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+
+[Icons]
+Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
+Name: "{group}\{cm:UninstallProgram,{#MyAppName}}"; Filename: "{uninstallexe}"
+Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
+
+[Registry]
+; The app writes this Run value itself when the user enables "Start with Windows".
+; Don't create it here (dontcreatekey); just remove it on uninstall so nothing dangles.
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: "{#MyAppName}"; Flags: dontcreatekey uninsdeletevalue
+
+[Run]
+Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#MyAppName}}"; Flags: nowait postinstall skipifsilent
+
+; Note: user data (settings, history, logs) under %LocalAppData%\Clarify is intentionally
+; left in place on uninstall so a reinstall keeps your API key and preferences. Remove that
+; folder manually for a full wipe.
