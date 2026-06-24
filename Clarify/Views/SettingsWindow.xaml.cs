@@ -298,7 +298,12 @@ public partial class SettingsWindow : Window
         var themeName = SelectedThemeName;
         var apiKey = ApiKeyBox.Password.Trim();
         var modelName = ModelBox.Text.Trim();
-        var previousLanguage = LocalizationManager.Resolve(_settingsManager.DisplayLanguage).Code;
+        // Compare against the language actually applied to the running UI, not the saved setting:
+        // declining a previous restart leaves the setting already updated while the chrome still shows
+        // the startup language. Comparing against the saved value would then never re-offer the restart.
+        var appliedLanguage = LocalizationManager.Current is { } applied
+            ? LocalizationManager.Resolve(applied.Name).Code
+            : LocalizationManager.Auto;
 
         // Test hotkey registration
         var hasConflict = _pendingHotkey.HasSameGestureAs(_pendingScreenshotHotkey);
@@ -353,7 +358,7 @@ public partial class SettingsWindow : Window
 
         // A changed display language only takes effect on the next launch — offer to restart now.
         var newLanguage = LocalizationManager.Resolve(_settingsManager.DisplayLanguage).Code;
-        if (newLanguage != previousLanguage && _restartApp is not null)
+        if (newLanguage != appliedLanguage && _restartApp is not null)
         {
             var restart = MessageBox.Show(
                 Strings.SettingsRestartPrompt,
