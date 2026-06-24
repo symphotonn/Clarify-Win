@@ -211,6 +211,77 @@ public sealed class AppViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task SendChatMessageAsync_AutoReadEnabled_SpeaksChatAnswerOnCompletion()
+    {
+        Directory.CreateDirectory(_tempDirectory);
+        var captureService = new FakeTextCaptureService(new ContextInfo(
+            CaptureKind: CaptureKind.TextSelection,
+            SelectedText: "branch",
+            AppName: "Chrome",
+            WindowTitle: "Glossary",
+            SurroundingTextBefore: null,
+            SurroundingTextAfter: null,
+            CaptureMethod: CaptureMethod.Clipboard,
+            ContextConfidence: ContextConfidence.SelectionOnly,
+            AnchorX: 10,
+            AnchorY: 20));
+        var streamingClient = new FakeStreamingClient();
+        var settings = new SettingsManager(Path.Combine(_tempDirectory, "settings.json"));
+        await settings.UpdateAsync(s =>
+        {
+            s.ApiKey = "test-key";
+            s.AutoReadExplanation = true;
+        });
+        var speech = new FakeSpeechService();
+
+        var viewModel = new AppViewModel(captureService, new FakeScreenshotCaptureService(null), streamingClient, settings, new HistoryStore(Path.Combine(_tempDirectory, "history.json")), speech);
+
+        await viewModel.HandleHotkeyAsync();
+        viewModel.EnterChatMode();
+        viewModel.ChatInput = "tell me more";
+        await viewModel.SendChatMessageAsync();
+
+        // The follow-up answer is read aloud just like the initial explanation.
+        Assert.Equal("Chat answer.", speech.SpokenText);
+    }
+
+    [Fact]
+    public async Task SendChatMessageAsync_PrefetchEnabled_PrewarmsChatAnswer()
+    {
+        Directory.CreateDirectory(_tempDirectory);
+        var captureService = new FakeTextCaptureService(new ContextInfo(
+            CaptureKind: CaptureKind.TextSelection,
+            SelectedText: "branch",
+            AppName: "Chrome",
+            WindowTitle: "Glossary",
+            SurroundingTextBefore: null,
+            SurroundingTextAfter: null,
+            CaptureMethod: CaptureMethod.Clipboard,
+            ContextConfidence: ContextConfidence.SelectionOnly,
+            AnchorX: 10,
+            AnchorY: 20));
+        var streamingClient = new FakeStreamingClient();
+        var settings = new SettingsManager(Path.Combine(_tempDirectory, "settings.json"));
+        await settings.UpdateAsync(s =>
+        {
+            s.ApiKey = "test-key";
+            s.PrefetchVoice = true;
+        });
+        var speech = new FakeSpeechService();
+
+        var viewModel = new AppViewModel(captureService, new FakeScreenshotCaptureService(null), streamingClient, settings, new HistoryStore(Path.Combine(_tempDirectory, "history.json")), speech);
+
+        await viewModel.HandleHotkeyAsync();
+        viewModel.EnterChatMode();
+        viewModel.ChatInput = "tell me more";
+        await viewModel.SendChatMessageAsync();
+
+        // The follow-up answer is prefetched (not spoken) so a later "Hear" plays instantly.
+        Assert.Equal("Chat answer.", speech.PrewarmedText);
+        Assert.Null(speech.SpokenText);
+    }
+
+    [Fact]
     public async Task HandleHotkeyAsync_NonProseAnswer_DoesNotTriggerRepairRerequest()
     {
         Directory.CreateDirectory(_tempDirectory);
@@ -361,6 +432,12 @@ public sealed class AppViewModelTests : IDisposable
         {
             VisionRequests.Add((instructions, input, imageMimeType, imageBytes));
             yield return new DeltaEvent("Extracted content: x^2 + y^2 = 1\nExplanation: It means the points that form a circle with radius 1.");
+            await Task.CompletedTask;
+        }
+
+        public override async IAsyncEnumerable<StreamEvent> StreamChatAsync(string apiKey, string model, IReadOnlyList<ConversationMessage> messages, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
+        {
+            yield return new DeltaEvent("Chat answer.");
             await Task.CompletedTask;
         }
     }

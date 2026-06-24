@@ -308,6 +308,9 @@ public sealed class AppViewModel : ObservableObject
                         return;
                 }
             }
+
+            // Same opt-in voicing as the initial explanation: auto-read or prefetch the answer.
+            TriggerVoiceOnResult(assistantMessage.Content);
         }
         finally
         {
