@@ -59,8 +59,12 @@ jobs:
       - name: Build installer
         shell: pwsh
         run: |
+          $v = "${{ steps.ver.outputs.version }}"
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" `
-            "/DMyAppVersion=${{ steps.ver.outputs.version }}" installer/Clarify.iss
+            "/DMyAppVersion=$v" `
+            "/DPublishDir=$env:GITHUB_WORKSPACE\publish\v$v" `
+            "/DOutputDir=$env:GITHUB_WORKSPACE\publish" `
+            "$env:GITHUB_WORKSPACE\installer\Clarify.iss"
 
       - name: Upload assets to release
         shell: bash

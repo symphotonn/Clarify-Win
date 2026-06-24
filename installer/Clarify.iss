@@ -12,6 +12,9 @@
 #ifndef PublishDir
   #define PublishDir "..\publish\v" + MyAppVersion
 #endif
+#ifndef OutputDir
+  #define OutputDir "..\publish"
+#endif
 
 #define MyAppName "Clarify"
 #define MyAppPublisher "symphotonn"
@@ -41,7 +44,7 @@ DefaultGroupName={#MyAppName}
 CloseApplications=yes
 RestartApplications=no
 
-OutputDir=..\publish
+OutputDir={#OutputDir}
 OutputBaseFilename=Clarify-Windows-{#MyAppVersion}-Setup
 Compression=lzma2/max
 SolidCompression=yes
