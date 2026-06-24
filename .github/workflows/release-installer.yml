@@ -32,9 +32,12 @@ jobs:
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
 
+      # On a tag push, build the tagged tree. On manual dispatch, build the branch the
+      # workflow was launched from (so it includes installer/CI files even when the target
+      # tag predates them — the post-tag commits don't touch app code).
       - uses: actions/checkout@v4
         with:
-          ref: ${{ steps.ver.outputs.tag }}
+          ref: ${{ github.event_name == 'push' && steps.ver.outputs.tag || github.ref }}
 
       - uses: actions/setup-dotnet@v4
         with:
@@ -60,16 +63,11 @@ jobs:
         shell: pwsh
         run: |
           $v = "${{ steps.ver.outputs.version }}"
-          $pub = "$env:GITHUB_WORKSPACE\publish\v$v"
-          $iss = "$env:GITHUB_WORKSPACE\installer\Clarify.iss"
-          Write-Host "Workspace: $env:GITHUB_WORKSPACE"
-          Write-Host "PublishDir exists: $(Test-Path $pub) -> $pub"
-          Write-Host "ISS exists: $(Test-Path $iss) -> $iss"
-          Get-ChildItem "$env:GITHUB_WORKSPACE\publish" | Select-Object Name | Format-Table -AutoSize
-          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
-          Write-Host "ISCC exists: $(Test-Path $iscc)"
-          & $iscc "/DMyAppVersion=$v" "/DPublishDir=$pub" "/DOutputDir=$env:GITHUB_WORKSPACE\publish" $iss
-          Write-Host "ISCC exit code: $LASTEXITCODE"
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" `
+            "/DMyAppVersion=$v" `
+            "/DPublishDir=$env:GITHUB_WORKSPACE\publish\v$v" `
+            "/DOutputDir=$env:GITHUB_WORKSPACE\publish" `
+            "$env:GITHUB_WORKSPACE\installer\Clarify.iss"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Upload assets to release
