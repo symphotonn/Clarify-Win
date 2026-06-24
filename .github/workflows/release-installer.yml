@@ -60,11 +60,17 @@ jobs:
         shell: pwsh
         run: |
           $v = "${{ steps.ver.outputs.version }}"
-          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" `
-            "/DMyAppVersion=$v" `
-            "/DPublishDir=$env:GITHUB_WORKSPACE\publish\v$v" `
-            "/DOutputDir=$env:GITHUB_WORKSPACE\publish" `
-            "$env:GITHUB_WORKSPACE\installer\Clarify.iss"
+          $pub = "$env:GITHUB_WORKSPACE\publish\v$v"
+          $iss = "$env:GITHUB_WORKSPACE\installer\Clarify.iss"
+          Write-Host "Workspace: $env:GITHUB_WORKSPACE"
+          Write-Host "PublishDir exists: $(Test-Path $pub) -> $pub"
+          Write-Host "ISS exists: $(Test-Path $iss) -> $iss"
+          Get-ChildItem "$env:GITHUB_WORKSPACE\publish" | Select-Object Name | Format-Table -AutoSize
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          Write-Host "ISCC exists: $(Test-Path $iscc)"
+          & $iscc "/DMyAppVersion=$v" "/DPublishDir=$pub" "/DOutputDir=$env:GITHUB_WORKSPACE\publish" $iss
+          Write-Host "ISCC exit code: $LASTEXITCODE"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Upload assets to release
         shell: bash
