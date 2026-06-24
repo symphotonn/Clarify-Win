@@ -91,6 +91,7 @@
   <data name="OverlayRetryName" xml:space="preserve"><value>Réessayer</value></data>
   <data name="OverlayChatInputName" xml:space="preserve"><value>Message de discussion</value></data>
   <data name="OverlayChatInputHelp" xml:space="preserve"><value>Saisissez une question de suivi et appuyez sur Entrée</value></data>
+  <data name="OverlayChatInputPlaceholder" xml:space="preserve"><value>Poser une question de suivi…</value></data>
   <data name="OverlayStopReading" xml:space="preserve"><value>Arrêter la lecture</value></data>
   <data name="OverlayMore" xml:space="preserve"><value>Plus ▾</value></data>
   <data name="OverlayMoreModesName" xml:space="preserve"><value>Plus de modes</value></data>

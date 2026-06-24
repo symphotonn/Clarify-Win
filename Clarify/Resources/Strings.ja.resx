@@ -91,6 +91,7 @@
   <data name="OverlayRetryName" xml:space="preserve"><value>再試行</value></data>
   <data name="OverlayChatInputName" xml:space="preserve"><value>チャットメッセージ</value></data>
   <data name="OverlayChatInputHelp" xml:space="preserve"><value>フォローアップの質問を入力して Enter を押してください</value></data>
+  <data name="OverlayChatInputPlaceholder" xml:space="preserve"><value>続けて質問…</value></data>
   <data name="OverlayStopReading" xml:space="preserve"><value>読み上げを停止</value></data>
   <data name="OverlayMore" xml:space="preserve"><value>その他 ▾</value></data>
   <data name="OverlayMoreModesName" xml:space="preserve"><value>その他のモード</value></data>

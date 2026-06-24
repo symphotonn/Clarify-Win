@@ -226,15 +226,35 @@
                             CornerRadius="8"
                             Padding="8"
                             Margin="0,8,0,0">
-                        <TextBox x:Name="ChatInputBox"
-                                 Background="Transparent"
-                                 BorderThickness="0"
-                                 Foreground="{DynamicResource ClarifyBody}"
-                                 CaretBrush="{DynamicResource ClarifyBody}"
-                                 FontSize="{StaticResource FontBody}"
-                                 AcceptsReturn="False"
-                                 AutomationProperties.Name="{x:Static res:Strings.OverlayChatInputName}"
-                                 AutomationProperties.HelpText="{x:Static res:Strings.OverlayChatInputHelp}" />
+                        <Grid>
+                            <TextBox x:Name="ChatInputBox"
+                                     Background="Transparent"
+                                     BorderThickness="0"
+                                     Foreground="{DynamicResource ClarifyBody}"
+                                     CaretBrush="{DynamicResource ClarifyBody}"
+                                     FontSize="{StaticResource FontBody}"
+                                     AcceptsReturn="False"
+                                     AutomationProperties.Name="{x:Static res:Strings.OverlayChatInputName}"
+                                     AutomationProperties.HelpText="{x:Static res:Strings.OverlayChatInputHelp}" />
+                            <!-- Watermark: shown only while the box is empty; clicks pass through to the TextBox. -->
+                            <TextBlock Text="{x:Static res:Strings.OverlayChatInputPlaceholder}"
+                                       IsHitTestVisible="False"
+                                       VerticalAlignment="Center"
+                                       Margin="2,0,0,0"
+                                       Foreground="{DynamicResource ClarifyTertiary}"
+                                       FontSize="{StaticResource FontBody}">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Text, ElementName=ChatInputBox}" Value="">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </Grid>
                     </Border>
                 </StackPanel>
 

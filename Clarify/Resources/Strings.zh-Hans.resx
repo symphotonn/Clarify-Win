@@ -91,6 +91,7 @@
   <data name="OverlayRetryName" xml:space="preserve"><value>重试</value></data>
   <data name="OverlayChatInputName" xml:space="preserve"><value>对话消息</value></data>
   <data name="OverlayChatInputHelp" xml:space="preserve"><value>输入追问问题并按 Enter</value></data>
+  <data name="OverlayChatInputPlaceholder" xml:space="preserve"><value>继续追问…</value></data>
   <data name="OverlayStopReading" xml:space="preserve"><value>停止朗读</value></data>
   <data name="OverlayMore" xml:space="preserve"><value>更多 ▾</value></data>
   <data name="OverlayMoreModesName" xml:space="preserve"><value>更多模式</value></data>
