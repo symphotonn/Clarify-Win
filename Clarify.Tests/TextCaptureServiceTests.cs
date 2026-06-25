@@ -30,6 +30,51 @@ public sealed class TextCaptureServiceTests
     }
 
     [Fact]
+    public async Task CaptureAsync_OverridesSelectionFromClipboard_WhenUiaBoundaryLooksMisaligned()
+    {
+        // UIA reports a selection shifted by one char (mid-word boundary -> suspect); the clipboard
+        // reflects the true visual selection. The explained token must match what the user highlighted.
+        var service = new TextCaptureService(
+            new StubCaptureProvider(new CapturePayload(
+                SelectedText: "uffocated,",
+                SurroundingTextBefore: "that get",
+                SurroundingTextAfter: "fail to extend",
+                CaptureMethod: CaptureMethod.UiAutomation,
+                ContextConfidence: ContextConfidence.Full,
+                SelectionBoundarySuspect: true)),
+            new StubCaptureProvider(null),
+            new StubCaptureProvider(new CapturePayload("suffocated", null, null, CaptureMethod.Clipboard, ContextConfidence.SelectionOnly)),
+            () => Request);
+
+        var result = await service.CaptureAsync(CancellationToken.None);
+
+        Assert.Equal("suffocated", result.SelectedText);
+        Assert.Equal(CaptureMethod.UiAutomation, result.CaptureMethod);
+        Assert.Equal("that get", result.SurroundingTextBefore); // UIA context preserved
+    }
+
+    [Fact]
+    public async Task CaptureAsync_KeepsUiaSelection_WhenBoundarySuspectButClipboardAgrees()
+    {
+        // Suspect boundary but clipboard matches (e.g. a deliberate partial-word selection): no override.
+        var service = new TextCaptureService(
+            new StubCaptureProvider(new CapturePayload(
+                SelectedText: "uffocat",
+                SurroundingTextBefore: "that get",
+                SurroundingTextAfter: "ed",
+                CaptureMethod: CaptureMethod.UiAutomation,
+                ContextConfidence: ContextConfidence.Full,
+                SelectionBoundarySuspect: true)),
+            new StubCaptureProvider(null),
+            new StubCaptureProvider(new CapturePayload("uffocat", null, null, CaptureMethod.Clipboard, ContextConfidence.SelectionOnly)),
+            () => Request);
+
+        var result = await service.CaptureAsync(CancellationToken.None);
+
+        Assert.Equal("uffocat", result.SelectedText);
+    }
+
+    [Fact]
     public async Task CaptureAsync_FallsBackToClipboard_AndMergesValueContext()
     {
         var service = new TextCaptureService(

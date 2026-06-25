@@ -46,7 +46,8 @@ public sealed class UiaTextCaptureProvider : ITextCaptureProvider
                     SurroundingTextBefore: before,
                     SurroundingTextAfter: after,
                     CaptureMethod: CaptureMethod.UiAutomation,
-                    ContextConfidence: confidence));
+                    ContextConfidence: confidence,
+                    SelectionBoundarySuspect: BoundaryCutsWord(range, selectedText)));
         }
         catch (ElementNotAvailableException)
         {
@@ -109,6 +110,50 @@ public sealed class UiaTextCaptureProvider : ITextCaptureProvider
             return null;
         }
     }
+
+    /// <summary>True when the selection appears to start or end in the middle of a word — i.e. the
+    /// character immediately outside the selection and the adjacent character inside it are both
+    /// word characters with no separator between them. Some UIA providers (e.g. Chromium-based apps)
+    /// report a selection range offset by one character; that misalignment shows up here. We use it
+    /// to decide whether to cross-check the selection against the clipboard (the true visual
+    /// selection) rather than trusting the UIA text.</summary>
+    private static bool BoundaryCutsWord(TextPatternRange selection, string selectedText)
+    {
+        if (selectedText.Length == 0) return false;
+
+        var startCuts = IsWordChar(selectedText[0]) && IsWordChar(AdjacentChar(selection, before: true));
+        var endCuts = IsWordChar(selectedText[^1]) && IsWordChar(AdjacentChar(selection, before: false));
+        return startCuts || endCuts;
+    }
+
+    /// <summary>Reads the single character just before the selection start (before: true) or just
+    /// after the selection end. Returns '\0' when there is none or it can't be read.</summary>
+    private static char AdjacentChar(TextPatternRange selection, bool before)
+    {
+        try
+        {
+            var range = selection.Clone();
+            if (before)
+            {
+                range.MoveEndpointByRange(TextPatternRangeEndpoint.End, selection, TextPatternRangeEndpoint.Start);
+                range.MoveEndpointByUnit(TextPatternRangeEndpoint.Start, TextUnit.Character, -1);
+            }
+            else
+            {
+                range.MoveEndpointByRange(TextPatternRangeEndpoint.Start, selection, TextPatternRangeEndpoint.End);
+                range.MoveEndpointByUnit(TextPatternRangeEndpoint.End, TextUnit.Character, 1);
+            }
+
+            var text = range.GetText(-1);
+            return string.IsNullOrEmpty(text) ? '\0' : text[before ? ^1 : 0];
+        }
+        catch
+        {
+            return '\0';
+        }
+    }
+
+    private static bool IsWordChar(char c) => char.IsLetterOrDigit(c);
 
     private static string? CleanText(string? text)
     {

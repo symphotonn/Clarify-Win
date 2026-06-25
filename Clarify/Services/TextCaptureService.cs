@@ -44,6 +44,7 @@ public class TextCaptureService
         var uiaSelection = await _uiaTextProvider.TryCaptureAsync(request, cancellationToken);
         if (uiaSelection?.HasUsableSelection == true)
         {
+            uiaSelection = await ReconcileSuspectSelectionAsync(request, uiaSelection, cancellationToken);
             Logger.Info($"Capture succeeded via {_uiaTextProvider.Name}");
             return BuildContextInfo(request, uiaSelection);
         }
@@ -88,6 +89,29 @@ public class TextCaptureService
             : "Highlight some text, then press the hotkey again.";
 
         return ContextInfo.EmptyError(request.AppName, request.WindowTitle, request.AnchorX, request.AnchorY, errorKind, message);
+    }
+
+    /// <summary>When the UIA selection looks misaligned (starts or ends mid-word — the signature of
+    /// providers that report a selection range offset by a character), cross-check it against the
+    /// clipboard, which reflects exactly what the user highlighted. If the clipboard text differs,
+    /// trust it for the selected token while keeping the UIA surrounding context.</summary>
+    private async Task<CapturePayload> ReconcileSuspectSelectionAsync(
+        CaptureRequest request, CapturePayload uiaSelection, CancellationToken cancellationToken)
+    {
+        if (!uiaSelection.SelectionBoundarySuspect)
+            return uiaSelection;
+
+        var clipboard = await _clipboardProvider.TryCaptureAsync(request, cancellationToken);
+        if (clipboard?.HasUsableSelection != true)
+            return uiaSelection;
+
+        var uiaText = uiaSelection.SelectedText!.Trim();
+        var clipboardText = clipboard.SelectedText!.Trim();
+        if (string.Equals(uiaText, clipboardText, StringComparison.Ordinal))
+            return uiaSelection;
+
+        Logger.Info("UIA selection looked misaligned (mid-word boundary); using clipboard selection text instead.");
+        return uiaSelection with { SelectedText = clipboardText };
     }
 
     private static ContextInfo BuildContextInfo(CaptureRequest request, CapturePayload payload) =>

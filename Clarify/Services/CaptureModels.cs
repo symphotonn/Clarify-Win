@@ -17,7 +17,8 @@ public sealed record CapturePayload(
     ContextConfidence ContextConfidence,
     string? FullText = null,
     CaptureErrorKind FailureKind = CaptureErrorKind.None,
-    string? FailureMessage = null)
+    string? FailureMessage = null,
+    bool SelectionBoundarySuspect = false)
 {
     public bool HasUsableSelection => !string.IsNullOrWhiteSpace(SelectedText);
 }
