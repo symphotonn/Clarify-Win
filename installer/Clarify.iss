@@ -74,6 +74,7 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#MyAppName}}"; Flags: nowait postinstall skipifsilent
 
-; Note: user data (settings, history, logs) under %LocalAppData%\Clarify is intentionally
-; left in place on uninstall so a reinstall keeps your API key and preferences. Remove that
-; folder manually for a full wipe.
+[UninstallDelete]
+; Wipe all user data (including the stored API key) on uninstall so a later reinstall
+; starts clean with nothing persisted. {localappdata}\Clarify holds settings, history, and logs.
+Type: filesandordirs; Name: "{localappdata}\{#MyAppName}"
