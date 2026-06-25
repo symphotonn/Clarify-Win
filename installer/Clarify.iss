@@ -78,3 +78,7 @@ Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#MyAppName}}
 ; Wipe all user data (including the stored API key) on uninstall so a later reinstall
 ; starts clean with nothing persisted. {localappdata}\Clarify holds settings, history, and logs.
 Type: filesandordirs; Name: "{localappdata}\{#MyAppName}"
+; Best-effort cleanup of transient temp artifacts (the app deletes its own playback files,
+; but mop up anything left by a crash plus the empty voice-preview folder).
+Type: files; Name: "{localappdata}\Temp\clarify-tts-*.mp3"
+Type: filesandordirs; Name: "{localappdata}\Temp\clarify-voice-preview"

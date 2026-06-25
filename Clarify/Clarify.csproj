@@ -8,7 +8,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon Condition="Exists('clarify.ico')">clarify.ico</ApplicationIcon>
-    <Version>1.0.2</Version>
+    <Version>1.0.3</Version>
     <AssemblyTitle>Clarify</AssemblyTitle>
     <Product>Clarify</Product>
     <Description>Select text, press hotkey, get explanation.</Description>
