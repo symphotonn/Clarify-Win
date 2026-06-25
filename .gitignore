@@ -21,3 +21,6 @@ desktop.ini
 
 # Build/publish output
 publish/
+
+# Local Claude Code config/skills
+.claude/
