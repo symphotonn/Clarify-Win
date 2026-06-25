@@ -19,7 +19,7 @@
 #define MyAppName "Clarify"
 #define MyAppPublisher "symphotonn"
 #define MyAppExeName "Clarify.exe"
-#define MyAppURL "https://github.com/symphotonn/Clarify-Windows"
+#define MyAppURL "https://github.com/symphotonn/Clarify-Win"
 
 [Setup]
 ; Stable AppId — keep constant across versions so upgrades replace in place.
