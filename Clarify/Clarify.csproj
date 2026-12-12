@@ -12,7 +12,7 @@
     <AssemblyTitle>Clarify</AssemblyTitle>
     <Product>Clarify</Product>
     <Description>Select text, press hotkey, get explanation.</Description>
-    <Copyright>Copyright © 2024</Copyright>
+    <Copyright>Copyright © 2026 symphotonn</Copyright>
   </PropertyGroup>
 
   <ItemGroup>

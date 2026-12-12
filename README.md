@@ -80,3 +80,7 @@ Clarify.Tests/      xUnit tests
 build.ps1           build + test + (optional) launch
 .claude/skills/     run-skill: build/test/launch/screenshot driver (WSL → Windows)
 ```
+
+## License
+
+[MIT](LICENSE) © 2026 symphotonn
