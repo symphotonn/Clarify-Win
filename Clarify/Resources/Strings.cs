@@ -37,6 +37,7 @@ public static class Strings
     public static string NotifySettingsReset => Get(nameof(NotifySettingsReset));
     public static string NotifyHotkeyFailed => Get(nameof(NotifyHotkeyFailed));
     public static string NotifyOverlayReset => Get(nameof(NotifyOverlayReset));
+    public static string NotifyAlreadyRunning => Get(nameof(NotifyAlreadyRunning));
 
     // Overlay
     public static string OverlayHear => Get(nameof(OverlayHear));

@@ -1,4 +1,6 @@
+using System.Diagnostics;
 using System.Runtime.InteropServices;
+using System.Text;
 using Clarify.Windows.Models;
 using Clarify.Windows.Utilities;
 
@@ -11,7 +13,6 @@ public sealed class ClipboardCaptureProvider : ITextCaptureProvider
     public async Task<CapturePayload?> TryCaptureAsync(CaptureRequest request, CancellationToken cancellationToken)
     {
         var originalClipboard = TryGetClipboardText(out var originalCouldOpen);
-        var originalSequence = NativeMethods.GetClipboardSequenceNumber();
         if (!originalCouldOpen)
         {
             return new CapturePayload(
@@ -23,6 +24,13 @@ public sealed class ClipboardCaptureProvider : ITextCaptureProvider
                 FailureKind: CaptureErrorKind.ClipboardLocked,
                 FailureMessage: "Clipboard is in use by another app. Close any clipboard managers and try again.");
         }
+
+        // Ctrl+C will overwrite whatever the user had copied (an image, files, formatted text…), so
+        // keep a copy of every format to put back afterwards, not just the plain text.
+        var snapshot = ClipboardSnapshot.TryCapture();
+
+        // Read after the snapshot: rendering delay-rendered formats must not count as "Ctrl+C worked".
+        var originalSequence = NativeMethods.GetClipboardSequenceNumber();
 
         SendCtrlC();
 
@@ -55,7 +63,8 @@ public sealed class ClipboardCaptureProvider : ITextCaptureProvider
                 FailureMessage: "Clipboard is in use by another app. Close any clipboard managers and try again.");
         }
 
-        TryRestoreClipboard(originalClipboard, capturedText);
+        if (clipboardUpdated)
+            TryRestoreClipboard(snapshot, originalClipboard, capturedText);
 
         if (!SelectionLooksFresh(originalClipboard, capturedText, clipboardUpdated))
         {
@@ -133,18 +142,23 @@ public sealed class ClipboardCaptureProvider : ITextCaptureProvider
         }
     }
 
-    private static void TryRestoreClipboard(string? originalClipboard, string? capturedText)
+    private static void TryRestoreClipboard(ClipboardSnapshot? snapshot, string? originalClipboard, string? capturedText)
     {
-        if (string.IsNullOrWhiteSpace(originalClipboard) || string.Equals(originalClipboard, capturedText, StringComparison.Ordinal))
-            return;
-
         try
         {
+            if (snapshot is { IsEmpty: false } && snapshot.TryRestore())
+                return;
+
+            // Snapshot unavailable or failed: at least put the original text back.
+            if (string.IsNullOrWhiteSpace(originalClipboard) || string.Equals(originalClipboard, capturedText, StringComparison.Ordinal))
+                return;
+
             SetClipboardText(originalClipboard);
         }
-        catch
+        catch (Exception ex)
         {
             // Best effort only.
+            Logger.Warn($"Clipboard restore failed: {ex.Message}");
         }
     }
 
@@ -154,28 +168,176 @@ public sealed class ClipboardCaptureProvider : ITextCaptureProvider
         try
         {
             NativeMethods.EmptyClipboard();
-            var bytes = (text.Length + 1) * 2;
-            var hGlobal = NativeMethods.GlobalAlloc(NativeMethods.GmemMoveable, (UIntPtr)bytes);
-            if (hGlobal == IntPtr.Zero) return;
-
-            var ptr = NativeMethods.GlobalLock(hGlobal);
-            if (ptr == IntPtr.Zero) return;
-
-            try
-            {
-                Marshal.Copy(text.ToCharArray(), 0, ptr, text.Length);
-                Marshal.WriteInt16(ptr, text.Length * 2, 0);
-            }
-            finally
-            {
-                NativeMethods.GlobalUnlock(hGlobal);
-            }
-
-            NativeMethods.SetClipboardData(NativeMethods.CfUnicodeText, hGlobal);
+            var bytes = new byte[(text.Length + 1) * 2];
+            Encoding.Unicode.GetBytes(text, 0, text.Length, bytes, 0);
+            SetGlobalData(NativeMethods.CfUnicodeText, bytes);
         }
         finally
         {
             NativeMethods.CloseClipboard();
         }
+    }
+
+    /// <summary>Copies <paramref name="data"/> into a new global memory block and hands it to the
+    /// clipboard (which must already be open). Frees the block if the clipboard refuses it.</summary>
+    private static bool SetGlobalData(uint format, byte[] data)
+    {
+        var hGlobal = NativeMethods.GlobalAlloc(NativeMethods.GmemMoveable, (UIntPtr)Math.Max(data.Length, 1));
+        if (hGlobal == IntPtr.Zero) return false;
+
+        var ptr = NativeMethods.GlobalLock(hGlobal);
+        if (ptr == IntPtr.Zero)
+        {
+            NativeMethods.GlobalFree(hGlobal);
+            return false;
+        }
+
+        try
+        {
+            Marshal.Copy(data, 0, ptr, data.Length);
+        }
+        finally
+        {
+            NativeMethods.GlobalUnlock(hGlobal);
+        }
+
+        if (NativeMethods.SetClipboardData(format, hGlobal) == IntPtr.Zero)
+        {
+            NativeMethods.GlobalFree(hGlobal);
+            return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>A copy of every memory-backed format on the clipboard, so the user's own clipboard
+    /// (images, files, rich text, app-specific data) survives the Ctrl+C used for capture.
+    /// GDI-handle formats (CF_BITMAP, metafiles, palettes) are skipped: Windows re-synthesizes
+    /// CF_BITMAP from CF_DIB, which is kept. Bounded in size and time so a huge or slow-to-render
+    /// clipboard (e.g. a large Excel range) can't stall the hotkey; past the budget the remaining
+    /// formats are dropped, which still beats losing everything.</summary>
+    private sealed class ClipboardSnapshot
+    {
+        private const long MaxTotalBytes = 64L * 1024 * 1024;
+        private static readonly TimeSpan MaxCaptureTime = TimeSpan.FromMilliseconds(250);
+
+        // Registered formats that keep the restored copy out of Windows clipboard history (Win+V)
+        // and cloud sync: the original is already there, so restoring it shouldn't add a duplicate.
+        private static readonly string[] HistoryExclusionFormats =
+        [
+            "CanIncludeInClipboardHistory",
+            "CanUploadToCloudClipboard"
+        ];
+
+        private readonly List<(uint Format, byte[] Data)> _items;
+
+        private ClipboardSnapshot(List<(uint Format, byte[] Data)> items) => _items = items;
+
+        public bool IsEmpty => _items.Count == 0;
+
+        public static ClipboardSnapshot? TryCapture()
+        {
+            if (!NativeMethods.OpenClipboard(IntPtr.Zero))
+                return null;
+
+            var items = new List<(uint Format, byte[] Data)>();
+            long totalBytes = 0;
+            var stopwatch = Stopwatch.StartNew();
+
+            try
+            {
+                uint format = 0;
+                while ((format = NativeMethods.EnumClipboardFormats(format)) != 0)
+                {
+                    if (stopwatch.Elapsed > MaxCaptureTime)
+                    {
+                        Logger.Info($"Clipboard snapshot stopped at time budget ({items.Count} formats kept)");
+                        break;
+                    }
+
+                    if (!IsMemoryFormat(format))
+                        continue;
+
+                    var handle = NativeMethods.GetClipboardData(format);
+                    if (handle == IntPtr.Zero)
+                        continue;
+
+                    var size = (long)(ulong)NativeMethods.GlobalSize(handle);
+                    if (size <= 0 || totalBytes + size > MaxTotalBytes)
+                        continue;
+
+                    var ptr = NativeMethods.GlobalLock(handle);
+                    if (ptr == IntPtr.Zero)
+                        continue;
+
+                    try
+                    {
+                        var data = new byte[size];
+                        Marshal.Copy(ptr, data, 0, (int)size);
+                        items.Add((format, data));
+                        totalBytes += size;
+                    }
+                    finally
+                    {
+                        NativeMethods.GlobalUnlock(handle);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.Warn($"Clipboard snapshot failed: {ex.Message}");
+                return null;
+            }
+            finally
+            {
+                NativeMethods.CloseClipboard();
+            }
+
+            return new ClipboardSnapshot(items);
+        }
+
+        public bool TryRestore()
+        {
+            if (!NativeMethods.OpenClipboard(IntPtr.Zero))
+                return false;
+
+            try
+            {
+                if (!NativeMethods.EmptyClipboard())
+                    return false;
+
+                var restored = 0;
+                foreach (var (format, data) in _items)
+                {
+                    if (SetGlobalData(format, data))
+                        restored++;
+                }
+
+                if (restored == 0)
+                    return false;
+
+                foreach (var name in HistoryExclusionFormats)
+                {
+                    var exclusionFormat = NativeMethods.RegisterClipboardFormat(name);
+                    if (exclusionFormat != 0)
+                        SetGlobalData(exclusionFormat, BitConverter.GetBytes(0));
+                }
+
+                return true;
+            }
+            finally
+            {
+                NativeMethods.CloseClipboard();
+            }
+        }
+
+        /// <summary>True for formats whose data is an HGLOBAL we can copy byte-for-byte.</summary>
+        private static bool IsMemoryFormat(uint format) => format switch
+        {
+            2 or 3 or 9 or 14 => false,           // CF_BITMAP, CF_METAFILEPICT, CF_PALETTE, CF_ENHMETAFILE
+            0x80 or 0x82 or 0x83 or 0x8E => false, // owner-display / display-only GDI formats
+            >= 0x0200 and <= 0x03FF => false,      // CF_PRIVATE* and CF_GDIOBJ* ranges
+            _ => true
+        };
     }
 }

@@ -1,6 +1,7 @@
 using System.IO;
 using System.Text.Json;
 using Clarify.Windows.Models;
+using Clarify.Windows.Utilities;
 
 namespace Clarify.Windows.Services;
 
@@ -13,6 +14,7 @@ public sealed class SettingsManager
     };
 
     private readonly string _settingsPath;
+    private readonly SemaphoreSlim _saveLock = new(1, 1);
     private AppSettings _settings = new();
 
     public event EventHandler? SettingsChanged;
@@ -83,6 +85,7 @@ public sealed class SettingsManager
         catch (Exception ex)
         {
             Logger.Warn($"Settings file corrupt, resetting to defaults: {ex.Message}");
+            BackUpCorruptSettings();
             _settings = new AppSettings();
             SettingsWereReset = true;
         }
@@ -123,10 +126,15 @@ public sealed class SettingsManager
 
     public async Task SaveAsync(CancellationToken cancellationToken = default)
     {
+        // Serialize synchronously on the caller's thread so the snapshot can't interleave with a
+        // concurrent edit, then write atomically; the lock keeps overlapping saves (e.g. Settings
+        // window + overlay drag) from racing on the temp file.
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(_settings, SerializerOptions);
+
+        await _saveLock.WaitAsync(cancellationToken);
         try
         {
-            await using var stream = File.Create(_settingsPath);
-            await JsonSerializer.SerializeAsync(stream, _settings, SerializerOptions, cancellationToken);
+            await AtomicFile.WriteAllBytesAsync(_settingsPath, bytes, cancellationToken);
             Logger.Info("Settings saved");
         }
         catch (Exception ex)
@@ -134,7 +142,27 @@ public sealed class SettingsManager
             Logger.Error($"Failed to save settings: {ex.Message}");
             throw;
         }
+        finally
+        {
+            _saveLock.Release();
+        }
         SettingsChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Keeps a copy of an unreadable settings file (it holds the user's API key) before the
+    /// defaults overwrite it on the next save, so nothing is silently lost.</summary>
+    private void BackUpCorruptSettings()
+    {
+        try
+        {
+            var backupPath = Path.ChangeExtension(_settingsPath, ".corrupt.json");
+            File.Copy(_settingsPath, backupPath, overwrite: true);
+            Logger.Warn($"Backed up unreadable settings to {backupPath}");
+        }
+        catch (Exception ex)
+        {
+            Logger.Warn($"Could not back up corrupt settings: {ex.Message}");
+        }
     }
 
     public async Task UpdateAsync(Action<AppSettings> configure, CancellationToken cancellationToken = default)

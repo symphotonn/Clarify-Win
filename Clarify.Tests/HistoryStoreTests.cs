@@ -63,6 +63,28 @@ public sealed class HistoryStoreTests : IDisposable
         Assert.Equal("x^2 + y^2 = 1", entries[0].SelectedPreview);
     }
 
+    [Fact]
+    public async Task SaveEntryAsync_ConcurrentSaves_KeepEveryEntry()
+    {
+        Directory.CreateDirectory(_tempDirectory);
+        var path = Path.Combine(_tempDirectory, "history.json");
+        var store = new HistoryStore(path, maxEntries: 20);
+
+        // Each save is read-modify-write; without serialization, overlapping saves drop entries.
+        await Task.WhenAll(Enumerable.Range(0, 10).Select(i => Task.Run(() => store.SaveEntryAsync(new HistoryEntry
+        {
+            Timestamp = DateTimeOffset.UtcNow.AddMinutes(i),
+            ModeName = "Explain",
+            SelectedText = $"Selected {i}",
+            ResponseText = $"Response {i}"
+        }))));
+
+        var entries = await store.LoadAsync();
+
+        Assert.Equal(10, entries.Count);
+        Assert.False(File.Exists(path + ".tmp"));
+    }
+
     public void Dispose()
     {
         if (Directory.Exists(_tempDirectory))

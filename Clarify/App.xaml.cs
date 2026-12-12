@@ -16,6 +16,14 @@ namespace Clarify.Windows;
 
 public partial class App : Application
 {
+    // Per-session name; the GUID is the installer's AppId so it can't collide with another "Clarify".
+    private const string InstanceMutexName = @"Local\Clarify-B7F4C2E1-9A3D-4E6B-8C12-5D7A0F3B19C4";
+
+    /// <summary>Passed by <see cref="RestartApplication"/> so the new process waits for the old one to
+    /// exit instead of treating it as a second instance.</summary>
+    private const string RestartArgument = "--restarted";
+
+    private Mutex? _instanceMutex;
     private TaskbarIcon? _trayIcon;
     private HotkeyManager? _hotkeyManager;
     private SettingsManager? _settingsManager;
@@ -46,6 +54,15 @@ public partial class App : Application
             Logger.Error($"Fatal unhandled exception: {args.ExceptionObject}");
             MessageBox.Show(args.ExceptionObject.ToString(), "Clarify Fatal Error", MessageBoxButton.OK, MessageBoxImage.Error);
         };
+
+        if (!TryAcquireSingleInstance(waitForPrevious: e.Args.Contains(RestartArgument)))
+        {
+            // A second copy would show a duplicate tray icon and fail to register the hotkeys.
+            Logger.Info("Clarify is already running; exiting this instance");
+            MessageBox.Show(Strings.NotifyAlreadyRunning, "Clarify", MessageBoxButton.OK, MessageBoxImage.Information);
+            Shutdown(0);
+            return;
+        }
 
         try
         {
@@ -316,15 +333,69 @@ public partial class App : Application
         Logger.Info("Restarting to apply display language");
         _hotkeyManager?.Dispose();
         _trayIcon?.Dispose();
+        ReleaseSingleInstance();
         try
         {
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exePath) { UseShellExecute = true });
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exePath)
+            {
+                UseShellExecute = true,
+                Arguments = RestartArgument
+            });
         }
         catch (Exception ex)
         {
             Logger.Error($"Failed to relaunch Clarify: {ex.Message}");
         }
         Shutdown();
+    }
+
+    /// <summary>Claims the single-instance mutex. A restart waits briefly for the old process to let
+    /// go; a normal launch gives up at once. A mutex abandoned by a crashed instance counts as ours.</summary>
+    private bool TryAcquireSingleInstance(bool waitForPrevious)
+    {
+        var mutex = new Mutex(initiallyOwned: false, InstanceMutexName);
+        bool acquired;
+        try
+        {
+            acquired = mutex.WaitOne(waitForPrevious ? TimeSpan.FromSeconds(10) : TimeSpan.Zero);
+        }
+        catch (AbandonedMutexException)
+        {
+            acquired = true;
+        }
+
+        if (!acquired)
+        {
+            mutex.Dispose();
+            return false;
+        }
+
+        _instanceMutex = mutex;
+        return true;
+    }
+
+    private void ReleaseSingleInstance()
+    {
+        if (_instanceMutex is null)
+            return;
+
+        try
+        {
+            _instanceMutex.ReleaseMutex();
+        }
+        catch (ApplicationException)
+        {
+            // Not owned by this thread; disposing the handle still lets it go when the process exits.
+        }
+
+        _instanceMutex.Dispose();
+        _instanceMutex = null;
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        ReleaseSingleInstance();
+        base.OnExit(e);
     }
 
     private bool TryRegisterHotkeys(HotkeyBinding textBinding, HotkeyBinding screenshotBinding)

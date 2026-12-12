@@ -151,6 +151,18 @@ internal static class NativeMethods
     [DllImport("kernel32.dll")]
     internal static extern IntPtr GlobalAlloc(uint uFlags, UIntPtr dwBytes);
 
+    [DllImport("kernel32.dll")]
+    internal static extern IntPtr GlobalFree(IntPtr hMem);
+
+    [DllImport("kernel32.dll")]
+    internal static extern UIntPtr GlobalSize(IntPtr hMem);
+
+    [DllImport("user32.dll")]
+    internal static extern uint EnumClipboardFormats(uint format);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    internal static extern uint RegisterClipboardFormat(string lpszFormat);
+
     internal const uint GmemMoveable = 0x0002;
 
     // Keyboard input
