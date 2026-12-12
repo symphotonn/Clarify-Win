@@ -1,6 +1,7 @@
 using System.IO;
 using System.Text.Json;
 using Clarify.Windows.Models;
+using Clarify.Windows.Utilities;
 
 namespace Clarify.Windows.Services;
 
@@ -15,6 +16,10 @@ public sealed class HistoryStore
     private readonly string _historyPath;
     private readonly int _maxEntries;
 
+    // Every read and write goes through this lock: SaveEntryAsync is a read-modify-write, and a
+    // reader holding the file open would make the atomic replace fail.
+    private readonly SemaphoreSlim _lock = new(1, 1);
+
     public HistoryStore(string? historyPath = null, int maxEntries = 20)
     {
         _maxEntries = maxEntries;
@@ -25,6 +30,52 @@ public sealed class HistoryStore
     }
 
     public async Task<IReadOnlyList<HistoryEntry>> LoadAsync(CancellationToken cancellationToken = default)
+    {
+        await _lock.WaitAsync(cancellationToken);
+        try
+        {
+            return await LoadUnlockedAsync(cancellationToken);
+        }
+        finally
+        {
+            _lock.Release();
+        }
+    }
+
+    public async Task SaveEntryAsync(HistoryEntry entry, CancellationToken cancellationToken = default)
+    {
+        await _lock.WaitAsync(cancellationToken);
+        try
+        {
+            var existing = (await LoadUnlockedAsync(cancellationToken)).ToList();
+            existing.RemoveAll(candidate => candidate.Id == entry.Id);
+            existing.Insert(0, entry);
+
+            if (existing.Count > _maxEntries)
+                existing = existing.Take(_maxEntries).ToList();
+
+            await SaveEntriesUnlockedAsync(existing, cancellationToken);
+        }
+        finally
+        {
+            _lock.Release();
+        }
+    }
+
+    public async Task ClearAsync(CancellationToken cancellationToken = default)
+    {
+        await _lock.WaitAsync(cancellationToken);
+        try
+        {
+            await SaveEntriesUnlockedAsync([], cancellationToken);
+        }
+        finally
+        {
+            _lock.Release();
+        }
+    }
+
+    private async Task<IReadOnlyList<HistoryEntry>> LoadUnlockedAsync(CancellationToken cancellationToken)
     {
         if (!File.Exists(_historyPath))
             return [];
@@ -37,42 +88,21 @@ public sealed class HistoryStore
                 .OrderByDescending(entry => entry.Timestamp)
                 .ToList() ?? [];
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
             Logger.Warn($"Failed to load history: {ex.Message}");
             return [];
         }
     }
 
-    public async Task SaveEntryAsync(HistoryEntry entry, CancellationToken cancellationToken = default)
-    {
-        var existing = (await LoadAsync(cancellationToken)).ToList();
-        existing.RemoveAll(candidate => candidate.Id == entry.Id);
-        existing.Insert(0, entry);
-
-        if (existing.Count > _maxEntries)
-            existing = existing.Take(_maxEntries).ToList();
-
-        await SaveEntriesAsync(existing, cancellationToken);
-    }
-
-    public async Task ClearAsync(CancellationToken cancellationToken = default)
-    {
-        await SaveEntriesAsync([], cancellationToken);
-    }
-
-    private async Task SaveEntriesAsync(IReadOnlyList<HistoryEntry> entries, CancellationToken cancellationToken)
+    private async Task SaveEntriesUnlockedAsync(IReadOnlyList<HistoryEntry> entries, CancellationToken cancellationToken)
     {
         try
         {
-            var directory = Path.GetDirectoryName(_historyPath);
-            if (!string.IsNullOrWhiteSpace(directory))
-                Directory.CreateDirectory(directory);
-
-            await using var stream = File.Create(_historyPath);
-            await JsonSerializer.SerializeAsync(stream, entries, SerializerOptions, cancellationToken);
+            var bytes = JsonSerializer.SerializeToUtf8Bytes(entries, SerializerOptions);
+            await AtomicFile.WriteAllBytesAsync(_historyPath, bytes, cancellationToken);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
             Logger.Warn($"Failed to save history: {ex.Message}");
         }

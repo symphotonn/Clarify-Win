@@ -185,6 +185,41 @@ public sealed class SettingsManagerModesTests : IDisposable
         Assert.Equal(ReaderModeDefaults.SummarizeId, manager.ResolveDefaultMode().Id);
     }
 
+    [Fact]
+    public async Task SaveAsync_ConcurrentSaves_LeaveReadableFile()
+    {
+        var path = SettingsPath;
+        var manager = new SettingsManager(path);
+        await manager.LoadAsync();
+        manager.Settings.ApiKey = "sk-test";
+
+        // Overlapping writes (in the app: Settings window + overlay drag) must not collide on the
+        // temp file or leave a truncated settings.json.
+        await Task.WhenAll(Enumerable.Range(0, 10).Select(_ => Task.Run(() => manager.SaveAsync())));
+
+        var reloaded = new SettingsManager(path);
+        await reloaded.LoadAsync();
+
+        Assert.False(reloaded.SettingsWereReset);
+        Assert.Equal("sk-test", reloaded.Settings.ApiKey);
+        Assert.False(File.Exists(path + ".tmp"));
+    }
+
+    [Fact]
+    public async Task LoadAsync_CorruptFile_IsBackedUpBeforeReset()
+    {
+        var path = SettingsPath;
+        await File.WriteAllTextAsync(path, "{ \"apiKey\": \"sk-keep-me\", ");
+
+        var manager = new SettingsManager(path);
+        await manager.LoadAsync();
+
+        Assert.True(manager.SettingsWereReset);
+        var backup = Path.Combine(_tempDirectory, "settings.corrupt.json");
+        Assert.True(File.Exists(backup));
+        Assert.Contains("sk-keep-me", await File.ReadAllTextAsync(backup));
+    }
+
     public void Dispose()
     {
         if (Directory.Exists(_tempDirectory))
