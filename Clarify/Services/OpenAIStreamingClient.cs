@@ -1,8 +1,11 @@
+using System.Collections.Concurrent;
 using System.IO;
+using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Clarify.Windows.Models;
 
 namespace Clarify.Windows.Services;
@@ -11,6 +14,9 @@ public class OpenAIStreamingClient : IDisposable
 {
     private readonly HttpClient _httpClient;
     private readonly bool _ownsHttpClient;
+
+    // Models (per endpoint) that rejected the classic parameters this session; see StreamRequestAsync.
+    private readonly ConcurrentDictionary<string, byte> _reasoningProfileModels = new();
 
     private DateTime _lastWarmupUtc = DateTime.MinValue;
     private static readonly TimeSpan WarmupInterval = TimeSpan.FromSeconds(60);
@@ -65,18 +71,7 @@ public class OpenAIStreamingClient : IDisposable
             new { role = "user", content = input }
         };
 
-        return StreamRequestAsync(
-            apiKey,
-            new
-            {
-                model,
-                messages,
-                stream = true,
-                max_tokens = maxOutputTokens,
-                temperature = 0,
-                store = false
-            },
-            cancellationToken);
+        return StreamRequestAsync(apiKey, model, messages, maxOutputTokens, cancellationToken);
     }
 
     public virtual IAsyncEnumerable<StreamEvent> StreamVisionAsync(
@@ -111,18 +106,7 @@ public class OpenAIStreamingClient : IDisposable
             }
         };
 
-        return StreamRequestAsync(
-            apiKey,
-            new
-            {
-                model,
-                messages,
-                stream = true,
-                max_tokens = maxOutputTokens,
-                temperature = 0,
-                store = false
-            },
-            cancellationToken);
+        return StreamRequestAsync(apiKey, model, messages, maxOutputTokens, cancellationToken);
     }
 
     public virtual IAsyncEnumerable<StreamEvent> StreamChatAsync(
@@ -137,48 +121,122 @@ public class OpenAIStreamingClient : IDisposable
             content = message.Content
         });
 
-        return StreamRequestAsync(
-            apiKey,
-            new
-            {
-                model,
-                messages = payload,
-                stream = true,
-                max_tokens = 1024,
-                temperature = 0,
-                store = false
-            },
-            cancellationToken);
+        return StreamRequestAsync(apiKey, model, payload, ChatMaxOutputTokens, cancellationToken);
     }
+
+    private const int ChatMaxOutputTokens = 1024;
+
+    /// <summary>Extra completion budget for reasoning models: their hidden reasoning tokens count
+    /// against <c>max_completion_tokens</c>, so the visible-answer budgets (140–320) alone would often
+    /// be spent before any text is produced. Answer length is still governed by the prompt.</summary>
+    public const int ReasoningTokenHeadroom = 2048;
+
+    /// <summary>Builds the chat-completions body. Classic models get <c>max_tokens</c> and
+    /// <c>temperature = 0</c>, which every OpenAI-compatible server accepts. Reasoning models (o1/o3/o4…,
+    /// gpt-5 and later) reject both, so they get <c>max_completion_tokens</c> (with headroom) and the
+    /// default temperature; models recognised by name also get low reasoning effort to stay fast. The
+    /// public OpenAI endpoint gets <c>max_completion_tokens</c> for every model, as <c>max_tokens</c>
+    /// is deprecated there. <paramref name="reasoningProfile"/> forces the reasoning-style body for a
+    /// model that is not recognised by name but turned out to need it.</summary>
+    public static Dictionary<string, object?> BuildRequestBody(
+        string baseUrl,
+        string model,
+        object messages,
+        int maxOutputTokens,
+        bool reasoningProfile = false)
+    {
+        var body = new Dictionary<string, object?>
+        {
+            ["model"] = model,
+            ["messages"] = messages,
+            ["stream"] = true,
+            ["store"] = false
+        };
+
+        var knownReasoningModel = IsReasoningModel(model);
+        if (knownReasoningModel || reasoningProfile)
+        {
+            body["max_completion_tokens"] = maxOutputTokens + ReasoningTokenHeadroom;
+            // Only sent to models known to accept it; an unrecognised model may reject it.
+            if (knownReasoningModel)
+                body["reasoning_effort"] = "low";
+        }
+        else
+        {
+            body[IsOpenAiEndpoint(baseUrl) ? "max_completion_tokens" : "max_tokens"] = maxOutputTokens;
+            body["temperature"] = 0;
+        }
+
+        return body;
+    }
+
+    private static readonly Regex GptGenerationPattern = new(@"^gpt-(\d+)", RegexOptions.Compiled);
+    private static readonly Regex OSeriesPattern = new(@"^o\d", RegexOptions.Compiled);
+
+    /// <summary>True for OpenAI reasoning models: the o-series (o1, o3, o4-mini…) and gpt-5 or any
+    /// later generation (gpt-5.4-mini, gpt-6-luna…), including provider-prefixed ids such as
+    /// <c>openai/o3-mini</c> (OpenRouter). The <c>-chat</c> variants are classic chat models.</summary>
+    public static bool IsReasoningModel(string? model)
+    {
+        if (string.IsNullOrWhiteSpace(model))
+            return false;
+
+        var name = model.Trim().ToLowerInvariant();
+        var slash = name.LastIndexOf('/');
+        if (slash >= 0)
+            name = name[(slash + 1)..];
+
+        if (name.Contains("-chat", StringComparison.Ordinal))
+            return false;
+
+        if (OSeriesPattern.IsMatch(name))
+            return true;
+
+        var gpt = GptGenerationPattern.Match(name);
+        return gpt.Success && int.TryParse(gpt.Groups[1].Value, out var generation) && generation >= 5;
+    }
+
+    /// <summary>True when a 400 says the model rejected the classic sampling parameters
+    /// (<c>max_tokens</c> or a non-default <c>temperature</c>): the signal to retry with the
+    /// reasoning-style body.</summary>
+    public static bool IsUnsupportedClassicParameterError(string? detail) =>
+        !string.IsNullOrWhiteSpace(detail) &&
+        detail.Contains("unsupported", StringComparison.OrdinalIgnoreCase) &&
+        (detail.Contains("max_tokens", StringComparison.OrdinalIgnoreCase) ||
+         detail.Contains("temperature", StringComparison.OrdinalIgnoreCase));
+
+    private static bool IsOpenAiEndpoint(string? baseUrl) =>
+        Uri.TryCreate(baseUrl, UriKind.Absolute, out var uri) &&
+        string.Equals(uri.Host, "api.openai.com", StringComparison.OrdinalIgnoreCase);
 
     private async IAsyncEnumerable<StreamEvent> StreamRequestAsync(
         string apiKey,
-        object requestBody,
+        string model,
+        object messages,
+        int maxOutputTokens,
         [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Post, $"{BaseUrl}/chat/completions");
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
-        request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("text/event-stream"));
-        request.Content = new StringContent(JsonSerializer.Serialize(requestBody), Encoding.UTF8, "application/json");
+        var profileKey = $"{BaseUrl}|{model}";
+        var reasoningProfile = _reasoningProfileModels.ContainsKey(profileKey);
 
-        HttpResponseMessage? response = null;
-        string? sendError = null;
-        try
+        var (response, sendError) = await SendChatRequestAsync(
+            apiKey, BuildRequestBody(BaseUrl, model, messages, maxOutputTokens, reasoningProfile), cancellationToken);
+
+        string? errorDetail = null;
+        if (response is { StatusCode: HttpStatusCode.BadRequest } && !reasoningProfile && !IsReasoningModel(model))
         {
-            response = await _httpClient.SendAsync(
-                request,
-                HttpCompletionOption.ResponseHeadersRead,
-                cancellationToken);
-        }
-        catch (HttpRequestException ex)
-        {
-            Logger.Error($"HTTP request failed: {ex.Message}");
-            sendError = "Connection failed. Check your network and try again.";
-        }
-        catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
-        {
-            Logger.Warn("Request timed out");
-            sendError = "Request timed out. Try again.";
+            errorDetail = await ReadErrorDetailAsync(response, cancellationToken);
+            if (IsUnsupportedClassicParameterError(errorDetail))
+            {
+                // A newer model that isn't recognised by name: retry once with the reasoning-style
+                // body and remember that for the rest of the session.
+                Logger.Info($"Model '{model}' rejected classic parameters ({errorDetail}); retrying with reasoning-style request");
+                _reasoningProfileModels[profileKey] = 0;
+                response.Dispose();
+                errorDetail = null;
+                (response, sendError) = await SendChatRequestAsync(
+                    apiKey, BuildRequestBody(BaseUrl, model, messages, maxOutputTokens, reasoningProfile: true), cancellationToken);
+            }
         }
 
         if (sendError is not null)
@@ -192,9 +250,10 @@ public class OpenAIStreamingClient : IDisposable
         {
             if (!httpResponse.IsSuccessStatusCode)
             {
-                var errorMsg = TranslateHttpError((int)httpResponse.StatusCode);
-                Logger.Error($"API returned HTTP {(int)httpResponse.StatusCode}");
-                yield return new ErrorEvent(errorMsg);
+                var statusCode = (int)httpResponse.StatusCode;
+                var detail = errorDetail ?? await ReadErrorDetailAsync(httpResponse, cancellationToken);
+                Logger.Error($"API returned HTTP {statusCode}: {detail ?? "(no detail)"}");
+                yield return new ErrorEvent(TranslateHttpError(statusCode, detail));
                 yield break;
             }
 
@@ -307,13 +366,119 @@ public class OpenAIStreamingClient : IDisposable
         };
     }
 
-    private static string TranslateHttpError(int statusCode) => statusCode switch
+    /// <summary>Sends one streaming chat request. Returns the response (headers read, body not yet
+    /// consumed) or a user-facing error message when the request never got an HTTP answer.</summary>
+    private async Task<(HttpResponseMessage? Response, string? Error)> SendChatRequestAsync(
+        string apiKey,
+        object requestBody,
+        CancellationToken cancellationToken)
     {
-        401 => "Invalid API key. Check your key in Settings.",
-        429 => "Rate limited. Wait a moment and try again.",
-        >= 500 and <= 503 => "OpenAI is experiencing issues. Try again shortly.",
-        _ => $"API error ({statusCode})."
-    };
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"{BaseUrl}/chat/completions");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
+        request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("text/event-stream"));
+        request.Content = new StringContent(JsonSerializer.Serialize(requestBody), Encoding.UTF8, "application/json");
+
+        try
+        {
+            var response = await _httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+            return (response, null);
+        }
+        catch (HttpRequestException ex)
+        {
+            Logger.Error($"HTTP request failed: {ex.Message}");
+            return (null, "Connection failed. Check your network and try again.");
+        }
+        catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            Logger.Warn("Request timed out");
+            return (null, "Request timed out. Try again.");
+        }
+    }
+
+    private const int MaxErrorDetailLength = 300;
+
+    /// <summary>Turns an HTTP failure into a short message, followed by the provider's own error text
+    /// when it sent one (e.g. "Unsupported parameter…" or "The model `x` does not exist"), which is
+    /// usually what the user needs to fix their settings.</summary>
+    public static string TranslateHttpError(int statusCode, string? detail = null)
+    {
+        var summary = statusCode switch
+        {
+            401 => "Invalid API key. Check your key in Settings.",
+            403 => "The API refused access. Check your key's permissions and the model name.",
+            404 => "Not found. Check the API Base URL and model name in Settings.",
+            429 => "Rate limited or out of quota. Wait a moment and try again.",
+            >= 500 and <= 599 => "The API service is having issues. Try again shortly.",
+            _ => $"API error ({statusCode})."
+        };
+
+        return string.IsNullOrWhiteSpace(detail) ? summary : $"{summary}\n{detail}";
+    }
+
+    private static async Task<string?> ReadErrorDetailAsync(HttpResponseMessage response, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var body = await response.Content.ReadAsStringAsync(cancellationToken);
+            return ExtractErrorDetail(body);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.Warn($"Could not read error body: {ex.Message}");
+            return null;
+        }
+    }
+
+    /// <summary>Pulls a human-readable message out of an error body. Understands OpenAI-style
+    /// <c>{"error":{"message":…}}</c>, Ollama-style <c>{"error":"…"}</c> and <c>{"message":…}</c>;
+    /// short plain-text bodies are used as-is; HTML error pages are ignored.</summary>
+    public static string? ExtractErrorDetail(string? body)
+    {
+        if (string.IsNullOrWhiteSpace(body))
+            return null;
+
+        var trimmed = body.Trim();
+        string? message = null;
+
+        if (trimmed.StartsWith('{'))
+        {
+            try
+            {
+                using var document = JsonDocument.Parse(trimmed);
+                var root = document.RootElement;
+                if (root.TryGetProperty("error", out var error))
+                {
+                    if (error.ValueKind == JsonValueKind.String)
+                        message = error.GetString();
+                    else if (error.ValueKind == JsonValueKind.Object &&
+                             error.TryGetProperty("message", out var nested) &&
+                             nested.ValueKind == JsonValueKind.String)
+                        message = nested.GetString();
+                }
+
+                if (message is null &&
+                    root.TryGetProperty("message", out var topMessage) &&
+                    topMessage.ValueKind == JsonValueKind.String)
+                    message = topMessage.GetString();
+            }
+            catch (JsonException)
+            {
+                // Fall through: not JSON after all.
+            }
+        }
+        else if (!trimmed.StartsWith('<'))
+        {
+            message = trimmed;
+        }
+
+        if (string.IsNullOrWhiteSpace(message))
+            return null;
+
+        message = message.Trim();
+        return message.Length <= MaxErrorDetailLength
+            ? message
+            : message[..MaxErrorDetailLength].TrimEnd() + "…";
+    }
 
     private static CompletionStopReason ParseReason(string? finishReason) =>
         finishReason switch
