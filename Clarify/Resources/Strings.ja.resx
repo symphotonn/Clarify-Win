@@ -72,6 +72,7 @@
   <data name="NotifySettingsReset" xml:space="preserve"><value>設定ファイルが破損していたため、既定値にリセットしました。</value></data>
   <data name="NotifyHotkeyFailed" xml:space="preserve"><value>1つ以上のホットキーを登録できませんでした — 他のアプリが使用している可能性があります。</value></data>
   <data name="NotifyOverlayReset" xml:space="preserve"><value>オーバーレイの位置をリセットしました。</value></data>
+  <data name="NotifyAlreadyRunning" xml:space="preserve"><value>Clarify はすでに実行中です。システムトレイのアイコンを確認してください（表示されていない場合はタスクバーの ^ をクリックしてください）。</value></data>
 
   <data name="OverlayHear" xml:space="preserve"><value>読み上げ</value></data>
   <data name="OverlayStop" xml:space="preserve"><value>停止</value></data>

@@ -72,6 +72,7 @@
   <data name="NotifySettingsReset" xml:space="preserve"><value>设置文件已损坏，已重置为默认值。</value></data>
   <data name="NotifyHotkeyFailed" xml:space="preserve"><value>无法注册一个或多个快捷键 — 它们可能已被其他应用占用。</value></data>
   <data name="NotifyOverlayReset" xml:space="preserve"><value>浮窗位置已重置。</value></data>
+  <data name="NotifyAlreadyRunning" xml:space="preserve"><value>Clarify 已在运行。请在系统托盘中查找其图标（如果未显示，请点击任务栏上的 ^）。</value></data>
 
   <data name="OverlayHear" xml:space="preserve"><value>朗读</value></data>
   <data name="OverlayStop" xml:space="preserve"><value>停止</value></data>

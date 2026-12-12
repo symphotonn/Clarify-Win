@@ -74,6 +74,7 @@
   <data name="NotifySettingsReset" xml:space="preserve"><value>Settings were corrupt and have been reset to defaults.</value></data>
   <data name="NotifyHotkeyFailed" xml:space="preserve"><value>Could not register one or more hotkeys — they may be in use by another app.</value></data>
   <data name="NotifyOverlayReset" xml:space="preserve"><value>Overlay position reset.</value></data>
+  <data name="NotifyAlreadyRunning" xml:space="preserve"><value>Clarify is already running. Look for its icon in the system tray (click ^ on the taskbar if it's hidden).</value></data>
 
   <!-- ===== Overlay ===== -->
   <data name="OverlayHear" xml:space="preserve"><value>Hear</value></data>

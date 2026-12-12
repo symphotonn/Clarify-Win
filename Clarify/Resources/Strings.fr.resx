@@ -72,6 +72,7 @@
   <data name="NotifySettingsReset" xml:space="preserve"><value>Les paramètres étaient corrompus et ont été réinitialisés.</value></data>
   <data name="NotifyHotkeyFailed" xml:space="preserve"><value>Impossible d'enregistrer un ou plusieurs raccourcis — ils sont peut-être déjà utilisés par une autre application.</value></data>
   <data name="NotifyOverlayReset" xml:space="preserve"><value>Position de la fenêtre réinitialisée.</value></data>
+  <data name="NotifyAlreadyRunning" xml:space="preserve"><value>Clarify est déjà en cours d'exécution. Cherchez son icône dans la zone de notification (cliquez sur ^ dans la barre des tâches si elle est masquée).</value></data>
 
   <data name="OverlayHear" xml:space="preserve"><value>Écouter</value></data>
   <data name="OverlayStop" xml:space="preserve"><value>Arrêter</value></data>
