@@ -119,6 +119,41 @@ public sealed class TextCaptureServiceTests
         Assert.Equal("Highlight some text, then press the hotkey again.", result.CaptureError);
     }
 
+    [Fact]
+    public async Task CaptureAsync_SkipsUiaSteps_ThatNeverWorkInAnApp()
+    {
+        var uiaText = new StubCaptureProvider(null);
+        var uiaValue = new StubCaptureProvider(null);
+        var service = new TextCaptureService(
+            uiaText,
+            uiaValue,
+            new StubCaptureProvider(new CapturePayload("word", null, null, CaptureMethod.Clipboard, ContextConfidence.SelectionOnly)),
+            () => Request);
+
+        for (var i = 0; i < 5; i++)
+            Assert.Equal("word", (await service.CaptureAsync(CancellationToken.None)).SelectedText);
+
+        // Tried twice, then skipped: the clipboard still delivers the selection.
+        Assert.Equal(CaptureStepMemory.MissesBeforeSkipping, uiaText.Calls);
+        Assert.Equal(CaptureStepMemory.MissesBeforeSkipping, uiaValue.Calls);
+    }
+
+    [Fact]
+    public void StepMemory_NeverSkipsAStepThatHasWorked_AndRechecksPeriodically()
+    {
+        var memory = new CaptureStepMemory();
+        memory.Record("chrome", "uia-text", worked: true);
+        memory.Record("chrome", "uia-text", worked: false);
+        memory.Record("chrome", "uia-text", worked: false);
+        memory.Record("chrome", "uia-text", worked: false);
+        Assert.True(memory.ShouldTry("chrome", "uia-text"));
+
+        memory.Record("zotero", "uia-text", worked: false);
+        memory.Record("zotero", "uia-text", worked: false);
+        var tries = Enumerable.Range(0, CaptureStepMemory.RecheckEvery).Count(_ => memory.ShouldTry("zotero", "uia-text"));
+        Assert.Equal(1, tries); // one periodic re-check in every RecheckEvery lookups
+    }
+
     private sealed class StubCaptureProvider : ITextCaptureProvider
     {
         private readonly CapturePayload? _payload;
@@ -130,7 +165,12 @@ public sealed class TextCaptureServiceTests
 
         public string Name => "stub";
 
-        public Task<CapturePayload?> TryCaptureAsync(CaptureRequest request, CancellationToken cancellationToken) =>
-            Task.FromResult(_payload);
+        public int Calls { get; private set; }
+
+        public Task<CapturePayload?> TryCaptureAsync(CaptureRequest request, CancellationToken cancellationToken)
+        {
+            Calls++;
+            return Task.FromResult(_payload);
+        }
     }
 }

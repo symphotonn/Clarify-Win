@@ -8,6 +8,10 @@ public class TextCaptureService
     private readonly ITextCaptureProvider _uiaValueProvider;
     private readonly ITextCaptureProvider _clipboardProvider;
     private readonly Func<CaptureRequest?>? _requestFactory;
+    private readonly CaptureStepMemory _stepMemory = new();
+
+    private const string UiaTextStep = "uia-text";
+    private const string UiaValueStep = "uia-value";
 
     public TextCaptureService()
         : this(new UiaTextCaptureProvider(), new UiaValueCaptureProvider(), new ClipboardCaptureProvider())
@@ -43,8 +47,11 @@ public class TextCaptureService
 
         // Per-step timings go to the log, to see which step makes a slow app slow.
         var clock = System.Diagnostics.Stopwatch.StartNew();
-        var uiaSelection = await _uiaTextProvider.TryCaptureAsync(request, cancellationToken);
+        var tryUiaText = _stepMemory.ShouldTry(request.AppName, UiaTextStep);
+        var uiaSelection = tryUiaText ? await _uiaTextProvider.TryCaptureAsync(request, cancellationToken) : null;
         var uiaMs = clock.ElapsedMilliseconds;
+        if (tryUiaText)
+            _stepMemory.Record(request.AppName, UiaTextStep, uiaSelection?.HasUsableSelection == true);
         if (uiaSelection?.HasUsableSelection == true)
         {
             uiaSelection = await ReconcileSuspectSelectionAsync(request, uiaSelection, cancellationToken);
@@ -52,7 +59,8 @@ public class TextCaptureService
             return BuildContextInfo(request, uiaSelection);
         }
 
-        var uiaValueContext = await _uiaValueProvider.TryCaptureAsync(request, cancellationToken);
+        var tryUiaValue = _stepMemory.ShouldTry(request.AppName, UiaValueStep);
+        var uiaValueContext = tryUiaValue ? await _uiaValueProvider.TryCaptureAsync(request, cancellationToken) : null;
         var valueMs = clock.ElapsedMilliseconds - uiaMs;
         var clipboardSelection = await _clipboardProvider.TryCaptureAsync(request, cancellationToken);
         var clipboardMs = clock.ElapsedMilliseconds - uiaMs - valueMs;
@@ -60,8 +68,10 @@ public class TextCaptureService
         if (clipboardSelection?.HasUsableSelection == true)
         {
             var merged = MergeWithValueContext(clipboardSelection, uiaValueContext);
+            if (tryUiaValue)
+                _stepMemory.Record(request.AppName, UiaValueStep, !ReferenceEquals(merged, clipboardSelection));
             Logger.Info($"Capture succeeded via {_clipboardProvider.Name} " +
-                $"(UI Automation text {uiaMs} ms, value {valueMs} ms, clipboard {clipboardMs} ms)");
+                $"(UI Automation text {Timing(tryUiaText, uiaMs)}, value {Timing(tryUiaValue, valueMs)}, clipboard {clipboardMs} ms)");
             return BuildContextInfo(request, merged);
         }
 
@@ -119,6 +129,8 @@ public class TextCaptureService
         Logger.Info("UIA selection looked misaligned (mid-word boundary); using clipboard selection text instead.");
         return uiaSelection with { SelectedText = clipboardText };
     }
+
+    private static string Timing(bool tried, long ms) => tried ? $"{ms} ms" : "skipped";
 
     private static ContextInfo BuildContextInfo(CaptureRequest request, CapturePayload payload) =>
         new(
