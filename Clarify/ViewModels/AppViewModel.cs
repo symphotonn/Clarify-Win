@@ -124,10 +124,21 @@ public sealed class AppViewModel : ObservableObject
         private set => SetProperty(ref _sourceBadge, value);
     }
 
+    /// <summary>Why the answer may not fit the surrounding text (shown on hover); null when it can't
+    /// matter. <see cref="ConfidenceHintLabel"/> is the short marker shown beside the quoted text.</summary>
     public string? ConfidenceHint
     {
         get => _confidenceHint;
         private set => SetProperty(ref _confidenceHint, value);
+    }
+
+    public string? ConfidenceHintLabel { get; private set; }
+
+    private void SetConfidenceHint(ContextInfo? context)
+    {
+        var (label, detail) = ConfidenceHintFor(context);
+        ConfidenceHintLabel = label; // set first: views refresh on the ConfidenceHint change
+        ConfidenceHint = detail;
     }
 
     public string SelectedPreview => BuildSelectionPreview(_currentContext?.PreviewText);
@@ -277,7 +288,7 @@ public sealed class AppViewModel : ObservableObject
         ExplanationText = entry.ResponseText;
         ErrorMessage = string.Empty;
         SourceBadge = _currentContext.ContextBadge;
-        ConfidenceHint = ConfidenceHintFor(_currentContext);
+        SetConfidenceHint(_currentContext);
         RaisePropertyChanged(nameof(CanSpeakSelection));
         RaisePropertyChanged(nameof(PreviewLabel));
         RaisePropertyChanged(nameof(SupportsReaderActionSwitching));
@@ -690,24 +701,24 @@ public sealed class AppViewModel : ObservableObject
     private void UpdateContextMetadata(ContextInfo? context)
     {
         SourceBadge = context?.ContextBadge ?? string.Empty;
-        ConfidenceHint = ConfidenceHintFor(context);
+        SetConfidenceHint(context);
     }
 
     /// <summary>A note that the surrounding text couldn't be read. Shown only when it can change
     /// the answer: for a word or short phrase, with "use context" on. A passage carries its own
     /// context, and with the setting off the user asked for the selection on its own.</summary>
-    private string? ConfidenceHintFor(ContextInfo? context)
+    private (string? Label, string? Detail) ConfidenceHintFor(ContextInfo? context)
     {
         if (context is null || context.CaptureKind == CaptureKind.Screenshot || !_settingsManager.UseContext)
-            return null;
+            return (null, null);
         if (!PromptBuilder.IsShortSelection(context.SelectedText))
-            return null;
+            return (null, null);
 
         return context.ContextConfidence switch
         {
-            ContextConfidence.Full => null,
-            ContextConfidence.Partial => Strings.OverlayHintPartialContext,
-            _ => Strings.OverlayHintNoContext
+            ContextConfidence.Full => (null, null),
+            ContextConfidence.Partial => (Strings.OverlayHintPartialContextLabel, Strings.OverlayHintPartialContext),
+            _ => (Strings.OverlayHintNoContextLabel, Strings.OverlayHintNoContext)
         };
     }
 

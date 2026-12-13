@@ -73,6 +73,8 @@ public static class Strings
     public static string OverlayPinHelp => Get(nameof(OverlayPinHelp));
     public static string OverlayUnpinHelp => Get(nameof(OverlayUnpinHelp));
     public static string OverlayCopyReplyName => Get(nameof(OverlayCopyReplyName));
+    public static string OverlayHintNoContextLabel => Get(nameof(OverlayHintNoContextLabel));
+    public static string OverlayHintPartialContextLabel => Get(nameof(OverlayHintPartialContextLabel));
     public static string OverlayHintNoContext => Get(nameof(OverlayHintNoContext));
     public static string OverlayHintPartialContext => Get(nameof(OverlayHintPartialContext));
     public static string OverlayStopReading => Get(nameof(OverlayStopReading));

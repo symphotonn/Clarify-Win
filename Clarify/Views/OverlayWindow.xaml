@@ -153,13 +153,6 @@
                                                      Margin="0,2,0,0"
                                                      Visibility="Collapsed" />
                         </DockPanel>
-
-                        <TextBlock x:Name="ConfidenceHintBlock"
-                                   Margin="0,8,0,0"
-                                   Foreground="{DynamicResource ClarifyInfo}"
-                                   FontSize="{StaticResource FontCaption}"
-                                   TextWrapping="Wrap"
-                                   Visibility="Collapsed" />
                     </StackPanel>
 
                     <!-- Action row and its full-bleed divider sit at the bottom; the explanation fills

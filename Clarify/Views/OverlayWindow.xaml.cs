@@ -989,12 +989,8 @@ public partial class OverlayWindow : Window
         if (_viewModel is null) return;
 
         // One-line context: just the quoted selection. (Source app + capture detail
-        // are dropped as noise; degraded-capture warnings still show via ConfidenceHintBlock.)
+        // are dropped as noise; a missing-context note shows beside the quoted text.)
         SyncSourceText();
-        ConfidenceHintBlock.Text = _viewModel.ConfidenceHint;
-        ConfidenceHintBlock.Visibility = string.IsNullOrWhiteSpace(_viewModel.ConfidenceHint)
-            ? Visibility.Collapsed
-            : Visibility.Visible;
         // Hear (right) reads the explanation; the speaker glyph (left) pronounces the selection.
         HearButton.Visibility = _viewModel.CanSpeakExplanation ? Visibility.Visible : Visibility.Collapsed;
         HearButtonText.Text = _viewModel.IsSpeakingExplanation ? Strings.OverlayStop : Strings.OverlayHear;
@@ -1191,7 +1187,7 @@ public partial class OverlayWindow : Window
             : null;
         var visibility = hasPreview ? Visibility.Visible : Visibility.Collapsed;
 
-        ResultSource.SetText(text, _pronunciation);
+        ResultSource.SetText(text, _pronunciation, _viewModel.ConfidenceHintLabel, _viewModel.ConfidenceHint);
         ResultSource.Visibility = visibility;
         ChatSource.SetText(text, _pronunciation);
         ChatSource.Visibility = visibility;

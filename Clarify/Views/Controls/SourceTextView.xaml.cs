@@ -28,7 +28,9 @@ public partial class SourceTextView : UserControl
         UpdateToggleText();
     }
 
-    public void SetText(string? text, string? pronunciation)
+    /// <summary>Shows <paramref name="text"/>; <paramref name="note"/> is a short muted marker after
+    /// it (such as "general meaning"), with <paramref name="noteDetail"/> as its hover explanation.</summary>
+    public void SetText(string? text, string? pronunciation, string? note = null, string? noteDetail = null)
     {
         text = text?.Trim() ?? string.Empty;
         if (text != _text)
@@ -41,6 +43,10 @@ public partial class SourceTextView : UserControl
         CollapsedText.Inlines.Add(new Run($"“{Whitespace.Replace(text, " ")}”"));
         if (_pronunciation is not null)
             CollapsedText.Inlines.Add(new Run("   " + _pronunciation) { FontWeight = FontWeights.Normal });
+        if (!string.IsNullOrWhiteSpace(note)) // non-breaking, so the marker wraps as one piece
+            CollapsedText.Inlines.Add(new Run("   ·\u00A0" + note.Replace(' ', '\u00A0')) { FontWeight = FontWeights.Normal, FontStyle = FontStyles.Italic });
+        CollapsedText.ToolTip = string.IsNullOrWhiteSpace(noteDetail) ? null : noteDetail;
+        System.Windows.Automation.AutomationProperties.SetHelpText(CollapsedText, noteDetail ?? string.Empty);
         ExpandedText.Text = $"“{text}”";
 
         ApplyExpanded();
@@ -95,7 +101,7 @@ public partial class SourceTextView : UserControl
             FontWeight = CollapsedText.FontWeight
         };
         foreach (var inline in CollapsedText.Inlines.OfType<Run>())
-            probe.Inlines.Add(new Run(inline.Text) { FontWeight = inline.FontWeight });
+            probe.Inlines.Add(new Run(inline.Text) { FontWeight = inline.FontWeight, FontStyle = inline.FontStyle });
         probe.Measure(new Size(width, double.PositiveInfinity));
 
         var cutOff = probe.DesiredSize.Height > CollapsedText.MaxHeight + 0.5;

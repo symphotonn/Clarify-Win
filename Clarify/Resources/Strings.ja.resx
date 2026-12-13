@@ -114,6 +114,8 @@
   <data name="OverlayPinHelp" xml:space="preserve"><value>固定：次の検索でもウィンドウを開いたまま、この位置に表示します</value></data>
   <data name="OverlayUnpinHelp" xml:space="preserve"><value>固定を解除：ウィンドウが再び選択範囲の近くに表示されます</value></data>
   <data name="OverlayCopyReplyName" xml:space="preserve"><value>この回答をコピー</value></data>
+  <data name="OverlayHintNoContextLabel" xml:space="preserve"><value>一般的な意味</value></data>
+  <data name="OverlayHintPartialContextLabel" xml:space="preserve"><value>文脈の一部のみ</value></data>
   <data name="OverlayHintNoContext" xml:space="preserve"><value>選択範囲の周りのテキストを読み取れなかったため、一般的な意味を示しています。</value></data>
   <data name="OverlayHintPartialContext" xml:space="preserve"><value>周りのテキストの一部しか読み取れなかったため、文脈が不足している可能性があります。</value></data>
   <data name="OverlayStopReading" xml:space="preserve"><value>読み上げを停止</value></data>

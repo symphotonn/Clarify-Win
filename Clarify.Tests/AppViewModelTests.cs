@@ -82,6 +82,7 @@ public sealed class AppViewModelTests : IDisposable
         await viewModel.HandleHotkeyAsync();
 
         Assert.Equal(expected is null ? null : Strings.OverlayHintNoContext, viewModel.ConfidenceHint);
+        Assert.Equal(expected is null ? null : Strings.OverlayHintNoContextLabel, viewModel.ConfidenceHintLabel);
     }
 
     [Fact]

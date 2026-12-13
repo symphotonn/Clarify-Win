@@ -117,6 +117,8 @@ Open Settings now?</value></data>
   <data name="OverlayPinHelp" xml:space="preserve"><value>Pin: keep the overlay open and in this spot for your next lookups</value></data>
   <data name="OverlayUnpinHelp" xml:space="preserve"><value>Unpin: the overlay follows your selection again</value></data>
   <data name="OverlayCopyReplyName" xml:space="preserve"><value>Copy this reply</value></data>
+  <data name="OverlayHintNoContextLabel" xml:space="preserve"><value>general meaning</value></data>
+  <data name="OverlayHintPartialContextLabel" xml:space="preserve"><value>some context missing</value></data>
   <data name="OverlayHintNoContext" xml:space="preserve"><value>Couldn't read the text around your selection, so this is its general meaning.</value></data>
   <data name="OverlayHintPartialContext" xml:space="preserve"><value>Only part of the surrounding text could be read, so some context may be missing.</value></data>
   <data name="OverlayStopReading" xml:space="preserve"><value>Stop reading aloud</value></data>
