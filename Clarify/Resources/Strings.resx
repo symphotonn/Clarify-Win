@@ -308,4 +308,31 @@ Open Settings now?</value></data>
   <data name="OverlayEditSourceHint" xml:space="preserve">
     <value>Enter to explain · Esc to cancel</value>
   </data>
+  <data name="TrayQuickSearch" xml:space="preserve">
+    <value>Look up…</value>
+  </data>
+  <data name="OverlaySearchName" xml:space="preserve">
+    <value>Look up</value>
+  </data>
+  <data name="OverlaySearchPlaceholder" xml:space="preserve">
+    <value>Type a word or phrase…</value>
+  </data>
+  <data name="OverlaySearchHint" xml:space="preserve">
+    <value>Enter to look up · Esc to close</value>
+  </data>
+  <data name="SettingsQuickSearchHotkey" xml:space="preserve">
+    <value>Quick search shortcut</value>
+  </data>
+  <data name="SettingsSetQuickSearchHotkeyName" xml:space="preserve">
+    <value>Set quick search shortcut</value>
+  </data>
+  <data name="SettingsQuickSearchPosition" xml:space="preserve">
+    <value>Open the search box</value>
+  </data>
+  <data name="SettingsQuickSearchNearMouse" xml:space="preserve">
+    <value>Near the mouse</value>
+  </data>
+  <data name="SettingsQuickSearchTopCenter" xml:space="preserve">
+    <value>Top center of the screen</value>
+  </data>
 </root>

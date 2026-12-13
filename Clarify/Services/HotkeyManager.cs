@@ -16,9 +16,12 @@ public sealed class HotkeyManager : IDisposable
 
     public event EventHandler<HotkeyPressedEventArgs>? HotkeyPressed;
 
-    /// <summary>The binding the last <see cref="RegisterBindings"/> call could not register (usually
-    /// because another app holds it); null after a successful call.</summary>
-    public HotkeyBinding? FailedBinding { get; private set; }
+    /// <summary>The bindings the last <see cref="RegisterBindings"/> call could not register
+    /// (usually because another app holds them, or two shortcuts are the same); empty after a fully
+    /// successful call.</summary>
+    public IReadOnlyList<HotkeyBinding> FailedBindings { get; private set; } = [];
+
+    public HotkeyBinding? FailedBinding => FailedBindings.Count > 0 ? FailedBindings[0] : null;
 
     public void Initialize()
     {
@@ -32,35 +35,29 @@ public sealed class HotkeyManager : IDisposable
         _hwndSource.AddHook(WndProc);
     }
 
-    public bool RegisterBindings(HotkeyBinding textHotkey, HotkeyBinding screenshotHotkey)
+    /// <summary>Registers every shortcut it can. One that is taken doesn't take the others down
+    /// with it: a clash on quick search must not stop the main explain shortcut. Returns true when
+    /// all were registered.</summary>
+    public bool RegisterBindings(HotkeySet hotkeys)
     {
-        FailedBinding = null;
+        FailedBindings = [];
         if (_hwndSource is null)
             return false;
 
-        if (textHotkey.HasSameGestureAs(screenshotHotkey))
-        {
-            FailedBinding = screenshotHotkey;
-            return false;
-        }
-
         Unregister();
 
-        if (!Register(HotkeyCommand.TextExplain, textHotkey))
+        var failed = new List<HotkeyBinding>();
+        var registered = new List<HotkeyBinding>();
+        foreach (var (command, binding) in hotkeys.All())
         {
-            FailedBinding = textHotkey;
-            Unregister();
-            return false;
+            if (registered.Any(b => b.HasSameGestureAs(binding)) || !Register(command, binding))
+                failed.Add(binding);
+            else
+                registered.Add(binding);
         }
 
-        if (!Register(HotkeyCommand.ScreenshotExplain, screenshotHotkey))
-        {
-            FailedBinding = screenshotHotkey;
-            Unregister();
-            return false;
-        }
-
-        return true;
+        FailedBindings = failed;
+        return failed.Count == 0;
     }
 
     public void Unregister()

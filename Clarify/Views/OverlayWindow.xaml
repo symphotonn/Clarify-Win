@@ -98,6 +98,56 @@
             </Border>
 
             <Grid Grid.Row="1">
+                <!-- Quick search: type a word or phrase to look up, without selecting anything. -->
+                <StackPanel x:Name="SearchPanel" Visibility="Collapsed">
+                    <Border CornerRadius="8"
+                            BorderThickness="1"
+                            BorderBrush="{DynamicResource ClarifyInfo}"
+                            Background="{DynamicResource ClarifySurface}"
+                            Padding="10,7">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Left"
+                                       Text="&#xE721;"
+                                       FontFamily="Segoe MDL2 Assets"
+                                       FontSize="13"
+                                       Foreground="{DynamicResource ClarifyTertiary}"
+                                       VerticalAlignment="Center"
+                                       Margin="0,0,8,0" />
+                            <Grid>
+                                <TextBox x:Name="SearchBox"
+                                         Background="Transparent"
+                                         BorderThickness="0"
+                                         Padding="0"
+                                         Foreground="{DynamicResource ClarifyBody}"
+                                         CaretBrush="{DynamicResource ClarifyBody}"
+                                         FontSize="{DynamicResource OverlayReadingSize}"
+                                         AcceptsReturn="False"
+                                         AutomationProperties.Name="{x:Static res:Strings.OverlaySearchName}" />
+                                <TextBlock Text="{x:Static res:Strings.OverlaySearchPlaceholder}"
+                                           IsHitTestVisible="False"
+                                           Foreground="{DynamicResource ClarifyTertiary}"
+                                           FontSize="{DynamicResource OverlayReadingSize}"
+                                           VerticalAlignment="Center">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Text, ElementName=SearchBox}" Value="">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Grid>
+                        </DockPanel>
+                    </Border>
+                    <TextBlock Text="{x:Static res:Strings.OverlaySearchHint}"
+                               Margin="2,6,0,0"
+                               Foreground="{DynamicResource ClarifyTertiary}"
+                               FontSize="{StaticResource FontCaption}" />
+                </StackPanel>
+
                 <StackPanel x:Name="LoadingPanel" Visibility="Collapsed">
                     <controls:ShimmerControl Margin="0,4,0,4" />
                 </StackPanel>

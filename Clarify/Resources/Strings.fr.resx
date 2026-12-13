@@ -304,4 +304,31 @@ Ouvrir les paramètres maintenant ?</value></data>
   <data name="OverlayEditSourceHint" xml:space="preserve">
     <value>Entrée pour expliquer · Échap pour annuler</value>
   </data>
+  <data name="TrayQuickSearch" xml:space="preserve">
+    <value>Rechercher…</value>
+  </data>
+  <data name="OverlaySearchName" xml:space="preserve">
+    <value>Rechercher</value>
+  </data>
+  <data name="OverlaySearchPlaceholder" xml:space="preserve">
+    <value>Saisissez un mot ou une expression…</value>
+  </data>
+  <data name="OverlaySearchHint" xml:space="preserve">
+    <value>Entrée pour rechercher · Échap pour fermer</value>
+  </data>
+  <data name="SettingsQuickSearchHotkey" xml:space="preserve">
+    <value>Raccourci de recherche rapide</value>
+  </data>
+  <data name="SettingsSetQuickSearchHotkeyName" xml:space="preserve">
+    <value>Définir le raccourci de recherche rapide</value>
+  </data>
+  <data name="SettingsQuickSearchPosition" xml:space="preserve">
+    <value>Ouvrir la zone de recherche</value>
+  </data>
+  <data name="SettingsQuickSearchNearMouse" xml:space="preserve">
+    <value>Près de la souris</value>
+  </data>
+  <data name="SettingsQuickSearchTopCenter" xml:space="preserve">
+    <value>En haut au centre de l’écran</value>
+  </data>
 </root>

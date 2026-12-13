@@ -196,6 +196,7 @@ public sealed class AppViewModel : ObservableObject
 
         _requestCts = new CancellationTokenSource();
         _currentContext = null;
+        IsQuickSearch = false;
         CurrentMode = _settingsManager.ResolveDefaultMode();
         StopSpeech();
         _speechService.ClearCache();
@@ -223,6 +224,7 @@ public sealed class AppViewModel : ObservableObject
 
         _requestCts = new CancellationTokenSource();
         _currentContext = null;
+        IsQuickSearch = false;
         CurrentMode = _settingsManager.ResolveDefaultMode();
         StopSpeech();
         _speechService.ClearCache();
@@ -255,6 +257,76 @@ public sealed class AppViewModel : ObservableObject
 
         _activeRequest = RunPromptAsync(_currentContext, mode, _requestCts.Token);
         await _activeRequest;
+    }
+
+    /// <summary>True while the overlay was opened by quick search (not a selection), so it is
+    /// placed by the quick-search setting rather than next to selected text.</summary>
+    public bool IsQuickSearch { get; private set; }
+
+    /// <summary>Quick search: open the overlay with an empty box to type into. Any selection is
+    /// ignored; nothing is captured from the app underneath.</summary>
+    public async Task OpenQuickSearchAsync()
+    {
+        await CancelAndDrainActiveRequestAsync();
+        _requestCts = null;
+        _currentContext = null;
+        IsQuickSearch = true;
+        StopSpeech();
+        _speechService.ClearCache();
+        QuotedText = null;
+        CurrentMode = _settingsManager.ResolveDefaultMode();
+        UpdateContextMetadata(null);
+        RaisePropertyChanged(nameof(SelectedPreview));
+        RaisePropertyChanged(nameof(CanSpeakSelection));
+        RaisePropertyChanged(nameof(PreviewLabel));
+        RaisePropertyChanged(nameof(SupportsReaderActionSwitching));
+
+        IsBusy = false;
+        ExplanationText = string.Empty;
+        _rawStreamText = string.Empty;
+        ErrorMessage = string.Empty;
+        Messages.Clear();
+        Phase = OverlayPhase.Search;
+        OverlayShowRequested?.Invoke(this, EventArgs.Empty);
+        WarmConnection();
+        Logger.Info("Quick search opened");
+    }
+
+    /// <summary>Looks up what the user typed in the quick-search box.</summary>
+    public async Task SearchAsync(string text)
+    {
+        text = text.Trim();
+        if (text.Length == 0)
+            return;
+
+        await CancelAndDrainActiveRequestAsync();
+        _requestCts = new CancellationTokenSource();
+        _currentContext = TypedContext(text);
+        UpdateContextMetadata(_currentContext);
+        RaisePropertyChanged(nameof(SelectedPreview));
+        RaisePropertyChanged(nameof(CanSpeakSelection));
+        RaisePropertyChanged(nameof(PreviewLabel));
+        RaisePropertyChanged(nameof(SupportsReaderActionSwitching));
+        PrepareForRequest(OverlayPhase.LoadingPreToken);
+
+        _activeRequest = RunPromptAsync(_currentContext, CurrentMode, _requestCts.Token);
+        await _activeRequest;
+    }
+
+    private static ContextInfo TypedContext(string text)
+    {
+        NativeMethods.GetCursorPos(out var cursor);
+        return new ContextInfo(
+            CaptureKind: CaptureKind.TextSelection,
+            SelectedText: text,
+            AppName: null,
+            WindowTitle: null,
+            SurroundingTextBefore: null,
+            SurroundingTextAfter: null,
+            CaptureMethod: CaptureMethod.Typed,
+            ContextConfidence: ContextConfidence.SelectionOnly,
+            AnchorX: cursor.X,
+            AnchorY: cursor.Y);
     }
 
     /// <summary>The user edited the looked-up text in the overlay: explain the new text in the

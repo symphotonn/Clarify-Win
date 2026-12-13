@@ -109,7 +109,7 @@ public partial class App : Application
             _hotkeyManager.Initialize();
             _hotkeyManager.HotkeyPressed += OnHotkeyPressed;
 
-            var hotkeyRegistered = TryRegisterHotkeys(_settingsManager.Hotkey, _settingsManager.ScreenshotHotkey);
+            var hotkeyRegistered = TryRegisterHotkeys(_settingsManager.Hotkeys);
             Logger.Info($"Hotkeys registered: {hotkeyRegistered}");
 
             SetupTrayIcon();
@@ -229,6 +229,7 @@ public partial class App : Application
         Item(Strings.TrayAbout, (_, _) => ShowAbout());
         Item(Strings.TraySettings, (_, _) => OpenSettings());
         Item(Strings.TrayHistory, (_, _) => OpenHistory());
+        Item(Strings.TrayQuickSearch, (_, _) => _ = _viewModel?.OpenQuickSearchAsync());
         Item(Strings.TrayScreenshotExplain, (_, _) => _ = _viewModel?.HandleScreenshotHotkeyAsync());
         Item(Strings.TrayResetOverlay, async (_, _) => await ResetOverlayPositionAsync());
 
@@ -252,6 +253,7 @@ public partial class App : Application
             _ = e.Command switch
             {
                 HotkeyCommand.ScreenshotExplain => _viewModel.HandleScreenshotHotkeyAsync(),
+                HotkeyCommand.QuickSearch => _viewModel.OpenQuickSearchAsync(),
                 _ => _viewModel.HandleHotkeyAsync()
             };
         });
@@ -266,6 +268,14 @@ public partial class App : Application
             var anchorX = _viewModel?.OverlayAnchorX;
             var anchorY = _viewModel?.OverlayAnchorY;
             NativeMethods.GetCursorPos(out var pt);
+
+            if (_viewModel is { IsQuickSearch: true, Phase: OverlayPhase.Search } && _settingsManager!.QuickSearchAtTopCenter)
+            {
+                _overlayWindow.ShowAtPlacement(_overlayPlacementResolver!.ResolveTopCenter(
+                    pt.X, pt.Y, _overlayWindow.PlacementWidth));
+                return;
+            }
+
             var placement = _overlayPlacementResolver!.ResolveForPoint(
                 anchorX ?? pt.X,
                 anchorY ?? pt.Y,
@@ -338,7 +348,11 @@ public partial class App : Application
             return;
         }
 
-        _settingsWindow = new SettingsWindow(_settingsManager!, TryRegisterHotkeys, RestartApplication);
+        _settingsWindow = new SettingsWindow(_settingsManager!, hotkeys =>
+        {
+            TryRegisterHotkeys(hotkeys);
+            return _hotkeyManager?.FailedBindings ?? [];
+        }, RestartApplication);
         _settingsWindow.Closed += (_, _) => _settingsWindow = null;
         _settingsWindow.Show();
     }
@@ -422,12 +436,15 @@ public partial class App : Application
         base.OnExit(e);
     }
 
-    private bool TryRegisterHotkeys(HotkeyBinding textBinding, HotkeyBinding screenshotBinding)
+    private bool TryRegisterHotkeys(HotkeySet hotkeys)
     {
-        var registered = _hotkeyManager?.RegisterBindings(textBinding, screenshotBinding) ?? false;
+        var registered = _hotkeyManager?.RegisterBindings(hotkeys) ?? false;
 
         // Until a working shortcut is saved, the tray tooltip says which one is unavailable.
-        _unavailableHotkey = registered ? null : (_hotkeyManager?.FailedBinding ?? textBinding).DisplayText;
+        var failed = _hotkeyManager?.FailedBindings ?? [];
+        _unavailableHotkey = registered ? null
+            : failed.Count > 0 ? string.Join(", ", failed.Select(b => b.DisplayText))
+            : hotkeys.Text.DisplayText;
         if (_trayIcon is not null)
             _trayIcon.ToolTipText = DefaultTrayTooltip();
         return registered;

@@ -50,6 +50,7 @@ public partial class OverlayWindow : Window
     private Point _dragStartWindowPosition;
     private OverlayPhase? _lastPhase;
     private IntPtr _originForegroundWindow;
+    private bool _isDismissing;
     private string _renderedModeSignature = string.Empty;
     private readonly List<Button> _modeButtons = new();
     private Button? _moreButton;
@@ -166,7 +167,12 @@ public partial class OverlayWindow : Window
     {
         // Remember the app the user triggered from. The overlay is non-activating, so this stays the
         // foreground window; we use it to ignore global shortcuts once the user moves to another window.
-        _originForegroundWindow = NativeMethods.GetForegroundWindow();
+        _isDismissing = false;
+
+        // (Not when the overlay itself has focus, as after a quick search: keep the app from before.)
+        var foreground = NativeMethods.GetForegroundWindow();
+        if (foreground != new WindowInteropHelper(this).Handle)
+            _originForegroundWindow = foreground;
 
         if (!_isNonActivating && _viewModel?.Phase != OverlayPhase.Chat)
             ApplyNonActivating(true);
@@ -208,8 +214,38 @@ public partial class OverlayWindow : Window
 
         // Pinned, the overlay stays open alongside other work, so it leaves the keyboard alone:
         // its shortcuts work once it is clicked.
-        if (!_isPinned)
+        if (_viewModel?.Phase == OverlayPhase.Search)
+            StartSearchInput();
+        else if (!_isPinned)
             InstallKeyboardHook();
+    }
+
+    /// <summary>Quick search types into the overlay, so unlike a lookup it takes keyboard focus
+    /// (given back to the previous app when it closes).</summary>
+    private void StartSearchInput()
+    {
+        UninstallKeyboardHook();
+        SearchBox.Text = string.Empty;
+        ApplyNonActivating(false);
+        Activate();
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            SearchBox.Focus();
+            Keyboard.Focus(SearchBox);
+        }), DispatcherPriority.Input);
+    }
+
+    private void SubmitSearch()
+    {
+        if (_viewModel is null || string.IsNullOrWhiteSpace(SearchBox.Text)) return;
+
+        _ = _viewModel.SearchAsync(SearchBox.Text);
+        // The answer gets the usual shortcuts (Enter for chat, Ctrl+C, 1-9), after this Enter.
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            if (!_isPinned && IsVisible && _viewModel.Phase is not (OverlayPhase.Empty or OverlayPhase.Chat or OverlayPhase.Search))
+                InstallKeyboardHook();
+        }), DispatcherPriority.Background);
     }
 
     /// <summary>Back to sizing by content: the saved width, and as tall as the answer needs up to
@@ -246,11 +282,16 @@ public partial class OverlayWindow : Window
 
     public void DismissOverlay()
     {
-        if (!IsVisible) return;
+        if (!IsVisible || _isDismissing) return;
+        _isDismissing = true;
 
         UninstallKeyboardHook();
         StopCursorBlink();
         HideAskButton();
+
+        // If the overlay took focus (quick search, chat, editing), hand it back to the app the
+        // user came from rather than whatever window Windows picks next.
+        var giveFocusBack = IsActive && _originForegroundWindow != IntPtr.Zero;
 
         if (!_isNonActivating)
             ApplyNonActivating(true);
@@ -258,6 +299,9 @@ public partial class OverlayWindow : Window
         AnimateOut(() =>
         {
             Hide();
+            _isDismissing = false;
+            if (giveFocusBack)
+                NativeMethods.SetForegroundWindow(_originForegroundWindow);
             _viewModel?.Dismiss();
         });
     }
@@ -281,7 +325,7 @@ public partial class OverlayWindow : Window
     private void OnGlobalKeyPressed(int vkCode, bool ctrlDown)
     {
         var phase = _viewModel?.Phase;
-        if (phase is null or OverlayPhase.Empty or OverlayPhase.Chat)
+        if (phase is null or OverlayPhase.Empty or OverlayPhase.Chat or OverlayPhase.Search)
             return;
 
         // Esc dismisses from anywhere (harmless). The action keys (Enter/Ctrl+C/digits) would otherwise
@@ -470,6 +514,10 @@ public partial class OverlayWindow : Window
             ? Visibility.Visible
             : Visibility.Collapsed;
 
+        SearchPanel.Visibility = phase == OverlayPhase.Search
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+
         SyncMetadata();
         UpdateActionButtons();
 
@@ -549,6 +597,11 @@ public partial class OverlayWindow : Window
                 {
                     DismissOverlay();
                 }
+                e.Handled = true;
+                break;
+
+            case Key.Enter when _viewModel.Phase == OverlayPhase.Search:
+                SubmitSearch();
                 e.Handled = true;
                 break;
 

@@ -15,6 +15,14 @@ public sealed class HotkeyBinding
     /// <summary>Capture-and-explain hotkey: Ctrl+Shift+Space.</summary>
     public static HotkeyBinding Default => new();
 
+    /// <summary>Quick search (type a word to look up): Ctrl+Shift+F.</summary>
+    public static HotkeyBinding QuickSearchDefault => new()
+    {
+        UseCtrl = true,
+        UseShift = true,
+        VirtualKey = 0x46
+    };
+
     /// <summary>Screenshot-and-explain hotkey: Ctrl+Alt+Space.</summary>
     public static HotkeyBinding ScreenshotDefault => new()
     {

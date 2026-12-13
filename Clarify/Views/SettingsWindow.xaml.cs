@@ -1,6 +1,7 @@
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
 using Clarify.Windows.Models;
@@ -16,15 +17,18 @@ public partial class SettingsWindow : Window
     {
         None,
         Text,
-        Screenshot
+        Screenshot,
+        QuickSearch
     }
 
     private readonly SettingsManager _settingsManager;
-    private readonly Func<HotkeyBinding, HotkeyBinding, bool>? _tryRegisterHotkeys;
+    /// <summary>Registers the shortcuts and returns the ones that couldn't be.</summary>
+    private readonly Func<HotkeySet, IReadOnlyList<HotkeyBinding>>? _tryRegisterHotkeys;
     private readonly Action? _restartApp;
     private HotkeyCaptureTarget _captureTarget;
     private HotkeyBinding _pendingHotkey;
     private HotkeyBinding _pendingScreenshotHotkey;
+    private HotkeyBinding _pendingQuickSearchHotkey;
     private DispatcherTimer? _savedTimer;
 
     // Built lazily for the "Preview voice" button; reads a throwaway settings object so previews
@@ -37,13 +41,14 @@ public partial class SettingsWindow : Window
     private static readonly string[] OpenAiModels =
         { "tts-1", "tts-1-hd", "gpt-4o-mini-tts" };
 
-    public SettingsWindow(SettingsManager settingsManager, Func<HotkeyBinding, HotkeyBinding, bool>? tryRegisterHotkeys = null, Action? restartApp = null)
+    public SettingsWindow(SettingsManager settingsManager, Func<HotkeySet, IReadOnlyList<HotkeyBinding>>? tryRegisterHotkeys = null, Action? restartApp = null)
     {
         _settingsManager = settingsManager;
         _tryRegisterHotkeys = tryRegisterHotkeys;
         _restartApp = restartApp;
         _pendingHotkey = settingsManager.Hotkey.Clone();
         _pendingScreenshotHotkey = settingsManager.ScreenshotHotkey.Clone();
+        _pendingQuickSearchHotkey = settingsManager.QuickSearchHotkey.Clone();
 
         InitializeComponent();
         LoadSettings();
@@ -84,6 +89,8 @@ public partial class SettingsWindow : Window
 
         HotkeyDisplay.Text = _pendingHotkey.DisplayText;
         ScreenshotHotkeyDisplay.Text = _pendingScreenshotHotkey.DisplayText;
+        QuickSearchHotkeyDisplay.Text = _pendingQuickSearchHotkey.DisplayText;
+        (settings.QuickSearchAtTopCenter ? QuickSearchTopCenter : QuickSearchNearMouse).IsChecked = true;
         AutoStartCheck.IsChecked = AutoStartHelper.IsEnabled;
         HistoryEnabledCheck.IsChecked = settings.HistoryEnabled;
         UseContextCheck.IsChecked = settings.UseContext;
@@ -238,6 +245,22 @@ public partial class SettingsWindow : Window
         PreviewKeyDown += OnHotkeyCapture;
     }
 
+    private void OnSetQuickSearchHotkeyClick(object sender, RoutedEventArgs e)
+    {
+        if (_captureTarget == HotkeyCaptureTarget.QuickSearch)
+        {
+            StopHotkeyCapture();
+            return;
+        }
+
+        StopHotkeyCapture();
+        _captureTarget = HotkeyCaptureTarget.QuickSearch;
+        QuickSearchHotkeyCapture.Visibility = Visibility.Visible;
+        QuickSearchHotkeyError.Visibility = Visibility.Collapsed;
+        SetQuickSearchHotkeyButton.Content = Strings.CommonCancel;
+        PreviewKeyDown += OnHotkeyCapture;
+    }
+
     private void OnHotkeyCapture(object sender, KeyEventArgs e)
     {
         if (_captureTarget == HotkeyCaptureTarget.None) return;
@@ -273,10 +296,15 @@ public partial class SettingsWindow : Window
             _pendingHotkey = pendingBinding;
             HotkeyDisplay.Text = _pendingHotkey.DisplayText;
         }
-        else
+        else if (_captureTarget == HotkeyCaptureTarget.Screenshot)
         {
             _pendingScreenshotHotkey = pendingBinding;
             ScreenshotHotkeyDisplay.Text = _pendingScreenshotHotkey.DisplayText;
+        }
+        else
+        {
+            _pendingQuickSearchHotkey = pendingBinding;
+            QuickSearchHotkeyDisplay.Text = _pendingQuickSearchHotkey.DisplayText;
         }
 
         StopHotkeyCapture();
@@ -288,8 +316,10 @@ public partial class SettingsWindow : Window
         _captureTarget = HotkeyCaptureTarget.None;
         HotkeyCapture.Visibility = Visibility.Collapsed;
         ScreenshotHotkeyCapture.Visibility = Visibility.Collapsed;
+        QuickSearchHotkeyCapture.Visibility = Visibility.Collapsed;
         SetHotkeyButton.Content = Strings.CommonSet;
         SetScreenshotHotkeyButton.Content = Strings.CommonSet;
+        SetQuickSearchHotkeyButton.Content = Strings.CommonSet;
         PreviewKeyDown -= OnHotkeyCapture;
     }
 
@@ -305,34 +335,35 @@ public partial class SettingsWindow : Window
             ? LocalizationManager.Resolve(applied.Name).Code
             : LocalizationManager.Auto;
 
-        // Test hotkey registration
-        var hasConflict = _pendingHotkey.HasSameGestureAs(_pendingScreenshotHotkey);
-        if (hasConflict)
+        // Each shortcut must differ from the others, and be free; errors show under the one at fault.
+        var rows = new (HotkeyBinding Binding, TextBlock Error)[]
         {
-            var conflictMessage = Strings.SettingsHotkeysDifferent;
-            HotkeyError.Text = conflictMessage;
-            ScreenshotHotkeyError.Text = conflictMessage;
-            HotkeyError.Visibility = Visibility.Visible;
-            ScreenshotHotkeyError.Visibility = Visibility.Visible;
+            (_pendingHotkey, HotkeyError),
+            (_pendingScreenshotHotkey, ScreenshotHotkeyError),
+            (_pendingQuickSearchHotkey, QuickSearchHotkeyError)
+        };
+        foreach (var (_, error) in rows)
+            error.Visibility = Visibility.Collapsed;
+
+        var duplicates = rows.Where(r => rows.Count(o => o.Binding.HasSameGestureAs(r.Binding)) > 1).ToList();
+        if (duplicates.Count > 0)
+        {
+            foreach (var (_, error) in duplicates)
+            {
+                error.Text = Strings.SettingsHotkeysDifferent;
+                error.Visibility = Visibility.Visible;
+            }
             return;
         }
 
-        bool hotkeyOk = true;
+        IReadOnlyList<HotkeyBinding> failed = [];
         if (_tryRegisterHotkeys is not null)
         {
-            hotkeyOk = _tryRegisterHotkeys(_pendingHotkey, _pendingScreenshotHotkey);
-            if (!hotkeyOk)
+            failed = _tryRegisterHotkeys(new HotkeySet(_pendingHotkey, _pendingScreenshotHotkey, _pendingQuickSearchHotkey));
+            foreach (var (_, error) in rows.Where(r => failed.Any(f => f.HasSameGestureAs(r.Binding))))
             {
-                var message = Strings.SettingsHotkeyInUse;
-                HotkeyError.Text = message;
-                ScreenshotHotkeyError.Text = message;
-                HotkeyError.Visibility = Visibility.Visible;
-                ScreenshotHotkeyError.Visibility = Visibility.Visible;
-            }
-            else
-            {
-                HotkeyError.Visibility = Visibility.Collapsed;
-                ScreenshotHotkeyError.Visibility = Visibility.Collapsed;
+                error.Text = Strings.SettingsHotkeyInUse;
+                error.Visibility = Visibility.Visible;
             }
         }
 
@@ -347,11 +378,12 @@ public partial class SettingsWindow : Window
             s.ResponseLanguage = (ResponseLanguageCombo.SelectedItem as LanguageOption)?.Id ?? ResponseLanguages.Auto;
             s.DisplayLanguage = (DisplayLanguageCombo.SelectedItem as DisplayLanguageOption)?.Code ?? LocalizationManager.Auto;
             ApplyVoiceControlsTo(s);
-            if (hotkeyOk)
-            {
-                s.Hotkey = _pendingHotkey;
-                s.ScreenshotHotkey = _pendingScreenshotHotkey;
-            }
+            // Keep each shortcut that works; one that is taken keeps its previous value.
+            bool Works(HotkeyBinding b) => !failed.Any(f => f.HasSameGestureAs(b));
+            if (Works(_pendingHotkey)) s.Hotkey = _pendingHotkey;
+            if (Works(_pendingScreenshotHotkey)) s.ScreenshotHotkey = _pendingScreenshotHotkey;
+            if (Works(_pendingQuickSearchHotkey)) s.QuickSearchHotkey = _pendingQuickSearchHotkey;
+            s.QuickSearchAtTopCenter = QuickSearchTopCenter.IsChecked == true;
         });
 
         ThemeManager.Apply(themeName);
@@ -455,6 +487,10 @@ public partial class SettingsWindow : Window
         ThemeSystem.IsChecked = true;
         _pendingHotkey = HotkeyBinding.Default;
         _pendingScreenshotHotkey = HotkeyBinding.ScreenshotDefault;
+        _pendingQuickSearchHotkey = HotkeyBinding.QuickSearchDefault;
+        QuickSearchHotkeyDisplay.Text = _pendingQuickSearchHotkey.DisplayText;
+        QuickSearchNearMouse.IsChecked = true;
+        QuickSearchHotkeyError.Visibility = Visibility.Collapsed;
         HotkeyDisplay.Text = _pendingHotkey.DisplayText;
         ScreenshotHotkeyDisplay.Text = _pendingScreenshotHotkey.DisplayText;
         ApiKeyHint.Text = Strings.SettingsApiKeyHint;

@@ -304,4 +304,31 @@
   <data name="OverlayEditSourceHint" xml:space="preserve">
     <value>回车解释 · Esc 取消</value>
   </data>
+  <data name="TrayQuickSearch" xml:space="preserve">
+    <value>查询…</value>
+  </data>
+  <data name="OverlaySearchName" xml:space="preserve">
+    <value>查询</value>
+  </data>
+  <data name="OverlaySearchPlaceholder" xml:space="preserve">
+    <value>输入单词或短语…</value>
+  </data>
+  <data name="OverlaySearchHint" xml:space="preserve">
+    <value>回车查询 · Esc 关闭</value>
+  </data>
+  <data name="SettingsQuickSearchHotkey" xml:space="preserve">
+    <value>快速查询快捷键</value>
+  </data>
+  <data name="SettingsSetQuickSearchHotkeyName" xml:space="preserve">
+    <value>设置快速查询快捷键</value>
+  </data>
+  <data name="SettingsQuickSearchPosition" xml:space="preserve">
+    <value>搜索框位置</value>
+  </data>
+  <data name="SettingsQuickSearchNearMouse" xml:space="preserve">
+    <value>鼠标附近</value>
+  </data>
+  <data name="SettingsQuickSearchTopCenter" xml:space="preserve">
+    <value>屏幕顶部居中</value>
+  </data>
 </root>

@@ -45,6 +45,16 @@ public sealed class OverlayPlacementResolver
         return new OverlayPlacementResult(workArea.MonitorKey, anchored.Left, anchored.Top, workArea, UsedSavedPlacement: false);
     }
 
+    /// <summary>Top centre of the monitor under the point, like the Windows search box: used for
+    /// quick search when the user prefers that to opening near the mouse.</summary>
+    public OverlayPlacementResult ResolveTopCenter(double x, double y, double overlayWidth)
+    {
+        var workArea = GetMonitorWorkAreaForPoint(x, y);
+        var left = workArea.Left + (workArea.Right - workArea.Left - overlayWidth) / 2;
+        var top = workArea.Top + (workArea.Bottom - workArea.Top) * 0.15;
+        return new OverlayPlacementResult(workArea.MonitorKey, left, top, workArea, UsedSavedPlacement: false);
+    }
+
     public OverlayPlacementResult ResolveForMonitor(
         MonitorWorkArea workArea,
         double overlayWidth,

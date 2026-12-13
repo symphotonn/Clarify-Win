@@ -20,6 +20,11 @@ public sealed class AppSettings
     public string DisplayLanguage { get; set; } = "Auto";
     public HotkeyBinding Hotkey { get; set; } = HotkeyBinding.Default;
     public HotkeyBinding ScreenshotHotkey { get; set; } = HotkeyBinding.ScreenshotDefault;
+    public HotkeyBinding QuickSearchHotkey { get; set; } = HotkeyBinding.QuickSearchDefault;
+
+    /// <summary>Where the quick-search box opens: near the mouse (default), or at the top centre
+    /// of the screen. A pinned overlay stays where it is either way.</summary>
+    public bool QuickSearchAtTopCenter { get; set; }
     public bool HistoryEnabled { get; set; } = true;
 
     /// <summary>When true, explanations use the surrounding text to interpret the selection in

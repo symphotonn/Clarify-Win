@@ -304,4 +304,31 @@
   <data name="OverlayEditSourceHint" xml:space="preserve">
     <value>Enter で説明 · Esc でキャンセル</value>
   </data>
+  <data name="TrayQuickSearch" xml:space="preserve">
+    <value>調べる…</value>
+  </data>
+  <data name="OverlaySearchName" xml:space="preserve">
+    <value>調べる</value>
+  </data>
+  <data name="OverlaySearchPlaceholder" xml:space="preserve">
+    <value>語句を入力…</value>
+  </data>
+  <data name="OverlaySearchHint" xml:space="preserve">
+    <value>Enter で調べる · Esc で閉じる</value>
+  </data>
+  <data name="SettingsQuickSearchHotkey" xml:space="preserve">
+    <value>クイック検索のショートカット</value>
+  </data>
+  <data name="SettingsSetQuickSearchHotkeyName" xml:space="preserve">
+    <value>クイック検索のショートカットを設定</value>
+  </data>
+  <data name="SettingsQuickSearchPosition" xml:space="preserve">
+    <value>検索ボックスの表示位置</value>
+  </data>
+  <data name="SettingsQuickSearchNearMouse" xml:space="preserve">
+    <value>マウスの近く</value>
+  </data>
+  <data name="SettingsQuickSearchTopCenter" xml:space="preserve">
+    <value>画面上部の中央</value>
+  </data>
 </root>

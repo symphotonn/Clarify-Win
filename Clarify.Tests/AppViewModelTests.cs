@@ -159,6 +159,54 @@ public sealed class AppViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task QuickSearch_OpensAnEmptyBox_WithoutCapturing_ThenLooksUpTheTypedText()
+    {
+        Directory.CreateDirectory(_tempDirectory);
+        var captureService = new FakeTextCaptureService(Captured("ignored", "some", "page text"));
+        var settings = new SettingsManager(Path.Combine(_tempDirectory, "settings.json"));
+        await settings.UpdateAsync(s => s.ApiKey = "test-key");
+        var client = new FakeStreamingClient();
+        var viewModel = new AppViewModel(captureService, new FakeScreenshotCaptureService(null), client,
+            settings, new HistoryStore(Path.Combine(_tempDirectory, "history.json")), new FakeSpeechService());
+        var shown = 0;
+        viewModel.OverlayShowRequested += (_, _) => shown++;
+
+        await viewModel.OpenQuickSearchAsync();
+
+        Assert.Equal(OverlayPhase.Search, viewModel.Phase);
+        Assert.True(viewModel.IsQuickSearch);
+        Assert.Equal(1, shown);
+        Assert.Empty(client.Requests); // nothing captured or sent yet
+
+        await viewModel.SearchAsync("  serendipity ");
+
+        Assert.Single(client.Requests);
+        Assert.Contains("serendipity", client.Requests[0].Input);
+        Assert.DoesNotContain("page text", client.Requests[0].Input);
+        Assert.Equal("serendipity", viewModel.SelectedFullText);
+        Assert.Null(viewModel.ConfidenceHintLabel);
+        Assert.Equal(OverlayPhase.Result, viewModel.Phase);
+        Assert.True(viewModel.CanEditSelection);
+    }
+
+    [Fact]
+    public async Task QuickSearch_IgnoresAnEmptyQuery()
+    {
+        Directory.CreateDirectory(_tempDirectory);
+        var settings = new SettingsManager(Path.Combine(_tempDirectory, "settings.json"));
+        await settings.UpdateAsync(s => s.ApiKey = "test-key");
+        var client = new FakeStreamingClient();
+        var viewModel = new AppViewModel(new FakeTextCaptureService(Captured("x", null, null)), new FakeScreenshotCaptureService(null), client,
+            settings, new HistoryStore(Path.Combine(_tempDirectory, "history.json")), new FakeSpeechService());
+
+        await viewModel.OpenQuickSearchAsync();
+        await viewModel.SearchAsync("   ");
+
+        Assert.Empty(client.Requests);
+        Assert.Equal(OverlayPhase.Search, viewModel.Phase);
+    }
+
+    [Fact]
     public async Task HandleHotkeyAsync_SetsLowConfidenceHint_ForSelectionOnlyContext()
     {
         Directory.CreateDirectory(_tempDirectory);
