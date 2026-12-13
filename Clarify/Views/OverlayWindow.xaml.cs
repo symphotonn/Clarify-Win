@@ -867,6 +867,26 @@ public partial class OverlayWindow : Window
         return node as T;
     }
 
+    /// <summary>Copies one chat reply; its icon turns into a check mark for a moment.</summary>
+    private void OnCopyReplyClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { DataContext: ConversationMessage message } button)
+            return;
+
+        CopyTextToClipboard(message.Content);
+        if (button.Content is not TextBlock glyph)
+            return;
+
+        glyph.Text = "\uE73E"; // check mark
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
+        timer.Tick += (_, _) =>
+        {
+            timer.Stop();
+            glyph.Text = "\uE8C8"; // copy
+        };
+        timer.Start();
+    }
+
     private static void CopyTextToClipboard(string text)
     {
         try

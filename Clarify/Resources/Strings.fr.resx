@@ -104,6 +104,7 @@
   <data name="OverlayUnpinName" xml:space="preserve"><value>Désépingler</value></data>
   <data name="OverlayPinHelp" xml:space="preserve"><value>Épingler : garder la fenêtre ouverte à cet endroit pour les prochaines recherches</value></data>
   <data name="OverlayUnpinHelp" xml:space="preserve"><value>Désépingler : la fenêtre suit de nouveau votre sélection</value></data>
+  <data name="OverlayCopyReplyName" xml:space="preserve"><value>Copier cette réponse</value></data>
   <data name="OverlayStopReading" xml:space="preserve"><value>Arrêter la lecture</value></data>
   <data name="OverlayMore" xml:space="preserve"><value>Plus ▾</value></data>
   <data name="OverlayMoreModesName" xml:space="preserve"><value>Plus de modes</value></data>

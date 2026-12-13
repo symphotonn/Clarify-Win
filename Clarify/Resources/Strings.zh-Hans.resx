@@ -104,6 +104,7 @@
   <data name="OverlayUnpinName" xml:space="preserve"><value>取消固定</value></data>
   <data name="OverlayPinHelp" xml:space="preserve"><value>固定：后续查询时窗口保持打开并停在此处</value></data>
   <data name="OverlayUnpinHelp" xml:space="preserve"><value>取消固定：窗口重新跟随你的选择</value></data>
+  <data name="OverlayCopyReplyName" xml:space="preserve"><value>复制此回答</value></data>
   <data name="OverlayStopReading" xml:space="preserve"><value>停止朗读</value></data>
   <data name="OverlayMore" xml:space="preserve"><value>更多 ▾</value></data>
   <data name="OverlayMoreModesName" xml:space="preserve"><value>更多模式</value></data>

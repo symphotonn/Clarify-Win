@@ -70,6 +70,7 @@ public static class Strings
     public static string OverlayUnpinName => Get(nameof(OverlayUnpinName));
     public static string OverlayPinHelp => Get(nameof(OverlayPinHelp));
     public static string OverlayUnpinHelp => Get(nameof(OverlayUnpinHelp));
+    public static string OverlayCopyReplyName => Get(nameof(OverlayCopyReplyName));
     public static string OverlayStopReading => Get(nameof(OverlayStopReading));
     public static string OverlayMore => Get(nameof(OverlayMore));
     public static string OverlayMoreModesName => Get(nameof(OverlayMoreModesName));

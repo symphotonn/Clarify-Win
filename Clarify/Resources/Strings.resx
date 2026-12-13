@@ -107,6 +107,7 @@
   <data name="OverlayUnpinName" xml:space="preserve"><value>Unpin</value></data>
   <data name="OverlayPinHelp" xml:space="preserve"><value>Pin: keep the overlay open and in this spot for your next lookups</value></data>
   <data name="OverlayUnpinHelp" xml:space="preserve"><value>Unpin: the overlay follows your selection again</value></data>
+  <data name="OverlayCopyReplyName" xml:space="preserve"><value>Copy this reply</value></data>
   <data name="OverlayStopReading" xml:space="preserve"><value>Stop reading aloud</value></data>
   <data name="OverlayMore" xml:space="preserve"><value>More ▾</value></data>
   <data name="OverlayMoreModesName" xml:space="preserve"><value>More modes</value></data>

@@ -288,7 +288,8 @@
                         <ItemsControl x:Name="ChatMessages">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate DataType="{x:Type models:ConversationMessage}">
-                                    <Border Margin="0,0,0,6"
+                                    <Border x:Name="Bubble"
+                                            Margin="0,0,0,6"
                                             Padding="10"
                                             CornerRadius="8">
                                         <Border.Style>
@@ -301,6 +302,7 @@
                                                 </Style.Triggers>
                                             </Style>
                                         </Border.Style>
+                                        <Grid>
                                         <StackPanel>
                                             <!-- The passage this question is about ("Ask about this"). -->
                                             <Border BorderBrush="{DynamicResource ClarifyButton}"
@@ -329,6 +331,33 @@
                                                                     FontSize="{DynamicResource OverlayBodySize}"
                                                                     LineSpacing="1.4" />
                                         </StackPanel>
+                                        <!-- Copy this reply: appears in the corner while the pointer is over a reply. -->
+                                        <Button HorizontalAlignment="Right"
+                                                VerticalAlignment="Top"
+                                                Margin="0,-7,-7,0"
+                                                Padding="5,3"
+                                                Focusable="False"
+                                                Background="{DynamicResource ClarifyAssistantBubble}"
+                                                AutomationProperties.Name="{x:Static res:Strings.OverlayCopyReplyName}"
+                                                ToolTip="{x:Static res:Strings.OverlayCopyReplyName}"
+                                                Click="OnCopyReplyClick">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource SubtleButton}">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                    <Style.Triggers>
+                                                        <MultiDataTrigger>
+                                                            <MultiDataTrigger.Conditions>
+                                                                <Condition Binding="{Binding Role}" Value="{x:Static models:ConversationRole.Assistant}" />
+                                                                <Condition Binding="{Binding IsMouseOver, ElementName=Bubble}" Value="True" />
+                                                            </MultiDataTrigger.Conditions>
+                                                            <Setter Property="Visibility" Value="Visible" />
+                                                        </MultiDataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                            <TextBlock Text="&#xE8C8;" FontFamily="Segoe MDL2 Assets" FontSize="11" />
+                                        </Button>
+                                        </Grid>
                                     </Border>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
