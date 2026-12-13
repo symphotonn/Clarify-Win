@@ -458,6 +458,14 @@ public sealed class AppViewModel : ObservableObject
         if (_currentContext is null || IsBusy)
             return;
 
+        // Nothing was captured (no selection found): try capturing again rather than sending an
+        // empty request.
+        if (_currentContext.CaptureKind != CaptureKind.Screenshot && !_currentContext.HasUsableSelection)
+        {
+            await HandleHotkeyAsync();
+            return;
+        }
+
         await CancelAndDrainActiveRequestAsync();
         _requestCts = new CancellationTokenSource();
         PrepareForRequest(OverlayPhase.LoadingStreaming, preserveText: false);
@@ -667,7 +675,7 @@ public sealed class AppViewModel : ObservableObject
             if (!_currentContext.HasUsableSelection)
             {
                 Phase = OverlayPhase.Error;
-                ErrorMessage = "Highlight some text, then press the hotkey again.";
+                ErrorMessage = "No selected text found. Select some text and press the shortcut again, or type it above.";
                 return;
             }
 

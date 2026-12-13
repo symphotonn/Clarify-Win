@@ -110,13 +110,13 @@ public sealed class TextCaptureServiceTests
                 CaptureMethod: CaptureMethod.Clipboard,
                 ContextConfidence: ContextConfidence.SelectionOnly,
                 FailureKind: CaptureErrorKind.NoSelection,
-                FailureMessage: "Highlight some text, then press the hotkey again.")),
+                FailureMessage: "No selected text found. Select some text and press the shortcut again, or type it above.")),
             () => Request);
 
         var result = await service.CaptureAsync(CancellationToken.None);
 
         Assert.Equal(CaptureErrorKind.NoSelection, result.CaptureErrorKind);
-        Assert.Equal("Highlight some text, then press the hotkey again.", result.CaptureError);
+        Assert.Equal("No selected text found. Select some text and press the shortcut again, or type it above.", result.CaptureError);
     }
 
     [Fact]
@@ -153,6 +153,14 @@ public sealed class TextCaptureServiceTests
         var tries = Enumerable.Range(0, CaptureStepMemory.RecheckEvery).Count(_ => memory.ShouldTry("zotero", "uia-text"));
         Assert.Equal(1, tries); // one periodic re-check in every RecheckEvery lookups
     }
+
+    [Theory]
+    [InlineData("WindowsTerminal", true)]
+    [InlineData("OpenConsole", true)]
+    [InlineData("chrome", false)]
+    [InlineData(null, false)]
+    public void Terminals_AreRecognized_SoTheyGetCtrlInsertNotCtrlC(string? app, bool expected) =>
+        Assert.Equal(expected, ClipboardCaptureProvider.IsTerminal(app));
 
     private sealed class StubCaptureProvider : ITextCaptureProvider
     {

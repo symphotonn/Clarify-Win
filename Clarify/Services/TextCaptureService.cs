@@ -75,6 +75,9 @@ public class TextCaptureService
             return BuildContextInfo(request, merged);
         }
 
+        Logger.Info($"No selection found in {request.AppName} " +
+            $"(UI Automation text {Timing(tryUiaText, uiaMs)}, value {Timing(tryUiaValue, valueMs)}, clipboard {clipboardMs} ms)");
+
         if (clipboardSelection?.FailureKind == CaptureErrorKind.ClipboardLocked)
         {
             return ContextInfo.EmptyError(
@@ -94,7 +97,7 @@ public class TextCaptureService
                 request.AnchorX,
                 request.AnchorY,
                 CaptureErrorKind.NoSelection,
-                clipboardSelection.FailureMessage ?? "Highlight some text, then press the hotkey again.");
+                clipboardSelection.FailureMessage ?? "No selected text found. Select some text and press the shortcut again, or type it above.");
         }
 
         var errorKind = uiaValueContext is null && uiaSelection is null
@@ -102,7 +105,7 @@ public class TextCaptureService
             : CaptureErrorKind.NoSelection;
         var message = errorKind == CaptureErrorKind.Unsupported
             ? "This app does not expose readable text selection yet. Try selecting text in another app."
-            : "Highlight some text, then press the hotkey again.";
+            : "No selected text found. Select some text and press the shortcut again, or type it above.";
 
         return ContextInfo.EmptyError(request.AppName, request.WindowTitle, request.AnchorX, request.AnchorY, errorKind, message);
     }
