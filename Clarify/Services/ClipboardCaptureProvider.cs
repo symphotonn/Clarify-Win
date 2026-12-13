@@ -66,10 +66,14 @@ public sealed class ClipboardCaptureProvider : ITextCaptureProvider
         }
 
         if (clipboardUpdated)
+        {
             TryRestoreClipboard(snapshot, originalClipboard, capturedText);
+            ClipboardWatcher.NoteOwnWrite();
+        }
 
         if (!SelectionLooksFresh(originalClipboard, capturedText, clipboardUpdated)
             && terminal && !clipboardUpdated && Normalize(capturedText) is not null
+            && !ClipboardWatcher.IsOwnWrite(originalSequence)
             && IsRecentCopyFrom(ClipboardWatcher.LastCopy, request.AppName, originalSequence, DateTime.UtcNow))
         {
             // The app copied its selection by itself (copy on select) and has none left for the
@@ -85,6 +89,8 @@ public sealed class ClipboardCaptureProvider : ITextCaptureProvider
 
         if (!SelectionLooksFresh(originalClipboard, capturedText, clipboardUpdated))
         {
+            if (terminal)
+                Logger.Info(DescribeLastCopy(ClipboardWatcher.LastCopy, originalSequence));
             Logger.Info(clipboardUpdated
                 ? $"Copy in {request.AppName} gave no text"
                 : $"Copy in {request.AppName} changed nothing on the clipboard (nothing selected, or the app ignored {(terminal ? "Ctrl+Insert" : "Ctrl+C")})");
@@ -129,6 +135,11 @@ public sealed class ClipboardCaptureProvider : ITextCaptureProvider
         var age = nowUtc - copy.AtUtc;
         return age >= TimeSpan.Zero && age <= RecentCopyWindow;
     }
+
+    private static string DescribeLastCopy(ClipboardCopy? copy, uint clipboardSequence) => copy is null
+        ? "No copy seen since Clarify started"
+        : $"Last copy: {copy.AppName}, {(DateTime.UtcNow - copy.AtUtc).TotalSeconds:0} s ago, " +
+          (copy.Sequence == clipboardSequence ? "still on the clipboard" : "replaced since");
 
     private static string? Normalize(string? text)
     {

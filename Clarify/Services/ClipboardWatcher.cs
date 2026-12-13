@@ -41,17 +41,34 @@ public sealed class ClipboardWatcher : IDisposable
 
     private static void Record()
     {
-        // Clarify's own writes (restoring the user's clipboard) open the clipboard without an
-        // owner window, so they are never mistaken for a copy made in the app the user is in.
-        var owner = NativeMethods.GetClipboardOwner();
-        if (owner == IntPtr.Zero)
-            return;
-
-        var appName = CaptureRequestFactory.GetProcessName(owner);
-        if (appName is null || string.Equals(appName, Process.GetCurrentProcess().ProcessName, StringComparison.OrdinalIgnoreCase))
+        // Credit the copy to the app the user is in, not the clipboard's owner window: programs in
+        // a terminal copy through the terminal (OSC 52) or through helpers such as clip.exe, and
+        // some of those leave no owner at all.
+        var appName = CaptureRequestFactory.GetProcessName(NativeMethods.GetForegroundWindow());
+        if (appName is null || string.Equals(appName, CurrentProcessName, StringComparison.OrdinalIgnoreCase))
             return;
 
         Volatile.Write(ref _lastCopy, new ClipboardCopy(NativeMethods.GetClipboardSequenceNumber(), appName, DateTime.UtcNow));
+    }
+
+    private static readonly string CurrentProcessName = Process.GetCurrentProcess().ProcessName;
+
+    // Clipboard changes Clarify makes itself (putting the user's clipboard back after a capture).
+    // They happen while the user's app is in front, so they must not pass for that app's copies.
+    private static readonly uint[] OwnWrites = new uint[8];
+    private static int _ownWriteCount;
+
+    public static void NoteOwnWrite()
+    {
+        var sequence = NativeMethods.GetClipboardSequenceNumber();
+        lock (OwnWrites)
+            OwnWrites[_ownWriteCount++ % OwnWrites.Length] = sequence;
+    }
+
+    public static bool IsOwnWrite(uint sequence)
+    {
+        lock (OwnWrites)
+            return Array.IndexOf(OwnWrites, sequence, 0, Math.Min(_ownWriteCount, OwnWrites.Length)) >= 0;
     }
 
     public void Dispose()
