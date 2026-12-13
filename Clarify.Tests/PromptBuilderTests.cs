@@ -31,6 +31,17 @@ public sealed class PromptBuilderTests
     }
 
     [Fact]
+    public void Build_Passage_AsksForTheWholeSelection()
+    {
+        var passage = PromptBuilder.Build(Context, Mode(ReaderModeDefaults.ExplainId));
+        var term = PromptBuilder.Build(Context with { SelectedText = "mitochondria" }, Mode(ReaderModeDefaults.ExplainId));
+
+        Assert.Contains("do not pick out one word", passage.Input);
+        Assert.DoesNotContain("do not pick out one word", term.Input);
+        Assert.Contains("this exact term", term.Input);
+    }
+
+    [Fact]
     public void Build_UseContextToggle_ChangesGroundingInstructions()
     {
         var withCtx = PromptBuilder.Build(Context, Mode(ReaderModeDefaults.ExplainId), useContext: true);

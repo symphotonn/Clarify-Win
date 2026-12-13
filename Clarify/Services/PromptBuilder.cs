@@ -171,6 +171,10 @@ public static class PromptBuilder
             parts.Add($"SELECTED TEXT (apply the task to this):\n{text}");
             if (WordCount(text) <= 4)
                 parts.Add("Constraint: apply the task to this exact term as used here, not to the surrounding passage.");
+            else
+                // Word-oriented modes ("pronunciation, meaning, example") can otherwise latch onto a
+                // single word of a longer selection and explain only that.
+                parts.Add("Constraint: the selection is a phrase or passage, not a single term. Apply the task to all of it; do not pick out one word from it to explain.");
         }
 
         if (intent == ExplanationIntent.IdentifierLookup)
