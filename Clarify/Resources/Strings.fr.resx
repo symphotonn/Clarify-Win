@@ -335,4 +335,19 @@ Ouvrir les paramètres maintenant ?</value></data>
   <data name="OverlayHidePassage" xml:space="preserve">
     <value>Masquer le passage</value>
   </data>
+  <data name="TrayExplainClipboard" xml:space="preserve">
+    <value>Expliquer le texte copié</value>
+  </data>
+  <data name="SettingsClipboardHotkey" xml:space="preserve">
+    <value>Raccourci pour expliquer le texte copié</value>
+  </data>
+  <data name="SettingsSetClipboardHotkeyName" xml:space="preserve">
+    <value>Définir le raccourci pour expliquer le texte copié</value>
+  </data>
+  <data name="OverlayNoSelection" xml:space="preserve">
+    <value>Aucun texte sélectionné. Sélectionnez du texte et appuyez à nouveau sur le raccourci, copiez-le et appuyez sur {0}, ou saisissez-le ci-dessus.</value>
+  </data>
+  <data name="OverlayNothingCopied" xml:space="preserve">
+    <value>Rien n’a encore été copié. Copiez du texte et appuyez à nouveau sur le raccourci, ou saisissez-le ci-dessus.</value>
+  </data>
 </root>

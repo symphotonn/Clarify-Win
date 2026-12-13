@@ -335,4 +335,19 @@
   <data name="OverlayHidePassage" xml:space="preserve">
     <value>全文を隠す</value>
   </data>
+  <data name="TrayExplainClipboard" xml:space="preserve">
+    <value>コピーしたテキストを説明</value>
+  </data>
+  <data name="SettingsClipboardHotkey" xml:space="preserve">
+    <value>コピーしたテキストを説明するショートカット</value>
+  </data>
+  <data name="SettingsSetClipboardHotkeyName" xml:space="preserve">
+    <value>コピーしたテキストを説明するショートカットを設定</value>
+  </data>
+  <data name="OverlayNoSelection" xml:space="preserve">
+    <value>選択されたテキストが見つかりません。テキストを選択してもう一度ショートカットを押すか、コピーして {0} を押すか、上に入力してください。</value>
+  </data>
+  <data name="OverlayNothingCopied" xml:space="preserve">
+    <value>まだ何もコピーされていません。テキストをコピーしてもう一度ショートカットを押すか、上に入力してください。</value>
+  </data>
 </root>

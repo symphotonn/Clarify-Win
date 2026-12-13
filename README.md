@@ -32,6 +32,8 @@ Clarify runs in the system tray. Right-click its icon for Settings, History and 
 | --- | --- |
 | **Ctrl+Shift+Space** | Explain the selected text |
 | **Ctrl+Alt+Space** | Snip part of the screen and explain it (charts, formulas, images) |
+| **Ctrl+Shift+F** | Type a word or phrase and look it up |
+| **Ctrl+Shift+V** | Explain the text you copied, in any app |
 | **1–9** or the tabs | Switch between Explain, Simplify, Summarize and your own modes |
 | **Enter** | Ask follow-up questions in a chat |
 | Select text in an answer | Click **Ask** to quote it in a follow-up question |
@@ -74,10 +76,13 @@ Reading aloud with a device voice is free; cloud voices are billed by your provi
   example an invalid key, a wrong model name, or no credit left).
 - **Answers in some apps ignore the surrounding text.** Those apps don't share it, so Clarify can
   only use the selection. It says so under the selected text when that matters.
-- **"No selected text found" in a terminal.** Some programs running in a terminal take over the
-  mouse, so the terminal itself has nothing selected. Clarify still works when the program copies
-  its selection (Claude Code does). Otherwise hold Shift while you drag to make a normal terminal
-  selection.
+- **"No selected text found".** Some apps don't let Clarify read their selection. Copy the text
+  in the app as usual and press **Ctrl+Shift+V**, which works in any app that can copy. In a
+  terminal, a program that takes over the mouse leaves the terminal with nothing selected: Clarify
+  still works when the program copies its selection (Claude Code does); otherwise hold Shift while
+  you drag.
+- **Ctrl+Shift+V no longer pastes as plain text.** While Clarify runs, its shortcuts work in every
+  app. Choose different ones in Settings → Shortcuts if they get in the way.
 
 ## Build from source
 

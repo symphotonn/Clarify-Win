@@ -188,6 +188,19 @@ public sealed class ClipboardCaptureProvider : ITextCaptureProvider
         NativeMethods.keybd_event(vkControl, 0, NativeMethods.KeyeventfKeyup, UIntPtr.Zero);
     }
 
+    /// <summary>The text on the clipboard, or null when there is none. Retries briefly if another
+    /// app has the clipboard open.</summary>
+    public static string? ReadText()
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            var text = TryGetClipboardText(out var couldOpen);
+            if (couldOpen || attempt == 3)
+                return text;
+            Thread.Sleep(20);
+        }
+    }
+
     private static string? TryGetClipboardText(out bool couldOpen)
     {
         couldOpen = NativeMethods.OpenClipboard(IntPtr.Zero);

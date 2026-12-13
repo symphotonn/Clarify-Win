@@ -335,4 +335,19 @@
   <data name="OverlayHidePassage" xml:space="preserve">
     <value>隐藏全文</value>
   </data>
+  <data name="TrayExplainClipboard" xml:space="preserve">
+    <value>解释复制的文本</value>
+  </data>
+  <data name="SettingsClipboardHotkey" xml:space="preserve">
+    <value>解释复制文本的快捷键</value>
+  </data>
+  <data name="SettingsSetClipboardHotkeyName" xml:space="preserve">
+    <value>设置解释复制文本的快捷键</value>
+  </data>
+  <data name="OverlayNoSelection" xml:space="preserve">
+    <value>未找到选中的文本。请选中文本后再按快捷键，或复制后按 {0}，或在上方输入。</value>
+  </data>
+  <data name="OverlayNothingCopied" xml:space="preserve">
+    <value>还没有复制任何内容。请复制文本后再按快捷键，或在上方输入。</value>
+  </data>
 </root>

@@ -7,6 +7,10 @@ public enum CaptureMethod
     Clipboard,
     Screenshot,
 
+    /// <summary>Copied by the user and explained with the clipboard shortcut: whatever was on the
+    /// clipboard, with no surrounding text.</summary>
+    Copied,
+
     /// <summary>Typed by the user (quick search, or an edit unrelated to the captured passage):
     /// there is no surrounding text by design.</summary>
     Typed
@@ -73,6 +77,7 @@ public sealed record ContextInfo(
     {
         _ when CaptureMethod == CaptureMethod.Screenshot => "Vision",
         _ when CaptureMethod == CaptureMethod.Typed => "Typed",
+        _ when CaptureMethod == CaptureMethod.Copied => "Copied",
         ContextConfidence.Full when CaptureMethod == CaptureMethod.UiAutomation => "Full context",
         ContextConfidence.Partial when CaptureMethod == CaptureMethod.UiAutomation => "Partial context",
         ContextConfidence.Full when CaptureMethod == CaptureMethod.Clipboard => "Clipboard + context",

@@ -334,6 +334,81 @@ public sealed class AppViewModel : ObservableObject
         Logger.Info("Quick search opened");
     }
 
+    /// <summary>Reads the text on the clipboard; replaceable in tests.</summary>
+    public Func<string?> ReadClipboardText { get; set; } = ClipboardCaptureProvider.ReadText;
+
+    /// <summary>The clipboard shortcut: explain whatever text the user copied, as it is. Nothing is
+    /// sent to the app underneath and the clipboard is left alone, so it works in any app that can
+    /// copy, including those whose selection Clarify can't read.</summary>
+    public async Task ExplainClipboardAsync()
+    {
+        if (IsBusy && Phase is OverlayPhase.LoadingPreToken or OverlayPhase.LoadingStreaming)
+        {
+            _requestCts?.Cancel();
+            return;
+        }
+
+        await CancelAndDrainActiveRequestAsync();
+
+        var request = CaptureRequestFactory.CreateForegroundRequest();
+        var text = ReadClipboardText()?.Trim();
+        IsQuickSearch = false;
+        CurrentMode = _settingsManager.ResolveDefaultMode();
+        StopSpeech();
+        _speechService.ClearCache();
+        QuotedText = null;
+        Logger.Info("Clipboard shortcut pressed");
+
+        if (string.IsNullOrEmpty(text))
+        {
+            _requestCts = null;
+            _currentContext = ContextInfo.EmptyError(request.AppName, request.WindowTitle, request.AnchorX, request.AnchorY,
+                CaptureErrorKind.NoSelection, Strings.OverlayNothingCopied);
+            RaiseContextChanged();
+            IsBusy = false;
+            ExplanationText = string.Empty;
+            _rawStreamText = string.Empty;
+            Messages.Clear();
+            ErrorMessage = Strings.OverlayNothingCopied;
+            Phase = OverlayPhase.Error;
+            OverlayShowRequested?.Invoke(this, EventArgs.Empty);
+            return;
+        }
+
+        _requestCts = new CancellationTokenSource();
+        _currentContext = new ContextInfo(
+            CaptureKind: CaptureKind.TextSelection,
+            SelectedText: text,
+            AppName: request.AppName,
+            WindowTitle: request.WindowTitle,
+            SurroundingTextBefore: null,
+            SurroundingTextAfter: null,
+            CaptureMethod: CaptureMethod.Copied,
+            ContextConfidence: ContextConfidence.SelectionOnly,
+            AnchorX: request.AnchorX,
+            AnchorY: request.AnchorY);
+        RaiseContextChanged();
+        WarmConnection();
+        PrepareForRequest(OverlayPhase.LoadingPreToken);
+        OverlayShowRequested?.Invoke(this, EventArgs.Empty);
+
+        _activeRequest = RunPromptAsync(_currentContext, CurrentMode, _requestCts.Token);
+        await _activeRequest;
+    }
+
+    private void RaiseContextChanged()
+    {
+        UpdateContextMetadata(_currentContext);
+        RaisePropertyChanged(nameof(SelectedPreview));
+        RaisePropertyChanged(nameof(CanSpeakSelection));
+        RaisePropertyChanged(nameof(PreviewLabel));
+        RaisePropertyChanged(nameof(SupportsReaderActionSwitching));
+    }
+
+    /// <summary>"No selected text found", pointing at the ways out: select again, copy and use the
+    /// clipboard shortcut, or type the text in the lookup field.</summary>
+    public string NoSelectionMessage => string.Format(Strings.OverlayNoSelection, _settingsManager.ClipboardHotkey.DisplayText);
+
     /// <summary>Looks up what the user typed in the quick-search box.</summary>
     public async Task SearchAsync(string text)
     {
@@ -667,7 +742,9 @@ public sealed class AppViewModel : ObservableObject
             if (_currentContext.CaptureError is not null)
             {
                 Phase = OverlayPhase.Error;
-                ErrorMessage = _currentContext.CaptureError;
+                ErrorMessage = _currentContext.CaptureErrorKind == CaptureErrorKind.NoSelection
+                    ? NoSelectionMessage
+                    : _currentContext.CaptureError;
                 Logger.Warn($"Capture error: {_currentContext.CaptureError}");
                 return;
             }
@@ -675,7 +752,7 @@ public sealed class AppViewModel : ObservableObject
             if (!_currentContext.HasUsableSelection)
             {
                 Phase = OverlayPhase.Error;
-                ErrorMessage = "No selected text found. Select some text and press the shortcut again, or type it above.";
+                ErrorMessage = NoSelectionMessage;
                 return;
             }
 
@@ -921,7 +998,7 @@ public sealed class AppViewModel : ObservableObject
     private (string? Label, string? Detail) ConfidenceHintFor(ContextInfo? context)
     {
         if (context is null || context.CaptureKind == CaptureKind.Screenshot || !_settingsManager.UseContext ||
-            context.CaptureMethod == CaptureMethod.Typed)
+            context.CaptureMethod is CaptureMethod.Typed or CaptureMethod.Copied)
             return (null, null);
         if (!PromptBuilder.IsShortSelection(context.SelectedText))
             return (null, null);

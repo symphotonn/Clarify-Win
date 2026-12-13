@@ -339,4 +339,19 @@ Open Settings now?</value></data>
   <data name="OverlayHidePassage" xml:space="preserve">
     <value>Hide passage</value>
   </data>
+  <data name="TrayExplainClipboard" xml:space="preserve">
+    <value>Explain copied text</value>
+  </data>
+  <data name="SettingsClipboardHotkey" xml:space="preserve">
+    <value>Explain copied text shortcut</value>
+  </data>
+  <data name="SettingsSetClipboardHotkeyName" xml:space="preserve">
+    <value>Set explain copied text shortcut</value>
+  </data>
+  <data name="OverlayNoSelection" xml:space="preserve">
+    <value>No selected text found. Select some text and press the shortcut again, copy it and press {0}, or type it above.</value>
+  </data>
+  <data name="OverlayNothingCopied" xml:space="preserve">
+    <value>Nothing copied yet. Copy some text and press the shortcut again, or type it above.</value>
+  </data>
 </root>

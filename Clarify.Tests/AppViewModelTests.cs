@@ -189,6 +189,71 @@ public sealed class AppViewModelTests : IDisposable
         Assert.True(viewModel.CanTypeLookup);
     }
 
+    private async Task<(AppViewModel ViewModel, FakeStreamingClient Client, FakeTextCaptureService Capture, SettingsManager Settings)> CreateAsync(ContextInfo captured)
+    {
+        Directory.CreateDirectory(_tempDirectory);
+        var settings = new SettingsManager(Path.Combine(_tempDirectory, "settings.json"));
+        await settings.UpdateAsync(s => s.ApiKey = "test-key");
+        var client = new FakeStreamingClient();
+        var capture = new FakeTextCaptureService(captured);
+        var viewModel = new AppViewModel(capture, new FakeScreenshotCaptureService(null), client,
+            settings, new HistoryStore(Path.Combine(_tempDirectory, "history.json")), new FakeSpeechService());
+        return (viewModel, client, capture, settings);
+    }
+
+    [Fact]
+    public async Task ClipboardShortcut_ExplainsTheCopiedText_WithoutCapturing()
+    {
+        var (viewModel, client, capture, _) = await CreateAsync(Captured("selected", "some", "page text"));
+        viewModel.ReadClipboardText = () => "  ephemeral \r\n";
+        var shown = 0;
+        viewModel.OverlayShowRequested += (_, _) => shown++;
+
+        await viewModel.ExplainClipboardAsync();
+
+        Assert.Equal(0, capture.CallCount); // no keystrokes sent to the app underneath
+        Assert.Equal(1, shown);
+        Assert.Single(client.Requests);
+        Assert.Contains("ephemeral", client.Requests[0].Input);
+        Assert.DoesNotContain("page text", client.Requests[0].Input);
+        Assert.Equal("ephemeral", viewModel.SelectedFullText);
+        Assert.Null(viewModel.ConfidenceHintLabel);
+        Assert.Equal(OverlayPhase.Result, viewModel.Phase);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("   ")]
+    public async Task ClipboardShortcut_WithNothingCopied_SaysSo_AndTypingStillWorks(string? clipboard)
+    {
+        var (viewModel, client, _, _) = await CreateAsync(Captured("selected", "some", "page text"));
+        viewModel.ReadClipboardText = () => clipboard;
+
+        await viewModel.ExplainClipboardAsync();
+
+        Assert.Equal(OverlayPhase.Error, viewModel.Phase);
+        Assert.Equal(Strings.OverlayNothingCopied, viewModel.ErrorMessage);
+        Assert.Empty(client.Requests);
+
+        await viewModel.LookUpTypedAsync("serendipity");
+
+        Assert.Single(client.Requests);
+        Assert.Contains("serendipity", client.Requests[0].Input);
+    }
+
+    [Fact]
+    public async Task NoSelection_PointsToTheClipboardShortcut()
+    {
+        var (viewModel, client, _, settings) = await CreateAsync(ContextInfo.EmptyError(
+            "WindowsTerminal", null, 10, 10, CaptureErrorKind.NoSelection, "No selected text found."));
+
+        await viewModel.HandleHotkeyAsync();
+
+        Assert.Equal(OverlayPhase.Error, viewModel.Phase);
+        Assert.Contains(settings.ClipboardHotkey.DisplayText, viewModel.ErrorMessage);
+        Assert.Empty(client.Requests);
+    }
+
     [Fact]
     public async Task LookUpTyped_EditsTheCapturedSelection_OrSearchesWhenThereIsNone()
     {

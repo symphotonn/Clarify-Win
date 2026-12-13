@@ -234,6 +234,7 @@ public partial class App : Application
         Item(Strings.TraySettings, (_, _) => OpenSettings());
         Item(Strings.TrayHistory, (_, _) => OpenHistory());
         Item(Strings.TrayQuickSearch, (_, _) => _ = _viewModel?.OpenQuickSearchAsync());
+        Item(Strings.TrayExplainClipboard, (_, _) => _ = _viewModel?.ExplainClipboardAsync());
         Item(Strings.TrayScreenshotExplain, (_, _) => _ = _viewModel?.HandleScreenshotHotkeyAsync());
         Item(Strings.TrayResetOverlay, async (_, _) => await ResetOverlayPositionAsync());
 
@@ -258,6 +259,7 @@ public partial class App : Application
             {
                 HotkeyCommand.ScreenshotExplain => _viewModel.HandleScreenshotHotkeyAsync(),
                 HotkeyCommand.QuickSearch => _viewModel.OpenQuickSearchAsync(),
+                HotkeyCommand.ClipboardExplain => _viewModel.ExplainClipboardAsync(),
                 _ => _viewModel.HandleHotkeyAsync()
             };
         });

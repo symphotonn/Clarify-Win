@@ -18,7 +18,8 @@ public partial class SettingsWindow : Window
         None,
         Text,
         Screenshot,
-        QuickSearch
+        QuickSearch,
+        Clipboard
     }
 
     private readonly SettingsManager _settingsManager;
@@ -29,6 +30,7 @@ public partial class SettingsWindow : Window
     private HotkeyBinding _pendingHotkey;
     private HotkeyBinding _pendingScreenshotHotkey;
     private HotkeyBinding _pendingQuickSearchHotkey;
+    private HotkeyBinding _pendingClipboardHotkey;
     private DispatcherTimer? _savedTimer;
 
     // Built lazily for the "Preview voice" button; reads a throwaway settings object so previews
@@ -49,6 +51,7 @@ public partial class SettingsWindow : Window
         _pendingHotkey = settingsManager.Hotkey.Clone();
         _pendingScreenshotHotkey = settingsManager.ScreenshotHotkey.Clone();
         _pendingQuickSearchHotkey = settingsManager.QuickSearchHotkey.Clone();
+        _pendingClipboardHotkey = settingsManager.ClipboardHotkey.Clone();
 
         InitializeComponent();
         LoadSettings();
@@ -90,6 +93,7 @@ public partial class SettingsWindow : Window
         HotkeyDisplay.Text = _pendingHotkey.DisplayText;
         ScreenshotHotkeyDisplay.Text = _pendingScreenshotHotkey.DisplayText;
         QuickSearchHotkeyDisplay.Text = _pendingQuickSearchHotkey.DisplayText;
+        ClipboardHotkeyDisplay.Text = _pendingClipboardHotkey.DisplayText;
         (settings.QuickSearchAtTopCenter ? QuickSearchTopCenter : QuickSearchNearMouse).IsChecked = true;
         AutoStartCheck.IsChecked = AutoStartHelper.IsEnabled;
         HistoryEnabledCheck.IsChecked = settings.HistoryEnabled;
@@ -261,6 +265,22 @@ public partial class SettingsWindow : Window
         PreviewKeyDown += OnHotkeyCapture;
     }
 
+    private void OnSetClipboardHotkeyClick(object sender, RoutedEventArgs e)
+    {
+        if (_captureTarget == HotkeyCaptureTarget.Clipboard)
+        {
+            StopHotkeyCapture();
+            return;
+        }
+
+        StopHotkeyCapture();
+        _captureTarget = HotkeyCaptureTarget.Clipboard;
+        ClipboardHotkeyCapture.Visibility = Visibility.Visible;
+        ClipboardHotkeyError.Visibility = Visibility.Collapsed;
+        SetClipboardHotkeyButton.Content = Strings.CommonCancel;
+        PreviewKeyDown += OnHotkeyCapture;
+    }
+
     private void OnHotkeyCapture(object sender, KeyEventArgs e)
     {
         if (_captureTarget == HotkeyCaptureTarget.None) return;
@@ -301,6 +321,11 @@ public partial class SettingsWindow : Window
             _pendingScreenshotHotkey = pendingBinding;
             ScreenshotHotkeyDisplay.Text = _pendingScreenshotHotkey.DisplayText;
         }
+        else if (_captureTarget == HotkeyCaptureTarget.Clipboard)
+        {
+            _pendingClipboardHotkey = pendingBinding;
+            ClipboardHotkeyDisplay.Text = _pendingClipboardHotkey.DisplayText;
+        }
         else
         {
             _pendingQuickSearchHotkey = pendingBinding;
@@ -317,9 +342,11 @@ public partial class SettingsWindow : Window
         HotkeyCapture.Visibility = Visibility.Collapsed;
         ScreenshotHotkeyCapture.Visibility = Visibility.Collapsed;
         QuickSearchHotkeyCapture.Visibility = Visibility.Collapsed;
+        ClipboardHotkeyCapture.Visibility = Visibility.Collapsed;
         SetHotkeyButton.Content = Strings.CommonSet;
         SetScreenshotHotkeyButton.Content = Strings.CommonSet;
         SetQuickSearchHotkeyButton.Content = Strings.CommonSet;
+        SetClipboardHotkeyButton.Content = Strings.CommonSet;
         PreviewKeyDown -= OnHotkeyCapture;
     }
 
@@ -340,7 +367,8 @@ public partial class SettingsWindow : Window
         {
             (_pendingHotkey, HotkeyError),
             (_pendingScreenshotHotkey, ScreenshotHotkeyError),
-            (_pendingQuickSearchHotkey, QuickSearchHotkeyError)
+            (_pendingQuickSearchHotkey, QuickSearchHotkeyError),
+            (_pendingClipboardHotkey, ClipboardHotkeyError)
         };
         foreach (var (_, error) in rows)
             error.Visibility = Visibility.Collapsed;
@@ -359,7 +387,7 @@ public partial class SettingsWindow : Window
         IReadOnlyList<HotkeyBinding> failed = [];
         if (_tryRegisterHotkeys is not null)
         {
-            failed = _tryRegisterHotkeys(new HotkeySet(_pendingHotkey, _pendingScreenshotHotkey, _pendingQuickSearchHotkey));
+            failed = _tryRegisterHotkeys(new HotkeySet(_pendingHotkey, _pendingScreenshotHotkey, _pendingQuickSearchHotkey, _pendingClipboardHotkey));
             foreach (var (_, error) in rows.Where(r => failed.Any(f => f.HasSameGestureAs(r.Binding))))
             {
                 error.Text = Strings.SettingsHotkeyInUse;
@@ -383,6 +411,7 @@ public partial class SettingsWindow : Window
             if (Works(_pendingHotkey)) s.Hotkey = _pendingHotkey;
             if (Works(_pendingScreenshotHotkey)) s.ScreenshotHotkey = _pendingScreenshotHotkey;
             if (Works(_pendingQuickSearchHotkey)) s.QuickSearchHotkey = _pendingQuickSearchHotkey;
+            if (Works(_pendingClipboardHotkey)) s.ClipboardHotkey = _pendingClipboardHotkey;
             s.QuickSearchAtTopCenter = QuickSearchTopCenter.IsChecked == true;
         });
 
@@ -491,6 +520,9 @@ public partial class SettingsWindow : Window
         QuickSearchHotkeyDisplay.Text = _pendingQuickSearchHotkey.DisplayText;
         QuickSearchNearMouse.IsChecked = true;
         QuickSearchHotkeyError.Visibility = Visibility.Collapsed;
+        _pendingClipboardHotkey = HotkeyBinding.ClipboardDefault;
+        ClipboardHotkeyDisplay.Text = _pendingClipboardHotkey.DisplayText;
+        ClipboardHotkeyError.Visibility = Visibility.Collapsed;
         HotkeyDisplay.Text = _pendingHotkey.DisplayText;
         ScreenshotHotkeyDisplay.Text = _pendingScreenshotHotkey.DisplayText;
         ApiKeyHint.Text = Strings.SettingsApiKeyHint;

@@ -14,6 +14,7 @@ public sealed class HotkeyManagerTests
         var screenshot = new HotkeyBinding { UseCtrl = true, UseAlt = true, UseShift = true, VirtualKey = 0x7D };
         var quick = new HotkeyBinding { UseCtrl = true, UseAlt = true, UseShift = true, VirtualKey = 0x7E };
         var free = new HotkeyBinding { UseCtrl = true, UseAlt = true, UseShift = true, VirtualKey = 0x7F };
+        var copied = new HotkeyBinding { UseCtrl = true, UseAlt = true, UseShift = true, VirtualKey = 0x82 };
         var freeRegistered = false;
         bool holderRegistered = false, secondRegistered = true;
         HotkeyBinding? failed = null;
@@ -26,13 +27,13 @@ public sealed class HotkeyManagerTests
             {
                 using var holder = new HotkeyManager();
                 holder.Initialize();
-                holderRegistered = holder.RegisterBindings(new HotkeySet(text, screenshot, quick));
+                holderRegistered = holder.RegisterBindings(new HotkeySet(text, screenshot, quick, copied));
 
                 using var second = new HotkeyManager();
                 second.Initialize();
-                secondRegistered = second.RegisterBindings(new HotkeySet(text.Clone(), screenshot.Clone(), free));
+                secondRegistered = second.RegisterBindings(new HotkeySet(text.Clone(), screenshot.Clone(), free, copied.Clone()));
                 failed = second.FailedBinding;
-                freeRegistered = second.FailedBindings.Count == 2; // the two taken ones, not the free one
+                freeRegistered = second.FailedBindings.Count == 3; // the three taken ones, not the free one
             }
             catch (Exception ex)
             {
@@ -63,7 +64,7 @@ public sealed class HotkeyManagerTests
         {
             using var manager = new HotkeyManager();
             manager.Initialize();
-            manager.RegisterBindings(new HotkeySet(shared, other, shared.Clone()));
+            manager.RegisterBindings(new HotkeySet(shared, other, shared.Clone(), new HotkeyBinding { UseCtrl = true, UseAlt = true, UseShift = true, VirtualKey = 0x83 }));
             failed = manager.FailedBindings;
         });
         thread.SetApartmentState(ApartmentState.STA);

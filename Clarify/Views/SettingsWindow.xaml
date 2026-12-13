@@ -487,6 +487,38 @@
                                          Foreground="{DynamicResource ClarifyBody}"
                                          Content="{x:Static res:Strings.SettingsQuickSearchTopCenter}" />
                         </StackPanel>
+
+                        <TextBlock Text="{x:Static res:Strings.SettingsClipboardHotkey}" Style="{StaticResource FieldLabel}" Margin="0,14,0,6" />
+                        <StackPanel Orientation="Horizontal">
+                            <Border Background="{DynamicResource ClarifySurface}"
+                                    CornerRadius="4"
+                                    Padding="12,6"
+                                    BorderBrush="{DynamicResource ClarifyDivider}"
+                                    BorderThickness="1">
+                                <TextBlock x:Name="ClipboardHotkeyDisplay"
+                                           Foreground="{DynamicResource ClarifyBody}"
+                                           FontSize="{StaticResource FontBody}"
+                                           FontFamily="Consolas" />
+                            </Border>
+                            <Button x:Name="SetClipboardHotkeyButton"
+                                    Style="{StaticResource SecondaryButton}"
+                                    Content="{x:Static res:Strings.CommonSet}"
+                                    Margin="8,0,0,0"
+                                    AutomationProperties.Name="{x:Static res:Strings.SettingsSetClipboardHotkeyName}"
+                                    Click="OnSetClipboardHotkeyClick" />
+                        </StackPanel>
+                        <TextBlock x:Name="ClipboardHotkeyCapture"
+                                   FontSize="{StaticResource FontCaption}"
+                                   Foreground="{DynamicResource ClarifyTertiary}"
+                                   Margin="0,4,0,0"
+                                   Visibility="Collapsed"
+                                   Text="{x:Static res:Strings.SettingsPressKeys}" />
+                        <TextBlock x:Name="ClipboardHotkeyError"
+                                   FontSize="{StaticResource FontCaption}"
+                                   Foreground="{DynamicResource ClarifyError}"
+                                   Margin="0,4,0,0"
+                                   AutomationProperties.LiveSetting="Assertive"
+                                   Visibility="Collapsed" />
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
