@@ -93,6 +93,11 @@
   <data name="OverlayChatInputName" xml:space="preserve"><value>Message de discussion</value></data>
   <data name="OverlayChatInputHelp" xml:space="preserve"><value>Saisissez une question de suivi et appuyez sur Entrée</value></data>
   <data name="OverlayChatInputPlaceholder" xml:space="preserve"><value>Poser une question de suivi…</value></data>
+  <data name="OverlayAskAboutSelection" xml:space="preserve"><value>Demander</value></data>
+  <data name="OverlayAskAboutSelectionHelp" xml:space="preserve"><value>Citer le texte sélectionné dans une question de suivi</value></data>
+  <data name="OverlayQuoteRemoveName" xml:space="preserve"><value>Retirer la citation</value></data>
+  <data name="OverlayQuotePlaceholder" xml:space="preserve"><value>Question sur le passage cité…</value></data>
+  <data name="OverlayQuoteDefaultQuestion" xml:space="preserve"><value>Explique ce passage.</value></data>
   <data name="OverlayStopReading" xml:space="preserve"><value>Arrêter la lecture</value></data>
   <data name="OverlayMore" xml:space="preserve"><value>Plus ▾</value></data>
   <data name="OverlayMoreModesName" xml:space="preserve"><value>Plus de modes</value></data>

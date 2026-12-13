@@ -96,6 +96,11 @@
   <data name="OverlayChatInputName" xml:space="preserve"><value>Chat message</value></data>
   <data name="OverlayChatInputHelp" xml:space="preserve"><value>Type a follow-up question and press Enter</value></data>
   <data name="OverlayChatInputPlaceholder" xml:space="preserve"><value>Ask a follow-up…</value></data>
+  <data name="OverlayAskAboutSelection" xml:space="preserve"><value>Ask</value></data>
+  <data name="OverlayAskAboutSelectionHelp" xml:space="preserve"><value>Quote the selected text in a follow-up question</value></data>
+  <data name="OverlayQuoteRemoveName" xml:space="preserve"><value>Remove quote</value></data>
+  <data name="OverlayQuotePlaceholder" xml:space="preserve"><value>Ask about the quoted text…</value></data>
+  <data name="OverlayQuoteDefaultQuestion" xml:space="preserve"><value>Explain this part.</value></data>
   <data name="OverlayStopReading" xml:space="preserve"><value>Stop reading aloud</value></data>
   <data name="OverlayMore" xml:space="preserve"><value>More ▾</value></data>
   <data name="OverlayMoreModesName" xml:space="preserve"><value>More modes</value></data>

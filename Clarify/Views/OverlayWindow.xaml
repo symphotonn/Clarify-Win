@@ -41,6 +41,7 @@
             <ScaleTransform x:Name="BorderScale" ScaleX="1" ScaleY="1" />
         </Border.RenderTransform>
 
+        <Grid>
         <StackPanel>
             <Border x:Name="TitleBar"
                     Height="28"
@@ -144,12 +145,12 @@
                     </StackPanel>
 
                     <ScrollViewer MaxHeight="340" VerticalScrollBarVisibility="Auto">
-                        <TextBlock x:Name="ExplanationBlock"
-                                   TextWrapping="Wrap"
-                                   Foreground="{DynamicResource ClarifyBody}"
-                                   FontSize="{StaticResource FontReading}"
-                                   LineHeight="21"
-                                   AutomationProperties.LiveSetting="Polite" />
+                        <TextBox x:Name="ExplanationBlock"
+                                 Style="{StaticResource SelectableText}"
+                                 FontSize="{StaticResource FontReading}"
+                                 TextBlock.LineHeight="21"
+                                 PreviewMouseLeftButtonDown="OnSelectableTextMouseDown"
+                                 AutomationProperties.LiveSetting="Polite" />
                     </ScrollViewer>
 
                     <!-- Full-bleed footer divider, shown with the action row. -->
@@ -195,6 +196,14 @@
                 </StackPanel>
 
                 <StackPanel x:Name="ChatPanel" Visibility="Collapsed">
+                    <!-- The text the user originally captured, so the conversation keeps its subject. -->
+                    <TextBlock x:Name="ChatSourceBlock"
+                               Margin="0,0,0,10"
+                               Foreground="{DynamicResource ClarifyTertiary}"
+                               FontSize="{StaticResource FontCaption}"
+                               FontWeight="SemiBold"
+                               TextTrimming="CharacterEllipsis"
+                               Visibility="Collapsed" />
                     <ScrollViewer x:Name="ChatScroller" MaxHeight="300" VerticalScrollBarVisibility="Auto">
                         <ItemsControl x:Name="ChatMessages">
                             <ItemsControl.ItemTemplate>
@@ -212,10 +221,33 @@
                                                 </Style.Triggers>
                                             </Style>
                                         </Border.Style>
-                                        <TextBlock Text="{Binding Content}"
-                                                   TextWrapping="Wrap"
-                                                   Foreground="{DynamicResource ClarifyBody}"
-                                                   FontSize="{StaticResource FontBody}" />
+                                        <StackPanel>
+                                            <!-- The passage this question is about ("Ask about this"). -->
+                                            <Border BorderBrush="{DynamicResource ClarifyButton}"
+                                                    BorderThickness="2,0,0,0"
+                                                    Padding="8,0,0,0"
+                                                    Margin="0,0,0,6">
+                                                <Border.Style>
+                                                    <Style TargetType="Border">
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding Quote}" Value="{x:Null}">
+                                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Border.Style>
+                                                <TextBlock Text="{Binding Quote}"
+                                                           ToolTip="{Binding Quote}"
+                                                           TextWrapping="Wrap"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           MaxHeight="54"
+                                                           Foreground="{DynamicResource ClarifyTertiary}"
+                                                           FontSize="{StaticResource FontCaption}" />
+                                            </Border>
+                                            <TextBox Text="{Binding Content, Mode=OneWay}"
+                                                     Style="{StaticResource SelectableText}"
+                                                     FontSize="{StaticResource FontBody}" />
+                                        </StackPanel>
                                     </Border>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
@@ -226,6 +258,31 @@
                             CornerRadius="8"
                             Padding="8"
                             Margin="0,8,0,0">
+                        <StackPanel>
+                        <!-- Pending quote from "Ask about this": sent with the next question, × removes it. -->
+                        <DockPanel x:Name="QuoteChip" Margin="0,0,0,8" Visibility="Collapsed">
+                            <Button DockPanel.Dock="Right"
+                                    Style="{StaticResource SubtleButton}"
+                                    Padding="5,2"
+                                    Margin="6,0,0,0"
+                                    VerticalAlignment="Top"
+                                    Focusable="False"
+                                    AutomationProperties.Name="{x:Static res:Strings.OverlayQuoteRemoveName}"
+                                    ToolTip="{x:Static res:Strings.OverlayQuoteRemoveName}"
+                                    Click="OnRemoveQuoteClick">
+                                <TextBlock Text="&#xE711;" FontFamily="Segoe MDL2 Assets" FontSize="9" />
+                            </Button>
+                            <Border BorderBrush="{DynamicResource ClarifyButton}"
+                                    BorderThickness="2,0,0,0"
+                                    Padding="8,0,0,0">
+                                <TextBlock x:Name="QuoteChipText"
+                                           TextWrapping="Wrap"
+                                           TextTrimming="CharacterEllipsis"
+                                           MaxHeight="54"
+                                           Foreground="{DynamicResource ClarifyTertiary}"
+                                           FontSize="{StaticResource FontCaption}" />
+                            </Border>
+                        </DockPanel>
                         <Grid>
                             <TextBox x:Name="ChatInputBox"
                                      Background="Transparent"
@@ -237,7 +294,8 @@
                                      AutomationProperties.Name="{x:Static res:Strings.OverlayChatInputName}"
                                      AutomationProperties.HelpText="{x:Static res:Strings.OverlayChatInputHelp}" />
                             <!-- Watermark: shown only while the box is empty; clicks pass through to the TextBox. -->
-                            <TextBlock Text="{x:Static res:Strings.OverlayChatInputPlaceholder}"
+                            <TextBlock x:Name="ChatPlaceholder"
+                                       Text="{x:Static res:Strings.OverlayChatInputPlaceholder}"
                                        IsHitTestVisible="False"
                                        VerticalAlignment="Center"
                                        Margin="2,0,0,0"
@@ -255,6 +313,7 @@
                                 </TextBlock.Style>
                             </TextBlock>
                         </Grid>
+                        </StackPanel>
                     </Border>
                 </StackPanel>
 
@@ -283,5 +342,33 @@
                 </StackPanel>
             </Grid>
         </StackPanel>
+
+        <!-- Floats over the content: a small "Ask" chip appears just above text the user selects
+             in an answer and quotes it into the follow-up box (see ShowAskButton). -->
+        <Canvas x:Name="SelectionLayer">
+            <Button x:Name="AskButton"
+                    Style="{StaticResource PrimaryPillButton}"
+                    Padding="8,1"
+                    FontSize="{StaticResource FontCaption}"
+                    Visibility="Collapsed"
+                    Focusable="False"
+                    AutomationProperties.Name="{x:Static res:Strings.OverlayAskAboutSelection}"
+                    AutomationProperties.HelpText="{x:Static res:Strings.OverlayAskAboutSelectionHelp}"
+                    ToolTip="{x:Static res:Strings.OverlayAskAboutSelectionHelp}"
+                    Click="OnAskAboutSelectionClick">
+                <Button.Effect>
+                    <DropShadowEffect BlurRadius="6" ShadowDepth="1" Opacity="0.2" Color="Black" />
+                </Button.Effect>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE8BD;"
+                               FontFamily="Segoe MDL2 Assets"
+                               FontSize="10"
+                               VerticalAlignment="Center"
+                               Margin="0,1,5,0" />
+                    <TextBlock Text="{x:Static res:Strings.OverlayAskAboutSelection}" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+        </Canvas>
+        </Grid>
     </Border>
 </Window>

@@ -59,6 +59,11 @@ public static class Strings
     public static string OverlayChatInputName => Get(nameof(OverlayChatInputName));
     public static string OverlayChatInputHelp => Get(nameof(OverlayChatInputHelp));
     public static string OverlayChatInputPlaceholder => Get(nameof(OverlayChatInputPlaceholder));
+    public static string OverlayAskAboutSelection => Get(nameof(OverlayAskAboutSelection));
+    public static string OverlayAskAboutSelectionHelp => Get(nameof(OverlayAskAboutSelectionHelp));
+    public static string OverlayQuoteRemoveName => Get(nameof(OverlayQuoteRemoveName));
+    public static string OverlayQuotePlaceholder => Get(nameof(OverlayQuotePlaceholder));
+    public static string OverlayQuoteDefaultQuestion => Get(nameof(OverlayQuoteDefaultQuestion));
     public static string OverlayStopReading => Get(nameof(OverlayStopReading));
     public static string OverlayMore => Get(nameof(OverlayMore));
     public static string OverlayMoreModesName => Get(nameof(OverlayMoreModesName));
