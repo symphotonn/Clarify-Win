@@ -101,6 +101,12 @@
   <data name="OverlayQuoteRemoveName" xml:space="preserve"><value>Remove quote</value></data>
   <data name="OverlayQuotePlaceholder" xml:space="preserve"><value>Ask about the quoted text…</value></data>
   <data name="OverlayQuoteDefaultQuestion" xml:space="preserve"><value>Explain this part.</value></data>
+  <data name="OverlayShowMore" xml:space="preserve"><value>Show more ▾</value></data>
+  <data name="OverlayShowLess" xml:space="preserve"><value>Show less ▴</value></data>
+  <data name="OverlayPinName" xml:space="preserve"><value>Pin</value></data>
+  <data name="OverlayUnpinName" xml:space="preserve"><value>Unpin</value></data>
+  <data name="OverlayPinHelp" xml:space="preserve"><value>Pin: keep the overlay open and in this spot for your next lookups</value></data>
+  <data name="OverlayUnpinHelp" xml:space="preserve"><value>Unpin: the overlay follows your selection again</value></data>
   <data name="OverlayStopReading" xml:space="preserve"><value>Stop reading aloud</value></data>
   <data name="OverlayMore" xml:space="preserve"><value>More ▾</value></data>
   <data name="OverlayMoreModesName" xml:space="preserve"><value>More modes</value></data>

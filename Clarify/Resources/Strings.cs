@@ -64,6 +64,12 @@ public static class Strings
     public static string OverlayQuoteRemoveName => Get(nameof(OverlayQuoteRemoveName));
     public static string OverlayQuotePlaceholder => Get(nameof(OverlayQuotePlaceholder));
     public static string OverlayQuoteDefaultQuestion => Get(nameof(OverlayQuoteDefaultQuestion));
+    public static string OverlayShowMore => Get(nameof(OverlayShowMore));
+    public static string OverlayShowLess => Get(nameof(OverlayShowLess));
+    public static string OverlayPinName => Get(nameof(OverlayPinName));
+    public static string OverlayUnpinName => Get(nameof(OverlayUnpinName));
+    public static string OverlayPinHelp => Get(nameof(OverlayPinHelp));
+    public static string OverlayUnpinHelp => Get(nameof(OverlayUnpinHelp));
     public static string OverlayStopReading => Get(nameof(OverlayStopReading));
     public static string OverlayMore => Get(nameof(OverlayMore));
     public static string OverlayMoreModesName => Get(nameof(OverlayMoreModesName));
