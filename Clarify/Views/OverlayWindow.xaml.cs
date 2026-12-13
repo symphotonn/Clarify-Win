@@ -978,17 +978,18 @@ public partial class OverlayWindow : Window
         // Hear (right) reads the explanation; the speaker glyph (left) pronounces the selection.
         HearButton.Visibility = _viewModel.CanSpeakExplanation ? Visibility.Visible : Visibility.Collapsed;
         HearButtonText.Text = _viewModel.IsSpeakingExplanation ? Strings.OverlayStop : Strings.OverlayHear;
-        System.Windows.Automation.AutomationProperties.SetName(
-            HearButton,
-            _viewModel.IsSpeakingExplanation ? Strings.OverlayStopReading : Strings.OverlayHearName);
+        var hearName = _viewModel.IsSpeakingExplanation ? Strings.OverlayStopReading : Strings.OverlayHearName;
+        System.Windows.Automation.AutomationProperties.SetName(HearButton, hearName);
+        HearButton.ToolTip = hearName;
 
         SpeakSelectionButton.Visibility = _viewModel.CanSpeakSelection ? Visibility.Visible : Visibility.Collapsed;
         SpeakSelectionGlyph.Foreground = _viewModel.IsSpeakingSelection
             ? (System.Windows.Media.Brush)FindResource("ClarifyButton")
             : (System.Windows.Media.Brush)FindResource("ClarifyTertiary");
-        System.Windows.Automation.AutomationProperties.SetName(
-            SpeakSelectionButton,
-            _viewModel.IsSpeakingSelection ? Strings.OverlayStopReading : Strings.OverlaySpeakSelectionName);
+        // The speaker sits beside the quoted text, so it reads that; "Read answer" reads the answer.
+        var speakName = _viewModel.IsSpeakingSelection ? Strings.OverlayStopReading : Strings.OverlaySpeakSelectionName;
+        System.Windows.Automation.AutomationProperties.SetName(SpeakSelectionButton, speakName);
+        SpeakSelectionButton.ToolTip = speakName;
 
         RebuildModeTabsIfNeeded();
         // A lone tab is just noise — only show the strip when there's an actual choice to make.

@@ -74,7 +74,7 @@
   <data name="NotifyOverlayReset" xml:space="preserve"><value>浮窗位置已重置。</value></data>
   <data name="NotifyAlreadyRunning" xml:space="preserve"><value>Clarify 已在运行。请在系统托盘中查找其图标（如果未显示，请点击任务栏上的 ^）。</value></data>
 
-  <data name="OverlayHear" xml:space="preserve"><value>朗读</value></data>
+  <data name="OverlayHear" xml:space="preserve"><value>朗读解释</value></data>
   <data name="OverlayStop" xml:space="preserve"><value>停止</value></data>
   <data name="OverlayChat" xml:space="preserve"><value>对话</value></data>
   <data name="OverlayCopy" xml:space="preserve"><value>复制</value></data>
@@ -181,9 +181,9 @@
   <data name="SettingsVoiceApiKey" xml:space="preserve"><value>语音 API 密钥</value></data>
   <data name="SettingsVoiceKeyHint" xml:space="preserve"><value>留空 = 使用主密钥。</value></data>
   <data name="SettingsAutoRead" xml:space="preserve"><value>自动朗读解释</value></data>
-  <data name="SettingsAutoReadHint" xml:space="preserve"><value>解释一生成完毕便立即朗读 — 无需点击“朗读”。</value></data>
+  <data name="SettingsAutoReadHint" xml:space="preserve"><value>解释一生成完毕便立即朗读 — 无需点击“朗读解释”。</value></data>
   <data name="SettingsPrefetch" xml:space="preserve"><value>预取云端音频以便即时播放</value></data>
-  <data name="SettingsPrefetchHint" xml:space="preserve"><value>解释就绪后在后台合成音频，使“朗读”可即时开始。每次会产生少量 TTS 费用。</value></data>
+  <data name="SettingsPrefetchHint" xml:space="preserve"><value>解释就绪后在后台合成音频，使“朗读解释”可即时开始。每次会产生少量 TTS 费用。</value></data>
   <data name="SettingsPreviewVoice" xml:space="preserve"><value>试听语音</value></data>
   <data name="SettingsPreviewSpeech" xml:space="preserve"><value>这就是 Clarify 朗读文本的方式。</value></data>
   <data name="SettingsPreviewError" xml:space="preserve"><value>无法播放试听：{0}</value></data>

@@ -74,7 +74,7 @@
   <data name="NotifyOverlayReset" xml:space="preserve"><value>オーバーレイの位置をリセットしました。</value></data>
   <data name="NotifyAlreadyRunning" xml:space="preserve"><value>Clarify はすでに実行中です。システムトレイのアイコンを確認してください（表示されていない場合はタスクバーの ^ をクリックしてください）。</value></data>
 
-  <data name="OverlayHear" xml:space="preserve"><value>読み上げ</value></data>
+  <data name="OverlayHear" xml:space="preserve"><value>説明を読み上げ</value></data>
   <data name="OverlayStop" xml:space="preserve"><value>停止</value></data>
   <data name="OverlayChat" xml:space="preserve"><value>チャット</value></data>
   <data name="OverlayCopy" xml:space="preserve"><value>コピー</value></data>
@@ -181,9 +181,9 @@
   <data name="SettingsVoiceApiKey" xml:space="preserve"><value>音声 API キー</value></data>
   <data name="SettingsVoiceKeyHint" xml:space="preserve"><value>空欄 = メインキーを使用。</value></data>
   <data name="SettingsAutoRead" xml:space="preserve"><value>説明を自動で読み上げる</value></data>
-  <data name="SettingsAutoReadHint" xml:space="preserve"><value>説明が完成するとすぐに読み上げます — 「読み上げ」をクリックする必要はありません。</value></data>
+  <data name="SettingsAutoReadHint" xml:space="preserve"><value>説明が完成するとすぐに読み上げます — 「説明を読み上げ」をクリックする必要はありません。</value></data>
   <data name="SettingsPrefetch" xml:space="preserve"><value>クラウド音声を事前取得して即時再生</value></data>
-  <data name="SettingsPrefetchHint" xml:space="preserve"><value>説明が用意できると背景で音声を合成し、「読み上げ」が即座に始まります。毎回わずかな TTS 料金がかかります。</value></data>
+  <data name="SettingsPrefetchHint" xml:space="preserve"><value>説明が用意できると背景で音声を合成し、「説明を読み上げ」が即座に始まります。毎回わずかな TTS 料金がかかります。</value></data>
   <data name="SettingsPreviewVoice" xml:space="preserve"><value>音声をプレビュー</value></data>
   <data name="SettingsPreviewSpeech" xml:space="preserve"><value>これが Clarify によるテキストの読み上げ方です。</value></data>
   <data name="SettingsPreviewError" xml:space="preserve"><value>プレビューを再生できませんでした：{0}</value></data>

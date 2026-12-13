@@ -74,7 +74,7 @@
   <data name="NotifyOverlayReset" xml:space="preserve"><value>Position de la fenêtre réinitialisée.</value></data>
   <data name="NotifyAlreadyRunning" xml:space="preserve"><value>Clarify est déjà en cours d'exécution. Cherchez son icône dans la zone de notification (cliquez sur ^ dans la barre des tâches si elle est masquée).</value></data>
 
-  <data name="OverlayHear" xml:space="preserve"><value>Écouter</value></data>
+  <data name="OverlayHear" xml:space="preserve"><value>Lire la réponse</value></data>
   <data name="OverlayStop" xml:space="preserve"><value>Arrêter</value></data>
   <data name="OverlayChat" xml:space="preserve"><value>Discuter</value></data>
   <data name="OverlayCopy" xml:space="preserve"><value>Copier</value></data>
@@ -83,7 +83,7 @@
   <data name="OverlayError" xml:space="preserve"><value>Erreur</value></data>
   <data name="OverlayCloseName" xml:space="preserve"><value>Fermer</value></data>
   <data name="OverlayCloseHelp" xml:space="preserve"><value>Raccourci : Échap</value></data>
-  <data name="OverlayHearName" xml:space="preserve"><value>Écouter l'explication à voix haute</value></data>
+  <data name="OverlayHearName" xml:space="preserve"><value>Lire la réponse à voix haute</value></data>
   <data name="OverlaySpeakSelectionName" xml:space="preserve"><value>Prononcer le texte sélectionné</value></data>
   <data name="OverlayChatName" xml:space="preserve"><value>Ouvrir la discussion de suivi</value></data>
   <data name="OverlayChatHelp" xml:space="preserve"><value>Raccourci : Entrée</value></data>
@@ -181,9 +181,9 @@
   <data name="SettingsVoiceApiKey" xml:space="preserve"><value>Clé API vocale</value></data>
   <data name="SettingsVoiceKeyHint" xml:space="preserve"><value>Vide = clé principale.</value></data>
   <data name="SettingsAutoRead" xml:space="preserve"><value>Lire l'explication à voix haute automatiquement</value></data>
-  <data name="SettingsAutoReadHint" xml:space="preserve"><value>Lit chaque explication dès qu'elle est terminée — sans cliquer sur Écouter.</value></data>
+  <data name="SettingsAutoReadHint" xml:space="preserve"><value>Lit chaque explication dès qu'elle est terminée — sans cliquer sur Lire la réponse.</value></data>
   <data name="SettingsPrefetch" xml:space="preserve"><value>Précharger l'audio cloud pour une lecture instantanée</value></data>
-  <data name="SettingsPrefetchHint" xml:space="preserve"><value>Synthétise l'audio en arrière-plan dès que l'explication est prête, pour qu'Écouter démarre instantanément. Entraîne un petit coût TTS à chaque fois.</value></data>
+  <data name="SettingsPrefetchHint" xml:space="preserve"><value>Synthétise l'audio en arrière-plan dès que l'explication est prête, pour que Lire la réponse démarre instantanément. Entraîne un petit coût TTS à chaque fois.</value></data>
   <data name="SettingsPreviewVoice" xml:space="preserve"><value>Aperçu de la voix</value></data>
   <data name="SettingsPreviewSpeech" xml:space="preserve"><value>Voici comment Clarify lira le texte à voix haute.</value></data>
   <data name="SettingsPreviewError" xml:space="preserve"><value>Impossible de lire l'aperçu : {0}</value></data>
