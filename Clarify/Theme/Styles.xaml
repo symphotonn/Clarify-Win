@@ -175,6 +175,34 @@
         </Style.Triggers>
     </Style>
 
+    <!-- Read-only text the user can select and copy: looks like a TextBlock, behaves like a
+         TextBox. The content host is a Decorator, not the usual ScrollViewer, so the box has no
+         scroller of its own and the mouse wheel still scrolls the surrounding ScrollViewer. -->
+    <Style x:Key="SelectableText" TargetType="TextBox">
+        <Setter Property="IsReadOnly" Value="True" />
+        <Setter Property="IsReadOnlyCaretVisible" Value="False" />
+        <Setter Property="IsUndoEnabled" Value="False" />
+        <Setter Property="IsInactiveSelectionHighlightEnabled" Value="True" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="FontFamily" Value="{DynamicResource AppFontFamily}" />
+        <Setter Property="Foreground" Value="{DynamicResource ClarifyBody}" />
+        <Setter Property="SelectionBrush" Value="{DynamicResource ClarifyInfo}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Cursor" Value="IBeam" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TextBox">
+                    <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+                        <Decorator x:Name="PART_ContentHost" />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- Segment of a segmented control (Explain / Simplify / Summarize). Flat,
          square-cornered; ApplyActionState() in code swaps Background/Foreground so
          the active segment reads as a filled chip on the surface track. -->

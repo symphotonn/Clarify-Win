@@ -118,7 +118,7 @@ public class OpenAIStreamingClient : IDisposable
         var payload = messages.Select(message => new
         {
             role = message.Role.ToString().ToLowerInvariant(),
-            content = message.Content
+            content = message.RequestContent
         });
 
         return StreamRequestAsync(apiKey, model, payload, ChatMaxOutputTokens, cancellationToken);

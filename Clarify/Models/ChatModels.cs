@@ -21,6 +21,15 @@ public sealed class ConversationMessage : ObservableObject
         get => _content;
         set => SetProperty(ref _content, value);
     }
+
+    /// <summary>Text the user selected and asked about ("Ask about this"); shown above their
+    /// question in the bubble. Null for an ordinary message.</summary>
+    public string? Quote { get; init; }
+
+    /// <summary>What is sent to the model: the question, preceded by the quoted passage if any.</summary>
+    public string RequestContent => string.IsNullOrWhiteSpace(Quote)
+        ? Content
+        : $"About this passage:\n\"\"\"\n{Quote.Trim()}\n\"\"\"\n\n{Content}";
 }
 
 public sealed class ChatSession

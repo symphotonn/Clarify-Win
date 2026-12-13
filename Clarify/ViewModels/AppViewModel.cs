@@ -4,6 +4,7 @@ using System.Net.Http;
 using System.Text.RegularExpressions;
 using System.Windows;
 using Clarify.Windows.Models;
+using Clarify.Windows.Resources;
 using Clarify.Windows.Services;
 using Clarify.Windows.Utilities;
 
@@ -94,6 +95,19 @@ public sealed class AppViewModel : ObservableObject
         get => _chatInput;
         set => SetProperty(ref _chatInput, value);
     }
+
+    private string? _quotedText;
+
+    /// <summary>Passage the user selected and chose "Ask about this" on; it is attached to the next
+    /// follow-up question, then cleared. Null when nothing is quoted.</summary>
+    public string? QuotedText
+    {
+        get => _quotedText;
+        set => SetProperty(ref _quotedText, string.IsNullOrWhiteSpace(value) ? null : value.Trim());
+    }
+
+    /// <summary>The full captured selection, for the overlay's tooltip.</summary>
+    public string SelectedFullText => _currentContext?.SelectedText ?? _currentContext?.PreviewText ?? string.Empty;
 
     public ReaderMode CurrentMode
     {
@@ -275,13 +289,16 @@ public sealed class AppViewModel : ObservableObject
 
     public async Task SendChatMessageAsync()
     {
-        if (_chatSession is null || string.IsNullOrWhiteSpace(ChatInput)) return;
+        var quote = QuotedText;
+        if (_chatSession is null || (string.IsNullOrWhiteSpace(ChatInput) && quote is null)) return;
 
-        var input = ChatInput.Trim();
+        // A quote on its own (Enter with an empty box) asks to explain that passage.
+        var input = string.IsNullOrWhiteSpace(ChatInput) ? Strings.OverlayQuoteDefaultQuestion : ChatInput.Trim();
         ChatInput = string.Empty;
+        QuotedText = null;
         IsBusy = true;
 
-        var userMessage = new ConversationMessage { Role = ConversationRole.User, Content = input };
+        var userMessage = new ConversationMessage { Role = ConversationRole.User, Content = input, Quote = quote };
         var assistantMessage = new ConversationMessage { Role = ConversationRole.Assistant, Content = string.Empty };
 
         _chatSession.Messages.Add(userMessage);
@@ -342,6 +359,7 @@ public sealed class AppViewModel : ObservableObject
 
     public void ExitChatMode()
     {
+        QuotedText = null;
         Phase = OverlayPhase.Result;
         ChatModeExited?.Invoke(this, EventArgs.Empty);
     }
@@ -365,6 +383,7 @@ public sealed class AppViewModel : ObservableObject
     {
         _requestCts?.Cancel();
         StopSpeech();
+        QuotedText = null;
         RaisePropertyChanged(nameof(CanSpeakSelection));
         Phase = OverlayPhase.Empty;
         OverlayDismissRequested?.Invoke(this, EventArgs.Empty);

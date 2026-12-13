@@ -40,6 +40,13 @@ public partial class OverlayWindow : Window
     {
         InitializeComponent();
         Width = PreferredWidth;
+
+        // Selecting text in any answer (the explanation or a chat bubble) offers "Ask about this".
+        AddHandler(System.Windows.Controls.Primitives.TextBoxBase.SelectionChangedEvent,
+            new RoutedEventHandler(OnAnswerSelectionChanged));
+        AddHandler(PreviewMouseLeftButtonUpEvent, new MouseButtonEventHandler(OnAnswerMouseUp), true);
+        AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler(OnAnyScrollChanged));
+        ChatInputBox.GotKeyboardFocus += (_, _) => HideAskButton(); // moved on to typing
     }
 
     public event EventHandler? ManualPlacementCommitted;
@@ -47,11 +54,15 @@ public partial class OverlayWindow : Window
     public void Bind(AppViewModel viewModel)
     {
         if (_viewModel is not null)
+        {
             _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
+            _viewModel.Messages.CollectionChanged -= OnChatMessagesChanged;
+        }
 
         _viewModel = viewModel;
         _viewModel.PropertyChanged += OnViewModelPropertyChanged;
         ChatMessages.ItemsSource = _viewModel.Messages;
+        _viewModel.Messages.CollectionChanged += OnChatMessagesChanged;
         SyncMetadata();
         UpdateActionButtons();
     }
@@ -144,6 +155,7 @@ public partial class OverlayWindow : Window
 
         UninstallKeyboardHook();
         StopCursorBlink();
+        HideAskButton();
 
         if (!_isNonActivating)
             ApplyNonActivating(true);
@@ -195,7 +207,11 @@ public partial class OverlayWindow : Window
                     ActivateForChat();
                     break;
                 case 0x43 when ctrlDown && phase == OverlayPhase.Result:
-                    _viewModel!.CopyToClipboard();
+                    // Copy what the user selected in the explanation, or all of it when nothing is.
+                    if (ExplanationBlock.SelectionLength > 0)
+                        CopyTextToClipboard(ExplanationBlock.SelectedText);
+                    else
+                        _viewModel!.CopyToClipboard();
                     ShowCopyFeedback();
                     break;
                 case >= 0x31 and <= 0x39 when phase == OverlayPhase.Result:
@@ -276,13 +292,17 @@ public partial class OverlayWindow : Window
             or nameof(AppViewModel.CanSpeakSelection)
             or nameof(AppViewModel.IsSpeakingSelection)
             or nameof(AppViewModel.CanSpeakExplanation)
-            or nameof(AppViewModel.IsSpeakingExplanation)))
+            or nameof(AppViewModel.IsSpeakingExplanation)
+            or nameof(AppViewModel.QuotedText)))
             return;
 
         if (_viewModel is null) return;
 
         Dispatcher.Invoke(() =>
         {
+            if (e.PropertyName == nameof(AppViewModel.QuotedText))
+                UpdateQuoteChip();
+
             if (e.PropertyName == nameof(AppViewModel.ExplanationText))
                 UpdateDisplayText();
 
@@ -316,6 +336,7 @@ public partial class OverlayWindow : Window
 
         var phase = _viewModel.Phase;
         var hasExplanation = !string.IsNullOrEmpty(_viewModel.ExplanationText);
+        HideAskButton();
 
         LoadingPanel.Visibility =
             (phase is OverlayPhase.LoadingPreToken or OverlayPhase.LoadingStreaming) && !hasExplanation
@@ -387,7 +408,12 @@ public partial class OverlayWindow : Window
         switch (e.Key)
         {
             case Key.Escape:
-                if (_viewModel.Phase == OverlayPhase.Chat)
+                if (_viewModel.Phase == OverlayPhase.Chat && _viewModel.QuotedText is not null)
+                {
+                    // First Esc drops a pending quote; the next one leaves chat.
+                    _viewModel.QuotedText = null;
+                }
+                else if (_viewModel.Phase == OverlayPhase.Chat)
                 {
                     _viewModel.ExitChatMode();
                     DeactivateFromChat();
@@ -400,7 +426,8 @@ public partial class OverlayWindow : Window
                 break;
 
             case Key.Enter when _viewModel.Phase == OverlayPhase.Chat:
-                if (!string.IsNullOrWhiteSpace(ChatInputBox.Text))
+                // A pending quote can be sent on its own ("explain this part").
+                if (!string.IsNullOrWhiteSpace(ChatInputBox.Text) || _viewModel.QuotedText is not null)
                 {
                     _viewModel.ChatInput = ChatInputBox.Text;
                     ChatInputBox.Text = string.Empty;
@@ -425,7 +452,10 @@ public partial class OverlayWindow : Window
         _copyFeedbackTimer?.Stop();
 
         if (_viewModel is not null)
+        {
             _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
+            _viewModel.Messages.CollectionChanged -= OnChatMessagesChanged;
+        }
 
         EndTitleBarDrag(commitPlacement: false);
         base.OnClosed(e);
@@ -470,6 +500,197 @@ public partial class OverlayWindow : Window
     {
         if (_viewModel is not null && sender is FrameworkElement { DataContext: ReaderMode mode })
             _ = _viewModel.SwitchModeAsync(mode);
+    }
+
+    /// <summary>The overlay opens without taking focus, so the app being read keeps it. Selecting
+    /// text needs focus, so the first click into the explanation makes the overlay a normal,
+    /// focusable window; <see cref="ShowAtPlacement"/> restores the non-activating style next time.</summary>
+    private void OnSelectableTextMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (!_isNonActivating)
+            return;
+
+        ApplyNonActivating(false);
+        Activate();
+    }
+
+    /// <summary>Keeps the newest chat message in view: jumps to it when one is added, and follows a
+    /// streaming answer while the reader is at the bottom (never pulls them back down if they
+    /// scrolled up to reread).</summary>
+    private void OnChatMessagesChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
+    {
+        if (e.NewItems is not null)
+            foreach (var item in e.NewItems.OfType<ConversationMessage>())
+                item.PropertyChanged += OnChatMessageContentChanged;
+
+        Dispatcher.BeginInvoke(new Action(() => ChatScroller.ScrollToEnd()), DispatcherPriority.Loaded);
+    }
+
+    private void OnChatMessageContentChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            if (ChatScroller.VerticalOffset >= ChatScroller.ScrollableHeight - 24)
+                ChatScroller.ScrollToEnd();
+        }), DispatcherPriority.Loaded);
+    }
+
+    // ---- "Ask": select text in an answer, then quote it into a follow-up ----
+
+    private TextBox? _askSource;
+    private string? _askText;
+
+    private void OnAnswerSelectionChanged(object sender, RoutedEventArgs e)
+    {
+        // Answers are read-only boxes; the chat input is the only editable one and is ignored.
+        if (e.OriginalSource is not TextBox { IsReadOnly: true } box)
+            return;
+
+        if (box.SelectionLength == 0)
+        {
+            if (_askSource is null || ReferenceEquals(box, _askSource))
+                HideAskButton();
+            return;
+        }
+
+        // Mid-drag: wait for the mouse-up so the button doesn't chase the cursor.
+        if (Mouse.LeftButton == MouseButtonState.Pressed)
+        {
+            HideAskButton();
+            return;
+        }
+
+        ShowAskButton(box); // keyboard selection (Shift+arrows, Ctrl+A)
+    }
+
+    private void OnAnswerMouseUp(object sender, MouseButtonEventArgs e)
+    {
+        if (FindAncestor<TextBox>(e.OriginalSource as DependencyObject) is { IsReadOnly: true } box)
+            Dispatcher.BeginInvoke(() => ShowAskButton(box, snapToWords: true), DispatcherPriority.Input);
+    }
+
+    private void OnAnyScrollChanged(object sender, ScrollChangedEventArgs e)
+    {
+        if (e.VerticalChange != 0 || e.HorizontalChange != 0)
+            HideAskButton();
+    }
+
+    /// <summary>Shows the "Ask" chip just above the selection, centred on it when it sits on one
+    /// line (below it only when there's no room above), so it never covers the text being read
+    /// next. A mouse selection is first widened to whole words.</summary>
+    private void ShowAskButton(TextBox box, bool snapToWords = false)
+    {
+        if (_viewModel?.Phase is not (OverlayPhase.Result or OverlayPhase.Chat) || !box.IsVisible)
+            return;
+
+        var (start, length) = snapToWords
+            ? WordSnap.Expand(box.Text, box.SelectionStart, box.SelectionLength)
+            : (box.SelectionStart, box.SelectionLength);
+        if (length == 0 || string.IsNullOrWhiteSpace(box.Text.Substring(start, length)))
+        {
+            HideAskButton();
+            return;
+        }
+
+        if (start != box.SelectionStart || length != box.SelectionLength)
+            box.Select(start, length); // the highlight shows exactly what will be quoted
+
+        var first = box.GetRectFromCharacterIndex(start);
+        var last = box.GetRectFromCharacterIndex(start + length - 1, trailingEdge: true);
+        if (first.IsEmpty || last.IsEmpty)
+            return;
+
+        var toLayer = box.TransformToVisual(SelectionLayer);
+        var top = toLayer.TransformBounds(first);
+        var bottom = toLayer.TransformBounds(last);
+
+        AskButton.Visibility = Visibility.Visible;
+        AskButton.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        var size = AskButton.DesiredSize;
+        var maxX = Math.Max(0, SelectionLayer.ActualWidth - size.Width);
+        var maxY = Math.Max(0, SelectionLayer.ActualHeight - size.Height);
+
+        var oneLine = Math.Abs(top.Top - bottom.Top) < 1;
+        var centreX = oneLine ? (top.Left + bottom.Right) / 2 : top.Left + size.Width / 2;
+        var y = top.Top - size.Height - 3;
+        if (y < 0)
+            y = bottom.Bottom + 3;
+
+        Canvas.SetLeft(AskButton, Math.Clamp(centreX - size.Width / 2, 0, maxX));
+        Canvas.SetTop(AskButton, Math.Clamp(y, 0, maxY));
+
+        _askSource = box;
+        _askText = box.Text.Substring(start, length).Trim();
+    }
+
+    private void HideAskButton()
+    {
+        AskButton.Visibility = Visibility.Collapsed;
+        _askSource = null;
+        _askText = null;
+    }
+
+    private void OnAskAboutSelectionClick(object sender, RoutedEventArgs e)
+    {
+        var text = _askText;
+        var source = _askSource;
+        HideAskButton();
+        if (_viewModel is null || string.IsNullOrWhiteSpace(text))
+            return;
+
+        if (_viewModel.Phase == OverlayPhase.Result)
+        {
+            _viewModel.EnterChatMode();
+            ActivateForChat();
+        }
+        else if (_viewModel.Phase == OverlayPhase.Chat)
+        {
+            source?.Select(source.SelectionStart, 0);
+            Dispatcher.BeginInvoke(new Action(() => ChatInputBox.Focus()), DispatcherPriority.Input);
+        }
+        else
+        {
+            return;
+        }
+
+        _viewModel.QuotedText = text;
+    }
+
+    private void OnRemoveQuoteClick(object sender, RoutedEventArgs e)
+    {
+        if (_viewModel is not null)
+            _viewModel.QuotedText = null;
+        ChatInputBox.Focus();
+    }
+
+    private void UpdateQuoteChip()
+    {
+        var quote = _viewModel?.QuotedText;
+        QuoteChip.Visibility = quote is null ? Visibility.Collapsed : Visibility.Visible;
+        QuoteChipText.Text = quote ?? string.Empty;
+        QuoteChipText.ToolTip = quote;
+        ChatPlaceholder.Text = quote is null ? Strings.OverlayChatInputPlaceholder : Strings.OverlayQuotePlaceholder;
+    }
+
+    private static T? FindAncestor<T>(DependencyObject? node) where T : DependencyObject
+    {
+        while (node is not null and not T)
+            node = node is Visual or System.Windows.Media.Media3D.Visual3D
+                ? VisualTreeHelper.GetParent(node)
+                : LogicalTreeHelper.GetParent(node);
+        return node as T;
+    }
+
+    private static void CopyTextToClipboard(string text)
+    {
+        try
+        {
+            Clipboard.SetText(text);
+        }
+        catch
+        {
+            // Clipboard may be locked by another app.
+        }
     }
 
     private void OnTitleBarMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
@@ -557,8 +778,15 @@ public partial class OverlayWindow : Window
         // One-line context: just the quoted selection. (Source app + capture detail
         // are dropped as noise; degraded-capture warnings still show via ConfidenceHintBlock.)
         var hasPreview = !string.IsNullOrWhiteSpace(_viewModel.SelectedPreview);
-        PreviewContentBlock.Text = hasPreview ? $"“{_viewModel.SelectedPreview}”" : string.Empty;
+        var previewText = hasPreview ? $"“{_viewModel.SelectedPreview}”" : string.Empty;
+        var fullText = string.IsNullOrWhiteSpace(_viewModel.SelectedFullText) ? null : _viewModel.SelectedFullText;
+        PreviewContentBlock.Text = previewText;
+        PreviewContentBlock.ToolTip = fullText;
         PreviewContentBlock.Visibility = hasPreview ? Visibility.Visible : Visibility.Collapsed;
+        // The chat view keeps the original selection in sight too.
+        ChatSourceBlock.Text = previewText;
+        ChatSourceBlock.ToolTip = fullText;
+        ChatSourceBlock.Visibility = PreviewContentBlock.Visibility;
         ConfidenceHintBlock.Text = _viewModel.ConfidenceHint;
         ConfidenceHintBlock.Visibility = string.IsNullOrWhiteSpace(_viewModel.ConfidenceHint)
             ? Visibility.Collapsed

@@ -245,6 +245,90 @@ public sealed class AppViewModelTests : IDisposable
         Assert.Equal("Chat answer.", speech.SpokenText);
     }
 
+    private async Task<(AppViewModel ViewModel, FakeStreamingClient Client)> StartChatAsync()
+    {
+        Directory.CreateDirectory(_tempDirectory);
+        var captureService = new FakeTextCaptureService(new ContextInfo(
+            CaptureKind: CaptureKind.TextSelection,
+            SelectedText: "tribulations",
+            AppName: "Chrome",
+            WindowTitle: "Reading",
+            SurroundingTextBefore: null,
+            SurroundingTextAfter: null,
+            CaptureMethod: CaptureMethod.Clipboard,
+            ContextConfidence: ContextConfidence.SelectionOnly,
+            AnchorX: 10,
+            AnchorY: 20));
+        var streamingClient = new FakeStreamingClient();
+        var settings = new SettingsManager(Path.Combine(_tempDirectory, "settings.json"));
+        await settings.UpdateAsync(s => s.ApiKey = "test-key");
+        var viewModel = new AppViewModel(captureService, new FakeScreenshotCaptureService(null), streamingClient, settings, new HistoryStore(Path.Combine(_tempDirectory, "history.json")), new FakeSpeechService());
+        await viewModel.HandleHotkeyAsync();
+        viewModel.EnterChatMode();
+        return (viewModel, streamingClient);
+    }
+
+    [Fact]
+    public async Task SendChatMessageAsync_WithQuote_SendsPassageWithQuestion_AndClearsQuote()
+    {
+        var (viewModel, client) = await StartChatAsync();
+
+        viewModel.QuotedText = "  challenging situations  ";
+        viewModel.ChatInput = "what kind?";
+        await viewModel.SendChatMessageAsync();
+
+        var user = viewModel.Messages.Single(m => m.Role == ConversationRole.User);
+        Assert.Equal("challenging situations", user.Quote);
+        Assert.Equal("what kind?", user.Content);
+        var sent = client.LastChatRequest[^2];
+        Assert.Contains("challenging situations", sent);
+        Assert.EndsWith("what kind?", sent);
+        Assert.Null(viewModel.QuotedText);
+    }
+
+    [Fact]
+    public async Task SendChatMessageAsync_QuoteOnly_AsksToExplainThePassage()
+    {
+        var (viewModel, client) = await StartChatAsync();
+
+        viewModel.QuotedText = "hardship";
+        await viewModel.SendChatMessageAsync();
+
+        var user = viewModel.Messages.Single(m => m.Role == ConversationRole.User);
+        Assert.Equal("hardship", user.Quote);
+        Assert.False(string.IsNullOrWhiteSpace(user.Content));
+        Assert.Contains("hardship", client.LastChatRequest[^2]);
+    }
+
+    [Fact]
+    public async Task SendChatMessageAsync_NoQuoteNoText_SendsNothing()
+    {
+        var (viewModel, client) = await StartChatAsync();
+
+        await viewModel.SendChatMessageAsync();
+
+        Assert.Empty(client.LastChatRequest);
+        Assert.DoesNotContain(viewModel.Messages, m => m.Role == ConversationRole.User);
+    }
+
+    [Fact]
+    public async Task ExitChatMode_DropsPendingQuote()
+    {
+        var (viewModel, _) = await StartChatAsync();
+
+        viewModel.QuotedText = "hardship";
+        viewModel.ExitChatMode();
+
+        Assert.Null(viewModel.QuotedText);
+    }
+
+    [Fact]
+    public void ConversationMessage_RequestContent_IsPlainContentWithoutQuote()
+    {
+        var message = new ConversationMessage { Role = ConversationRole.User, Content = "why?" };
+        Assert.Equal("why?", message.RequestContent);
+    }
+
     [Fact]
     public async Task SendChatMessageAsync_PrefetchEnabled_PrewarmsChatAnswer()
     {
@@ -435,8 +519,12 @@ public sealed class AppViewModelTests : IDisposable
             await Task.CompletedTask;
         }
 
+        public List<string> LastChatRequest { get; } = new();
+
         public override async IAsyncEnumerable<StreamEvent> StreamChatAsync(string apiKey, string model, IReadOnlyList<ConversationMessage> messages, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
         {
+            LastChatRequest.Clear();
+            LastChatRequest.AddRange(messages.Select(m => m.RequestContent));
             yield return new DeltaEvent("Chat answer.");
             await Task.CompletedTask;
         }
