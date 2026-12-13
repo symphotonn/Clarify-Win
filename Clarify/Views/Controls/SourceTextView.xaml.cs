@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
+using System.Windows.Input;
 using System.Windows.Threading;
 using Clarify.Windows.Resources;
 
@@ -17,6 +18,7 @@ public partial class SourceTextView : UserControl
     private string _text = string.Empty;
     private string? _pronunciation;
     private bool _expanded;
+    private bool _canEdit;
 
     public SourceTextView()
     {
@@ -25,8 +27,103 @@ public partial class SourceTextView : UserControl
         {
             if (e.WidthChanged) UpdateToggle();
         };
+        MouseEnter += (_, _) => UpdateEditButton();
+        MouseLeave += (_, _) => UpdateEditButton();
         UpdateToggleText();
     }
+
+    /// <summary>The user asked to edit (click, ✎). The host makes its window focusable, then calls
+    /// <see cref="BeginEdit"/>.</summary>
+    public event EventHandler? EditRequested;
+
+    /// <summary>The user pressed Enter in the edit box; the argument is the new text.</summary>
+    public event EventHandler<string>? EditCommitted;
+
+    /// <summary>Editing ended, committed or not.</summary>
+    public event EventHandler? EditEnded;
+
+    public bool IsEditing => EditView.Visibility == Visibility.Visible;
+
+    /// <summary>Whether the text can be edited (a text lookup that has an answer to replace).</summary>
+    public bool CanEdit
+    {
+        get => _canEdit;
+        set
+        {
+            if (_canEdit == value) return;
+            _canEdit = value;
+            if (!value && IsEditing)
+                EndEdit();
+            CollapsedText.Cursor = value ? Cursors.IBeam : null;
+            UpdateEditButton();
+        }
+    }
+
+    public void BeginEdit()
+    {
+        if (!_canEdit || IsEditing) return;
+
+        EditBox.Text = _text;
+        ReadView.Visibility = Visibility.Collapsed;
+        EditView.Visibility = Visibility.Visible;
+        // After layout, or the focus request goes to a box that isn't visible yet.
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            EditBox.Focus();
+            Keyboard.Focus(EditBox);
+            EditBox.SelectAll();
+        }), DispatcherPriority.Input);
+    }
+
+    public void EndEdit()
+    {
+        if (!IsEditing) return;
+        EditView.Visibility = Visibility.Collapsed;
+        ReadView.Visibility = Visibility.Visible;
+        EditEnded?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void OnEditClick(object sender, RoutedEventArgs e) => RequestEdit();
+
+    private void OnCollapsedTextClick(object sender, MouseButtonEventArgs e)
+    {
+        if (_canEdit)
+        {
+            RequestEdit();
+            e.Handled = true;
+        }
+    }
+
+    private void RequestEdit() => EditRequested?.Invoke(this, EventArgs.Empty);
+
+    private void OnEditBoxPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        switch (e.Key)
+        {
+            case Key.Enter:
+            {
+                var text = EditBox.Text.Trim();
+                EndEdit();
+                if (text.Length > 0 && text != _text)
+                    EditCommitted?.Invoke(this, text);
+                e.Handled = true;
+                break;
+            }
+            case Key.Escape:
+                EndEdit();
+                e.Handled = true;
+                break;
+        }
+    }
+
+    // Clicking elsewhere (or another app) cancels, like Esc.
+    private void OnEditBoxLostFocus(object sender, KeyboardFocusChangedEventArgs e) => EndEdit();
+
+    // Hidden (not collapsed) while editable, so the text doesn't reflow as the mouse comes and goes.
+    private void UpdateEditButton() =>
+        EditButton.Visibility = !_canEdit ? Visibility.Collapsed
+            : IsMouseOver ? Visibility.Visible
+            : Visibility.Hidden;
 
     /// <summary>Shows <paramref name="text"/>; <paramref name="note"/> is a short muted marker after
     /// it (such as "general meaning"), with <paramref name="noteDetail"/> as its hover explanation.</summary>

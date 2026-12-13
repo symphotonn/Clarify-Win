@@ -85,6 +85,79 @@ public sealed class AppViewModelTests : IDisposable
         Assert.Equal(expected is null ? null : Strings.OverlayHintNoContextLabel, viewModel.ConfidenceHintLabel);
     }
 
+    private static ContextInfo Captured(string selected, string? before, string? after) => new(
+        CaptureKind: CaptureKind.TextSelection,
+        SelectedText: selected,
+        AppName: "Edge",
+        WindowTitle: "Article",
+        SurroundingTextBefore: before,
+        SurroundingTextAfter: after,
+        CaptureMethod: CaptureMethod.UiAutomation,
+        ContextConfidence: ContextConfidence.Full,
+        AnchorX: 10,
+        AnchorY: 20);
+
+    [Fact]
+    public void EditedSelection_FixingTheWord_KeepsTheSentence()
+    {
+        var edited = AppViewModel.WithEditedSelection(
+            Captured("insulated", "The house was", "to keep it warm in winter."), "insulate");
+
+        Assert.Equal("insulate", edited.SelectedText);
+        Assert.Equal("The house was", edited.SurroundingTextBefore);
+        Assert.Equal("to keep it warm in winter.", edited.SurroundingTextAfter); // no stray "d"
+        Assert.Equal(CaptureMethod.UiAutomation, edited.CaptureMethod);
+    }
+
+    [Fact]
+    public void EditedSelection_NarrowingToAnotherWordInThePassage_SplitsThere()
+    {
+        var edited = AppViewModel.WithEditedSelection(
+            Captured("keep it warm", "The house was insulated to", "in winter."), "warm");
+
+        Assert.Equal("The house was insulated to keep it", edited.SurroundingTextBefore);
+        Assert.Equal("in winter.", edited.SurroundingTextAfter);
+    }
+
+    [Theory]
+    [InlineData("photosynthesis")]
+    [InlineData("cat")] // inside "education", but not a word of the passage: still unrelated
+    public void EditedSelection_UnrelatedText_DropsTheSentence(string typed)
+    {
+        var edited = AppViewModel.WithEditedSelection(
+            Captured("insulated", "Their education was", "to keep it warm."), typed);
+
+        Assert.Equal(typed, edited.SelectedText);
+        Assert.Null(edited.SurroundingTextBefore);
+        Assert.Null(edited.SurroundingTextAfter);
+        Assert.Equal(CaptureMethod.Typed, edited.CaptureMethod);
+        Assert.Equal(ContextConfidence.SelectionOnly, edited.ContextConfidence);
+    }
+
+    [Fact]
+    public async Task ExplainEditedTextAsync_ExplainsTheNewText_WithoutTheGeneralMeaningMarker()
+    {
+        Directory.CreateDirectory(_tempDirectory);
+        var captureService = new FakeTextCaptureService(Captured("insulated", "The house was", "to keep it warm."));
+        var settings = new SettingsManager(Path.Combine(_tempDirectory, "settings.json"));
+        await settings.UpdateAsync(s => s.ApiKey = "test-key");
+        var client = new FakeStreamingClient();
+        var viewModel = new AppViewModel(captureService, new FakeScreenshotCaptureService(null), client,
+            settings, new HistoryStore(Path.Combine(_tempDirectory, "history.json")), new FakeSpeechService());
+
+        await viewModel.HandleHotkeyAsync();
+        Assert.True(viewModel.CanEditSelection);
+
+        await viewModel.ExplainEditedTextAsync("photosynthesis");
+
+        Assert.Equal(2, client.Requests.Count);
+        Assert.Contains("photosynthesis", client.Requests[1].Input);
+        Assert.DoesNotContain("house", client.Requests[1].Input);
+        Assert.Equal("photosynthesis", viewModel.SelectedFullText);
+        Assert.Null(viewModel.ConfidenceHintLabel); // typed on purpose: no "general meaning" note
+        Assert.Equal(OverlayPhase.Result, viewModel.Phase);
+    }
+
     [Fact]
     public async Task HandleHotkeyAsync_SetsLowConfidenceHint_ForSelectionOnlyContext()
     {

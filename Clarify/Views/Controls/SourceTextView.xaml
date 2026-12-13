@@ -1,9 +1,27 @@
 <UserControl x:Class="Clarify.Windows.Views.Controls.SourceTextView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:res="clr-namespace:Clarify.Windows.Resources">
     <!-- The text the user selected: two lines, then "Show more" opens all of it in a small
-         scrollable, selectable box. -->
-    <StackPanel>
+         scrollable, selectable box. When editing is allowed, clicking it (or ✎, or F2) swaps in
+         an edit box. -->
+    <Grid>
+    <StackPanel x:Name="ReadView">
+        <DockPanel>
+        <Button x:Name="EditButton"
+                DockPanel.Dock="Right"
+                Style="{StaticResource SubtleButton}"
+                Padding="4,1"
+                Margin="4,-1,0,0"
+                VerticalAlignment="Top"
+                Focusable="False"
+                Visibility="Collapsed"
+                AutomationProperties.Name="{x:Static res:Strings.OverlayEditSourceName}"
+                ToolTip="{x:Static res:Strings.OverlayEditSourceName}"
+                Click="OnEditClick">
+            <TextBlock Text="&#xE70F;" FontFamily="Segoe MDL2 Assets" FontSize="10"
+                       Foreground="{DynamicResource ClarifyTertiary}" />
+        </Button>
         <TextBlock x:Name="CollapsedText"
                    TextWrapping="Wrap"
                    TextTrimming="CharacterEllipsis"
@@ -12,7 +30,9 @@
                    MaxHeight="32"
                    Foreground="{DynamicResource ClarifyTertiary}"
                    FontSize="{StaticResource FontCaption}"
-                   FontWeight="SemiBold" />
+                   FontWeight="SemiBold"
+                   MouseLeftButtonUp="OnCollapsedTextClick" />
+        </DockPanel>
 
         <ScrollViewer x:Name="ExpandedScroller"
                       MaxHeight="150"
@@ -41,4 +61,33 @@
             <TextBlock x:Name="ToggleText" FontSize="{StaticResource FontCaption}" />
         </Button>
     </StackPanel>
+
+    <StackPanel x:Name="EditView" Visibility="Collapsed">
+        <Border CornerRadius="6"
+                BorderThickness="1"
+                BorderBrush="{DynamicResource ClarifyInfo}"
+                Background="{DynamicResource ClarifySurface}"
+                Padding="6,3">
+            <TextBox x:Name="EditBox"
+                     Background="Transparent"
+                     BorderThickness="0"
+                     Padding="0"
+                     Foreground="{DynamicResource ClarifyBody}"
+                     CaretBrush="{DynamicResource ClarifyBody}"
+                     FontSize="{StaticResource FontCaption}"
+                     FontWeight="SemiBold"
+                     TextWrapping="Wrap"
+                     AcceptsReturn="False"
+                     MaxHeight="80"
+                     VerticalScrollBarVisibility="Auto"
+                     AutomationProperties.Name="{x:Static res:Strings.OverlayEditSourceName}"
+                     PreviewKeyDown="OnEditBoxPreviewKeyDown"
+                     LostKeyboardFocus="OnEditBoxLostFocus" />
+        </Border>
+        <TextBlock Text="{x:Static res:Strings.OverlayEditSourceHint}"
+                   Margin="1,3,0,0"
+                   Foreground="{DynamicResource ClarifyTertiary}"
+                   FontSize="{StaticResource FontCaption}" />
+    </StackPanel>
+    </Grid>
 </UserControl>

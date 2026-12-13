@@ -107,6 +107,10 @@ public sealed class AppViewModel : ObservableObject
     }
 
     /// <summary>The full captured selection, for the overlay's tooltip.</summary>
+    /// <summary>The looked-up text can be edited and explained again (not for screenshots).</summary>
+    public bool CanEditSelection =>
+        _currentContext is { CaptureKind: not CaptureKind.Screenshot } context && context.HasUsableSelection;
+
     public string SelectedFullText => _currentContext?.SelectedText ?? _currentContext?.PreviewText ?? string.Empty;
 
     public ReaderMode CurrentMode
@@ -251,6 +255,88 @@ public sealed class AppViewModel : ObservableObject
 
         _activeRequest = RunPromptAsync(_currentContext, mode, _requestCts.Token);
         await _activeRequest;
+    }
+
+    /// <summary>The user edited the looked-up text in the overlay: explain the new text in the
+    /// current mode, keeping the surrounding text when it still applies.</summary>
+    public async Task ExplainEditedTextAsync(string text)
+    {
+        text = text.Trim();
+        if (_currentContext is null || _currentContext.CaptureKind == CaptureKind.Screenshot || text.Length == 0)
+            return;
+        if (string.Equals(text, _currentContext.SelectedText?.Trim(), StringComparison.Ordinal))
+            return;
+
+        await CancelAndDrainActiveRequestAsync();
+        _requestCts = new CancellationTokenSource();
+        _currentContext = WithEditedSelection(_currentContext, text);
+        UpdateContextMetadata(_currentContext);
+        RaisePropertyChanged(nameof(SelectedPreview));
+        RaisePropertyChanged(nameof(CanSpeakSelection));
+        PrepareForRequest(OverlayPhase.LoadingStreaming, preserveText: false);
+
+        _activeRequest = RunPromptAsync(_currentContext, CurrentMode, _requestCts.Token);
+        await _activeRequest;
+    }
+
+    /// <summary>Applies an edit to the looked-up text. If the edit still appears in the captured
+    /// passage (fixing or narrowing the selection, e.g. "insulated" → "insulate"), the passage is
+    /// kept, split around that spot. Otherwise the edit is a new lookup and the passage, which is
+    /// about something else, is dropped.</summary>
+    public static ContextInfo WithEditedSelection(ContextInfo context, string text)
+    {
+        var before = context.SurroundingTextBefore?.Trim();
+        var selected = context.SelectedText?.Trim();
+        var after = context.SurroundingTextAfter?.Trim();
+        if (string.IsNullOrEmpty(before) && string.IsNullOrEmpty(after))
+            return context with { SelectedText = text }; // nothing to keep or drop
+
+        var parts = new[] { before, selected, after }.Where(p => !string.IsNullOrEmpty(p)).ToArray();
+        var passage = string.Join(" ", parts);
+        var originalStart = string.IsNullOrEmpty(before) ? 0 : before.Length + 1;
+
+        var originalEnd = originalStart + (selected?.Length ?? 0);
+
+        // The occurrence nearest the original selection. It must be a whole word, or overlap the
+        // originally selected word (a fix such as "insulated" → "insulate"); otherwise "cat" would
+        // count as found inside "education".
+        var best = -1;
+        for (var i = passage.IndexOf(text, StringComparison.OrdinalIgnoreCase); i >= 0;
+             i = passage.IndexOf(text, i + 1, StringComparison.OrdinalIgnoreCase))
+        {
+            var end = i + text.Length;
+            var wholeWord = (i == 0 || !WordSnap.IsWordChar(passage[i - 1]) || !WordSnap.IsWordChar(text[0])) &&
+                            (end == passage.Length || !WordSnap.IsWordChar(passage[end]) || !WordSnap.IsWordChar(text[^1]));
+            var overlapsSelection = i < originalEnd && end > originalStart;
+            if (!wholeWord && !overlapsSelection)
+                continue;
+            if (best < 0 || Math.Abs(i - originalStart) < Math.Abs(best - originalStart))
+                best = i;
+        }
+
+        if (best < 0)
+        {
+            return context with
+            {
+                SelectedText = text,
+                SurroundingTextBefore = null,
+                SurroundingTextAfter = null,
+                ContextConfidence = ContextConfidence.SelectionOnly,
+                CaptureMethod = CaptureMethod.Typed
+            };
+        }
+
+        // Split at whole-word edges, so "insulate" found inside "insulated" replaces that word
+        // instead of leaving a stray "d" behind.
+        var (start, length) = WordSnap.Expand(passage, best, text.Length);
+        var newBefore = passage[..start].Trim();
+        var newAfter = passage[(start + length)..].Trim();
+        return context with
+        {
+            SelectedText = text,
+            SurroundingTextBefore = newBefore.Length == 0 ? null : newBefore,
+            SurroundingTextAfter = newAfter.Length == 0 ? null : newAfter
+        };
     }
 
     public async Task RetryCurrentActionAsync()
@@ -712,7 +798,8 @@ public sealed class AppViewModel : ObservableObject
     /// context, and with the setting off the user asked for the selection on its own.</summary>
     private (string? Label, string? Detail) ConfidenceHintFor(ContextInfo? context)
     {
-        if (context is null || context.CaptureKind == CaptureKind.Screenshot || !_settingsManager.UseContext)
+        if (context is null || context.CaptureKind == CaptureKind.Screenshot || !_settingsManager.UseContext ||
+            context.CaptureMethod == CaptureMethod.Typed)
             return (null, null);
         if (!PromptBuilder.IsShortSelection(context.SelectedText))
             return (null, null);

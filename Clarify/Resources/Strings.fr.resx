@@ -298,4 +298,10 @@ Ouvrir les paramètres maintenant ?</value></data>
   <!-- ===== Snip overlay ===== -->
   <data name="SnipTitle" xml:space="preserve"><value>Expliquer une capture</value></data>
   <data name="SnipHint" xml:space="preserve"><value>Glissez pour capturer. Appuyez sur Échap pour annuler.</value></data>
+  <data name="OverlayEditSourceName" xml:space="preserve">
+    <value>Modifier le texte recherché (F2)</value>
+  </data>
+  <data name="OverlayEditSourceHint" xml:space="preserve">
+    <value>Entrée pour expliquer · Échap pour annuler</value>
+  </data>
 </root>

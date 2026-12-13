@@ -298,4 +298,10 @@
   <!-- ===== Snip overlay ===== -->
   <data name="SnipTitle" xml:space="preserve"><value>截图解释</value></data>
   <data name="SnipHint" xml:space="preserve"><value>拖动以捕获。按 Esc 取消。</value></data>
+  <data name="OverlayEditSourceName" xml:space="preserve">
+    <value>编辑查询的文字 (F2)</value>
+  </data>
+  <data name="OverlayEditSourceHint" xml:space="preserve">
+    <value>回车解释 · Esc 取消</value>
+  </data>
 </root>

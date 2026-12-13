@@ -298,4 +298,10 @@
   <!-- ===== Snip overlay ===== -->
   <data name="SnipTitle" xml:space="preserve"><value>スクリーンショットを説明</value></data>
   <data name="SnipHint" xml:space="preserve"><value>ドラッグして取得。Esc でキャンセル。</value></data>
+  <data name="OverlayEditSourceName" xml:space="preserve">
+    <value>調べる語句を編集 (F2)</value>
+  </data>
+  <data name="OverlayEditSourceHint" xml:space="preserve">
+    <value>Enter で説明 · Esc でキャンセル</value>
+  </data>
 </root>

@@ -302,4 +302,10 @@ Open Settings now?</value></data>
   <!-- ===== Snip overlay ===== -->
   <data name="SnipTitle" xml:space="preserve"><value>Screenshot Explain</value></data>
   <data name="SnipHint" xml:space="preserve"><value>Drag to capture. Press Esc to cancel.</value></data>
+  <data name="OverlayEditSourceName" xml:space="preserve">
+    <value>Edit the looked-up text (F2)</value>
+  </data>
+  <data name="OverlayEditSourceHint" xml:space="preserve">
+    <value>Enter to explain · Esc to cancel</value>
+  </data>
 </root>

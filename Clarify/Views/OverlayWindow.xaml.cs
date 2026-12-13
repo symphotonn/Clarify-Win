@@ -70,6 +70,33 @@ public partial class OverlayWindow : Window
         AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler(OnAnyScrollChanged));
         ChatInputBox.GotKeyboardFocus += (_, _) => HideAskButton(); // moved on to typing
         AddHandler(PreviewMouseLeftButtonDownEvent, new MouseButtonEventHandler(OnAnyPreviewMouseDown), true);
+
+        ResultSource.EditRequested += (_, _) => BeginSourceEdit();
+        ResultSource.EditCommitted += (_, text) =>
+        {
+            if (_viewModel is not null)
+                _ = _viewModel.ExplainEditedTextAsync(text);
+        };
+        ResultSource.EditEnded += (_, _) => Dispatcher.BeginInvoke(new Action(() =>
+        {
+            // Back to the global shortcuts (Enter for chat, Esc to close) that editing turned off.
+            if (!_isPinned && IsVisible && _viewModel?.Phase is not (null or OverlayPhase.Empty or OverlayPhase.Chat))
+                InstallKeyboardHook();
+        }), DispatcherPriority.Background);
+    }
+
+    /// <summary>Edit the looked-up text. Typing needs keyboard focus, which the overlay normally
+    /// never takes, and the global shortcuts would act on Enter/Esc, so both are switched over
+    /// until editing ends.</summary>
+    private void BeginSourceEdit()
+    {
+        if (!ResultSource.CanEdit || ResultSource.Visibility != Visibility.Visible) return;
+
+        UninstallKeyboardHook();
+        HideAskButton();
+        ApplyNonActivating(false);
+        Activate();
+        ResultSource.BeginEdit();
     }
 
     public event EventHandler? ManualPlacementCommitted;
@@ -273,6 +300,9 @@ public partial class OverlayWindow : Window
                 case 0x0D when phase == OverlayPhase.Result:
                     _viewModel!.EnterChatMode();
                     ActivateForChat();
+                    break;
+                case 0x71 when phase is OverlayPhase.Result or OverlayPhase.LoadingStreaming: // F2
+                    BeginSourceEdit();
                     break;
                 case 0x43 when ctrlDown && phase == OverlayPhase.Result:
                     // Copy what the user selected in the explanation, or all of it when nothing is.
@@ -479,6 +509,16 @@ public partial class OverlayWindow : Window
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
         if (_viewModel is null) return;
+
+        // The edit box handles its own Enter and Esc.
+        if (ResultSource.IsEditing) return;
+
+        if (e.Key == Key.F2 && _viewModel.Phase is OverlayPhase.Result or OverlayPhase.LoadingStreaming)
+        {
+            BeginSourceEdit();
+            e.Handled = true;
+            return;
+        }
 
         if (Keyboard.Modifiers == ModifierKeys.Control && e.Key is Key.OemPlus or Key.Add or Key.OemMinus or Key.Subtract or Key.D0 or Key.NumPad0)
         {
@@ -1189,6 +1229,7 @@ public partial class OverlayWindow : Window
 
         ResultSource.SetText(text, _pronunciation, _viewModel.ConfidenceHintLabel, _viewModel.ConfidenceHint);
         ResultSource.Visibility = visibility;
+        ResultSource.CanEdit = _viewModel.CanEditSelection && _viewModel.Phase is OverlayPhase.Result or OverlayPhase.LoadingStreaming;
         ChatSource.SetText(text, _pronunciation);
         ChatSource.Visibility = visibility;
     }

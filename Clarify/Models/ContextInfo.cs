@@ -5,7 +5,11 @@ public enum CaptureMethod
     Unknown,
     UiAutomation,
     Clipboard,
-    Screenshot
+    Screenshot,
+
+    /// <summary>Typed by the user (quick search, or an edit unrelated to the captured passage):
+    /// there is no surrounding text by design.</summary>
+    Typed
 }
 
 public enum CaptureKind
@@ -68,6 +72,7 @@ public sealed record ContextInfo(
     public string ContextBadgeDetail => ContextConfidence switch
     {
         _ when CaptureMethod == CaptureMethod.Screenshot => "Vision",
+        _ when CaptureMethod == CaptureMethod.Typed => "Typed",
         ContextConfidence.Full when CaptureMethod == CaptureMethod.UiAutomation => "Full context",
         ContextConfidence.Partial when CaptureMethod == CaptureMethod.UiAutomation => "Partial context",
         ContextConfidence.Full when CaptureMethod == CaptureMethod.Clipboard => "Clipboard + context",
