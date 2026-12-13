@@ -331,4 +331,7 @@
   <data name="SettingsQuickSearchTopCenter" xml:space="preserve">
     <value>屏幕顶部居中</value>
   </data>
+  <data name="OverlayEditSourceTip" xml:space="preserve">
+    <value>点击编辑 (F2)</value>
+  </data>
 </root>

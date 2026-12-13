@@ -335,4 +335,7 @@ Open Settings now?</value></data>
   <data name="SettingsQuickSearchTopCenter" xml:space="preserve">
     <value>Top center of the screen</value>
   </data>
+  <data name="OverlayEditSourceTip" xml:space="preserve">
+    <value>Click to edit (F2)</value>
+  </data>
 </root>

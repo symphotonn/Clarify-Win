@@ -331,4 +331,7 @@
   <data name="SettingsQuickSearchTopCenter" xml:space="preserve">
     <value>画面上部の中央</value>
   </data>
+  <data name="OverlayEditSourceTip" xml:space="preserve">
+    <value>クリックして編集 (F2)</value>
+  </data>
 </root>

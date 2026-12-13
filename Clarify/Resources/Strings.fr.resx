@@ -331,4 +331,7 @@ Ouvrir les paramètres maintenant ?</value></data>
   <data name="SettingsQuickSearchTopCenter" xml:space="preserve">
     <value>En haut au centre de l’écran</value>
   </data>
+  <data name="OverlayEditSourceTip" xml:space="preserve">
+    <value>Cliquez pour modifier (F2)</value>
+  </data>
 </root>

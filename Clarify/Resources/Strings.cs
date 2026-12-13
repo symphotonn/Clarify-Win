@@ -69,6 +69,7 @@ public static class Strings
     public static string OverlayShowMore => Get(nameof(OverlayShowMore));
     public static string OverlayEditSourceName => Get(nameof(OverlayEditSourceName));
     public static string OverlayEditSourceHint => Get(nameof(OverlayEditSourceHint));
+    public static string OverlayEditSourceTip => Get(nameof(OverlayEditSourceTip));
     public static string TrayQuickSearch => Get(nameof(TrayQuickSearch));
     public static string OverlaySearchName => Get(nameof(OverlaySearchName));
     public static string OverlaySearchPlaceholder => Get(nameof(OverlaySearchPlaceholder));

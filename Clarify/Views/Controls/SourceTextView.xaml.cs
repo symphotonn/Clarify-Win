@@ -19,6 +19,8 @@ public partial class SourceTextView : UserControl
     private string? _pronunciation;
     private bool _expanded;
     private bool _canEdit;
+    private Run? _quoteRun;
+    private string? _noteDetail;
 
     public SourceTextView()
     {
@@ -27,12 +29,10 @@ public partial class SourceTextView : UserControl
         {
             if (e.WidthChanged) UpdateToggle();
         };
-        MouseEnter += (_, _) => UpdateEditButton();
-        MouseLeave += (_, _) => UpdateEditButton();
         UpdateToggleText();
     }
 
-    /// <summary>The user asked to edit (click, ✎). The host makes its window focusable, then calls
+    /// <summary>The user asked to edit (clicked the text). The host makes its window focusable, then calls
     /// <see cref="BeginEdit"/>.</summary>
     public event EventHandler? EditRequested;
 
@@ -55,7 +55,7 @@ public partial class SourceTextView : UserControl
             if (!value && IsEditing)
                 EndEdit();
             CollapsedText.Cursor = value ? Cursors.IBeam : null;
-            UpdateEditButton();
+            UpdateHoverAndTip();
         }
     }
 
@@ -82,8 +82,6 @@ public partial class SourceTextView : UserControl
         ReadView.Visibility = Visibility.Visible;
         EditEnded?.Invoke(this, EventArgs.Empty);
     }
-
-    private void OnEditClick(object sender, RoutedEventArgs e) => RequestEdit();
 
     private void OnCollapsedTextClick(object sender, MouseButtonEventArgs e)
     {
@@ -119,11 +117,25 @@ public partial class SourceTextView : UserControl
     // Clicking elsewhere (or another app) cancels, like Esc.
     private void OnEditBoxLostFocus(object sender, KeyboardFocusChangedEventArgs e) => EndEdit();
 
-    // Hidden (not collapsed) while editable, so the text doesn't reflow as the mouse comes and goes.
-    private void UpdateEditButton() =>
-        EditButton.Visibility = !_canEdit ? Visibility.Collapsed
-            : IsMouseOver ? Visibility.Visible
-            : Visibility.Hidden;
+    private void OnCollapsedTextHover(object sender, MouseEventArgs e) => UpdateHoverAndTip();
+
+    /// <summary>The only sign that the text can be edited: it takes the accent color under the
+    /// mouse (with an I-beam cursor), and the tooltip says so.</summary>
+    private void UpdateHoverAndTip()
+    {
+        if (_quoteRun is not null)
+        {
+            if (_canEdit && CollapsedText.IsMouseOver)
+                _quoteRun.SetResourceReference(TextElement.ForegroundProperty, "ClarifyButton");
+            else
+                _quoteRun.ClearValue(TextElement.ForegroundProperty);
+        }
+
+        var tips = new[] { _canEdit ? Strings.OverlayEditSourceTip : null, _noteDetail }
+            .Where(t => !string.IsNullOrWhiteSpace(t));
+        var tip = string.Join("\n", tips);
+        CollapsedText.ToolTip = tip.Length == 0 ? null : tip;
+    }
 
     /// <summary>Shows <paramref name="text"/>; <paramref name="note"/> is a short muted marker after
     /// it (such as "general meaning"), with <paramref name="noteDetail"/> as its hover explanation.</summary>
@@ -137,12 +149,14 @@ public partial class SourceTextView : UserControl
         _pronunciation = string.IsNullOrWhiteSpace(pronunciation) ? null : pronunciation.Trim();
 
         CollapsedText.Inlines.Clear();
-        CollapsedText.Inlines.Add(new Run($"“{Whitespace.Replace(text, " ")}”"));
+        _quoteRun = new Run($"“{Whitespace.Replace(text, " ")}”");
+        CollapsedText.Inlines.Add(_quoteRun);
         if (_pronunciation is not null)
             CollapsedText.Inlines.Add(new Run("   " + _pronunciation) { FontWeight = FontWeights.Normal });
         if (!string.IsNullOrWhiteSpace(note)) // non-breaking, so the marker wraps as one piece
             CollapsedText.Inlines.Add(new Run("   ·\u00A0" + note.Replace(' ', '\u00A0')) { FontWeight = FontWeights.Normal, FontStyle = FontStyles.Italic });
-        CollapsedText.ToolTip = string.IsNullOrWhiteSpace(noteDetail) ? null : noteDetail;
+        _noteDetail = noteDetail;
+        UpdateHoverAndTip();
         System.Windows.Automation.AutomationProperties.SetHelpText(CollapsedText, noteDetail ?? string.Empty);
         ExpandedText.Text = $"“{text}”";
 
