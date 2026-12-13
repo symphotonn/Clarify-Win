@@ -41,21 +41,27 @@ public class TextCaptureService
                 "Clarify could not access the current window.");
         }
 
+        // Per-step timings go to the log, to see which step makes a slow app slow.
+        var clock = System.Diagnostics.Stopwatch.StartNew();
         var uiaSelection = await _uiaTextProvider.TryCaptureAsync(request, cancellationToken);
+        var uiaMs = clock.ElapsedMilliseconds;
         if (uiaSelection?.HasUsableSelection == true)
         {
             uiaSelection = await ReconcileSuspectSelectionAsync(request, uiaSelection, cancellationToken);
-            Logger.Info($"Capture succeeded via {_uiaTextProvider.Name}");
+            Logger.Info($"Capture succeeded via {_uiaTextProvider.Name} ({uiaMs} ms; total {clock.ElapsedMilliseconds} ms)");
             return BuildContextInfo(request, uiaSelection);
         }
 
         var uiaValueContext = await _uiaValueProvider.TryCaptureAsync(request, cancellationToken);
+        var valueMs = clock.ElapsedMilliseconds - uiaMs;
         var clipboardSelection = await _clipboardProvider.TryCaptureAsync(request, cancellationToken);
+        var clipboardMs = clock.ElapsedMilliseconds - uiaMs - valueMs;
 
         if (clipboardSelection?.HasUsableSelection == true)
         {
             var merged = MergeWithValueContext(clipboardSelection, uiaValueContext);
-            Logger.Info($"Capture succeeded via {_clipboardProvider.Name}");
+            Logger.Info($"Capture succeeded via {_clipboardProvider.Name} " +
+                $"(UI Automation text {uiaMs} ms, value {valueMs} ms, clipboard {clipboardMs} ms)");
             return BuildContextInfo(request, merged);
         }
 

@@ -446,7 +446,10 @@ public sealed class AppViewModel : ObservableObject
     {
         try
         {
-            _currentContext = await _captureService.CaptureAsync(cancellationToken);
+            // Off the UI thread: UI Automation calls into the other app can take a second or more
+            // (Zotero, for example), and on this thread they would freeze the overlay mid-fade-in,
+            // leaving a faint shade on screen until the capture finished.
+            _currentContext = await Task.Run(() => _captureService.CaptureAsync(cancellationToken), cancellationToken);
             UpdateContextMetadata(_currentContext);
             RaisePropertyChanged(nameof(SelectedPreview));
             RaisePropertyChanged(nameof(CanSpeakSelection));
