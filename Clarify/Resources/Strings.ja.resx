@@ -70,7 +70,16 @@
   <data name="TrayPrefix" xml:space="preserve"><value>Clarify — {0}</value></data>
 
   <data name="NotifySettingsReset" xml:space="preserve"><value>設定ファイルが破損していたため、既定値にリセットしました。</value></data>
-  <data name="NotifyHotkeyFailed" xml:space="preserve"><value>1つ以上のホットキーを登録できませんでした — 他のアプリが使用している可能性があります。</value></data>
+  <data name="HotkeyConflictOtherApp" xml:space="preserve"><value>ショートカット {0} は別のアプリで使用されているため、Clarify では使用できません。
+
+設定を開いて別のショートカットを選びますか？</value></data>
+  <data name="HotkeyConflictOtherCopy" xml:space="preserve"><value>ショートカット {0} は、すでに起動している別の Clarify で使用されているため使用できません：
+{1}
+
+そちらの Clarify を終了（トレイアイコンを右クリックして「終了」）してから Clarify を再起動するか、別のショートカットを選んでください。
+
+今すぐ設定を開きますか？</value></data>
+  <data name="TrayTooltipHotkeyUnavailable" xml:space="preserve"><value>Clarify — {0} は使用できません。設定で別のショートカットを選んでください。</value></data>
   <data name="NotifyOverlayReset" xml:space="preserve"><value>オーバーレイの位置をリセットしました。</value></data>
   <data name="NotifyAlreadyRunning" xml:space="preserve"><value>Clarify はすでに実行中です。システムトレイのアイコンを確認してください（表示されていない場合はタスクバーの ^ をクリックしてください）。</value></data>
 

@@ -25,6 +25,7 @@ public partial class App : Application
 
     private Mutex? _instanceMutex;
     private TaskbarIcon? _trayIcon;
+    private string? _unavailableHotkey;
     private HotkeyManager? _hotkeyManager;
     private SettingsManager? _settingsManager;
     private HttpClient? _httpClient;
@@ -121,7 +122,7 @@ public partial class App : Application
 
             if (!hotkeyRegistered)
             {
-                ShowTrayNotification(Strings.NotifyHotkeyFailed);
+                ShowHotkeyConflict();
             }
 
             // First-run: welcome the user, then open Settings to add an API key.
@@ -423,7 +424,13 @@ public partial class App : Application
 
     private bool TryRegisterHotkeys(HotkeyBinding textBinding, HotkeyBinding screenshotBinding)
     {
-        return _hotkeyManager?.RegisterBindings(textBinding, screenshotBinding) ?? false;
+        var registered = _hotkeyManager?.RegisterBindings(textBinding, screenshotBinding) ?? false;
+
+        // Until a working shortcut is saved, the tray tooltip says which one is unavailable.
+        _unavailableHotkey = registered ? null : (_hotkeyManager?.FailedBinding ?? textBinding).DisplayText;
+        if (_trayIcon is not null)
+            _trayIcon.ToolTipText = DefaultTrayTooltip();
+        return registered;
     }
 
     private void ShowTrayNotification(string message)
@@ -439,8 +446,54 @@ public partial class App : Application
         });
     }
 
+    /// <summary>Explains at startup that a shortcut couldn't be registered, naming the shortcut and,
+    /// when another copy of Clarify holds it, that copy's location. Offers to open Settings.</summary>
+    private void ShowHotkeyConflict()
+    {
+        var hotkey = _unavailableHotkey ?? _settingsManager?.Hotkey.DisplayText ?? string.Empty;
+        var otherCopy = FindOtherRunningCopy();
+        Logger.Warn(otherCopy is null
+            ? $"Hotkey {hotkey} is in use by another app"
+            : $"Hotkey {hotkey} is in use by another copy of Clarify: {otherCopy}");
+
+        var message = otherCopy is null
+            ? string.Format(Strings.HotkeyConflictOtherApp, hotkey)
+            : string.Format(Strings.HotkeyConflictOtherCopy, hotkey, otherCopy);
+        if (MessageBox.Show(message, "Clarify", MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes)
+            OpenSettings();
+    }
+
+    /// <summary>Path of another running Clarify (for example an older copy from before the
+    /// single-instance lock, started from a different folder), or null if there is none.</summary>
+    private static string? FindOtherRunningCopy()
+    {
+        using var current = System.Diagnostics.Process.GetCurrentProcess();
+        string? found = null;
+        foreach (var process in System.Diagnostics.Process.GetProcessesByName(current.ProcessName))
+        {
+            using (process)
+            {
+                if (found is not null || process.Id == current.Id)
+                    continue;
+                try
+                {
+                    found = process.MainModule?.FileName;
+                }
+                catch
+                {
+                    // Access denied (e.g. elevated): we still know a copy is running.
+                }
+                found ??= process.ProcessName + ".exe";
+            }
+        }
+        return found;
+    }
+
     private string DefaultTrayTooltip()
     {
+        if (_unavailableHotkey is not null)
+            return string.Format(Strings.TrayTooltipHotkeyUnavailable, _unavailableHotkey);
+
         var hotkey = _settingsManager?.Hotkey.DisplayText;
         return string.IsNullOrWhiteSpace(hotkey)
             ? Strings.TrayTooltipDefault

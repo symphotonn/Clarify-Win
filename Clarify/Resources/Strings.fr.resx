@@ -70,7 +70,16 @@
   <data name="TrayPrefix" xml:space="preserve"><value>Clarify — {0}</value></data>
 
   <data name="NotifySettingsReset" xml:space="preserve"><value>Les paramètres étaient corrompus et ont été réinitialisés.</value></data>
-  <data name="NotifyHotkeyFailed" xml:space="preserve"><value>Impossible d'enregistrer un ou plusieurs raccourcis — ils sont peut-être déjà utilisés par une autre application.</value></data>
+  <data name="HotkeyConflictOtherApp" xml:space="preserve"><value>Clarify ne peut pas utiliser le raccourci {0}, car une autre application l'utilise déjà.
+
+Ouvrir les paramètres pour choisir un autre raccourci ?</value></data>
+  <data name="HotkeyConflictOtherCopy" xml:space="preserve"><value>Clarify ne peut pas utiliser le raccourci {0}, car une autre copie de Clarify est déjà ouverte et l'utilise :
+{1}
+
+Quittez cette copie (clic droit sur son icône dans la zone de notification, puis Quitter) et relancez Clarify, ou choisissez un autre raccourci.
+
+Ouvrir les paramètres maintenant ?</value></data>
+  <data name="TrayTooltipHotkeyUnavailable" xml:space="preserve"><value>Clarify — {0} est indisponible. Choisissez un autre raccourci dans les paramètres.</value></data>
   <data name="NotifyOverlayReset" xml:space="preserve"><value>Position de la fenêtre réinitialisée.</value></data>
   <data name="NotifyAlreadyRunning" xml:space="preserve"><value>Clarify est déjà en cours d'exécution. Cherchez son icône dans la zone de notification (cliquez sur ^ dans la barre des tâches si elle est masquée).</value></data>
 

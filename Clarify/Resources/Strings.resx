@@ -72,7 +72,16 @@
 
   <!-- ===== Tray notifications ===== -->
   <data name="NotifySettingsReset" xml:space="preserve"><value>Settings were corrupt and have been reset to defaults.</value></data>
-  <data name="NotifyHotkeyFailed" xml:space="preserve"><value>Could not register one or more hotkeys — they may be in use by another app.</value></data>
+  <data name="HotkeyConflictOtherApp" xml:space="preserve"><value>Clarify can't use the shortcut {0} because another app is already using it.
+
+Open Settings to choose a different shortcut?</value></data>
+  <data name="HotkeyConflictOtherCopy" xml:space="preserve"><value>Clarify can't use the shortcut {0} because another copy of Clarify is already running and using it:
+{1}
+
+Quit that copy (right-click its tray icon, then Quit) and start Clarify again, or choose a different shortcut.
+
+Open Settings now?</value></data>
+  <data name="TrayTooltipHotkeyUnavailable" xml:space="preserve"><value>Clarify — {0} is unavailable. Choose another shortcut in Settings.</value></data>
   <data name="NotifyOverlayReset" xml:space="preserve"><value>Overlay position reset.</value></data>
   <data name="NotifyAlreadyRunning" xml:space="preserve"><value>Clarify is already running. Look for its icon in the system tray (click ^ on the taskbar if it's hidden).</value></data>
 

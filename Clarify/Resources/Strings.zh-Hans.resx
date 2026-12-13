@@ -70,7 +70,16 @@
   <data name="TrayPrefix" xml:space="preserve"><value>Clarify — {0}</value></data>
 
   <data name="NotifySettingsReset" xml:space="preserve"><value>设置文件已损坏，已重置为默认值。</value></data>
-  <data name="NotifyHotkeyFailed" xml:space="preserve"><value>无法注册一个或多个快捷键 — 它们可能已被其他应用占用。</value></data>
+  <data name="HotkeyConflictOtherApp" xml:space="preserve"><value>快捷键 {0} 已被其他应用占用，Clarify 无法使用。
+
+要打开设置选择其他快捷键吗？</value></data>
+  <data name="HotkeyConflictOtherCopy" xml:space="preserve"><value>快捷键 {0} 正被另一个已在运行的 Clarify 占用：
+{1}
+
+请退出那个 Clarify（右键单击其托盘图标，然后选择“退出”）后重新启动 Clarify，或选择其他快捷键。
+
+现在打开设置吗？</value></data>
+  <data name="TrayTooltipHotkeyUnavailable" xml:space="preserve"><value>Clarify — {0} 不可用。请在设置中选择其他快捷键。</value></data>
   <data name="NotifyOverlayReset" xml:space="preserve"><value>浮窗位置已重置。</value></data>
   <data name="NotifyAlreadyRunning" xml:space="preserve"><value>Clarify 已在运行。请在系统托盘中查找其图标（如果未显示，请点击任务栏上的 ^）。</value></data>
 

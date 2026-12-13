@@ -16,6 +16,10 @@ public sealed class HotkeyManager : IDisposable
 
     public event EventHandler<HotkeyPressedEventArgs>? HotkeyPressed;
 
+    /// <summary>The binding the last <see cref="RegisterBindings"/> call could not register (usually
+    /// because another app holds it); null after a successful call.</summary>
+    public HotkeyBinding? FailedBinding { get; private set; }
+
     public void Initialize()
     {
         var parameters = new HwndSourceParameters("ClarifyHotkeyWindow")
@@ -30,22 +34,28 @@ public sealed class HotkeyManager : IDisposable
 
     public bool RegisterBindings(HotkeyBinding textHotkey, HotkeyBinding screenshotHotkey)
     {
+        FailedBinding = null;
         if (_hwndSource is null)
             return false;
 
         if (textHotkey.HasSameGestureAs(screenshotHotkey))
+        {
+            FailedBinding = screenshotHotkey;
             return false;
+        }
 
         Unregister();
 
         if (!Register(HotkeyCommand.TextExplain, textHotkey))
         {
+            FailedBinding = textHotkey;
             Unregister();
             return false;
         }
 
         if (!Register(HotkeyCommand.ScreenshotExplain, screenshotHotkey))
         {
+            FailedBinding = screenshotHotkey;
             Unregister();
             return false;
         }
