@@ -314,6 +314,14 @@ public static class PromptBuilder
                "Only code, technical identifiers, and proper names may stay in their original form.";
     }
 
+    /// <summary>A word or short phrase (at most four words and 40 characters): the kind of selection
+    /// whose meaning depends on the text around it.</summary>
+    public static bool IsShortSelection(string? text)
+    {
+        var trimmed = text?.Trim() ?? string.Empty;
+        return trimmed.Length is > 0 and <= 40 && WordCount(trimmed) <= 4;
+    }
+
     private static int WordCount(string? text) => (text ?? string.Empty)
         .Split((char[])[' ', '\t', '\n', '\r'], StringSplitOptions.RemoveEmptyEntries)
         .Length;

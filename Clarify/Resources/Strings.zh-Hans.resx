@@ -105,6 +105,8 @@
   <data name="OverlayPinHelp" xml:space="preserve"><value>固定：后续查询时窗口保持打开并停在此处</value></data>
   <data name="OverlayUnpinHelp" xml:space="preserve"><value>取消固定：窗口重新跟随你的选择</value></data>
   <data name="OverlayCopyReplyName" xml:space="preserve"><value>复制此回答</value></data>
+  <data name="OverlayHintNoContext" xml:space="preserve"><value>无法读取所选内容周围的文字，因此这里给出的是一般含义。</value></data>
+  <data name="OverlayHintPartialContext" xml:space="preserve"><value>只读取到部分周围文字，可能缺少一些上下文。</value></data>
   <data name="OverlayStopReading" xml:space="preserve"><value>停止朗读</value></data>
   <data name="OverlayMore" xml:space="preserve"><value>更多 ▾</value></data>
   <data name="OverlayMoreModesName" xml:space="preserve"><value>更多模式</value></data>

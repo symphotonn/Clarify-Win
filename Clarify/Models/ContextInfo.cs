@@ -76,14 +76,6 @@ public sealed record ContextInfo(
         _ => "Selection only"
     };
 
-    public string? ConfidenceHint => ContextConfidence switch
-    {
-        _ when CaptureKind == CaptureKind.Screenshot => null,
-        ContextConfidence.Full => null,
-        ContextConfidence.Partial => "Answer may miss some nearby context.",
-        _ => "Answer is based only on the selected text."
-    };
-
     public string? PreviewText =>
         CaptureKind == CaptureKind.Screenshot
             ? Trimmed(VisualTranscript) ?? Trimmed(VisualSummary)

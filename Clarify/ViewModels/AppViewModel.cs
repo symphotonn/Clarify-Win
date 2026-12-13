@@ -277,7 +277,7 @@ public sealed class AppViewModel : ObservableObject
         ExplanationText = entry.ResponseText;
         ErrorMessage = string.Empty;
         SourceBadge = _currentContext.ContextBadge;
-        ConfidenceHint = _currentContext.ConfidenceHint;
+        ConfidenceHint = ConfidenceHintFor(_currentContext);
         RaisePropertyChanged(nameof(CanSpeakSelection));
         RaisePropertyChanged(nameof(PreviewLabel));
         RaisePropertyChanged(nameof(SupportsReaderActionSwitching));
@@ -690,7 +690,25 @@ public sealed class AppViewModel : ObservableObject
     private void UpdateContextMetadata(ContextInfo? context)
     {
         SourceBadge = context?.ContextBadge ?? string.Empty;
-        ConfidenceHint = context?.ConfidenceHint;
+        ConfidenceHint = ConfidenceHintFor(context);
+    }
+
+    /// <summary>A note that the surrounding text couldn't be read. Shown only when it can change
+    /// the answer: for a word or short phrase, with "use context" on. A passage carries its own
+    /// context, and with the setting off the user asked for the selection on its own.</summary>
+    private string? ConfidenceHintFor(ContextInfo? context)
+    {
+        if (context is null || context.CaptureKind == CaptureKind.Screenshot || !_settingsManager.UseContext)
+            return null;
+        if (!PromptBuilder.IsShortSelection(context.SelectedText))
+            return null;
+
+        return context.ContextConfidence switch
+        {
+            ContextConfidence.Full => null,
+            ContextConfidence.Partial => Strings.OverlayHintPartialContext,
+            _ => Strings.OverlayHintNoContext
+        };
     }
 
     private void StopSpeech()

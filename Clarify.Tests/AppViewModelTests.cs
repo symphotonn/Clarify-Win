@@ -1,4 +1,5 @@
 using Clarify.Windows.Models;
+using Clarify.Windows.Resources;
 using Clarify.Windows.Services;
 using Clarify.Windows.ViewModels;
 using Xunit;
@@ -50,6 +51,39 @@ public sealed class AppViewModelTests : IDisposable
         Assert.Equal(ReaderModeDefaults.SimplifyId, viewModel.CurrentMode.Id);
     }
 
+    [Theory]
+    [InlineData("The committee postponed the vote until every member had read the full report.", true, null)]
+    [InlineData("entropy", false, null)]
+    [InlineData("entropy", true, "no-context")]
+    public async Task ConfidenceHint_ShowsOnlyForShortSelections_WithContextOn(string selected, bool useContext, string? expected)
+    {
+        Directory.CreateDirectory(_tempDirectory);
+        var captureService = new FakeTextCaptureService(new ContextInfo(
+            CaptureKind: CaptureKind.TextSelection,
+            SelectedText: selected,
+            AppName: "Edge",
+            WindowTitle: "Article",
+            SurroundingTextBefore: null,
+            SurroundingTextAfter: null,
+            CaptureMethod: CaptureMethod.Clipboard,
+            ContextConfidence: ContextConfidence.SelectionOnly,
+            AnchorX: 10,
+            AnchorY: 20));
+        var settings = new SettingsManager(Path.Combine(_tempDirectory, "settings.json"));
+        await settings.UpdateAsync(s =>
+        {
+            s.ApiKey = "test-key";
+            s.UseContext = useContext;
+        });
+
+        var viewModel = new AppViewModel(captureService, new FakeScreenshotCaptureService(null), new FakeStreamingClient(),
+            settings, new HistoryStore(Path.Combine(_tempDirectory, "history.json")), new FakeSpeechService());
+
+        await viewModel.HandleHotkeyAsync();
+
+        Assert.Equal(expected is null ? null : Strings.OverlayHintNoContext, viewModel.ConfidenceHint);
+    }
+
     [Fact]
     public async Task HandleHotkeyAsync_SetsLowConfidenceHint_ForSelectionOnlyContext()
     {
@@ -75,7 +109,7 @@ public sealed class AppViewModelTests : IDisposable
 
         await viewModel.HandleHotkeyAsync();
 
-        Assert.Equal("Answer is based only on the selected text.", viewModel.ConfidenceHint);
+        Assert.Equal(Strings.OverlayHintNoContext, viewModel.ConfidenceHint);
         Assert.Contains("Edge", viewModel.SourceBadge);
         Assert.True(viewModel.CanSpeakSelection);
     }
