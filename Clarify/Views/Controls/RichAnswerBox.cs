@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Documents;
+using System.Windows.Media;
 using Clarify.Windows.Utilities;
 
 namespace Clarify.Windows.Views.Controls;
@@ -19,6 +20,8 @@ public sealed class RichAnswerBox : RichTextBox
     public static readonly DependencyProperty LineSpacingProperty = DependencyProperty.Register(
         nameof(LineSpacing), typeof(double), typeof(RichAnswerBox),
         new PropertyMetadata(1.45, (d, _) => ((RichAnswerBox)d).Rebuild()));
+
+    private static readonly FontFamily CodeFont = new("Cascadia Mono, Consolas");
 
     private FormattedAnswer _answer = new([], null);
     private bool _showCursor;
@@ -95,6 +98,10 @@ public sealed class RichAnswerBox : RichTextBox
                 var run = new Run(span.Text);
                 if (span.Bold)
                     run.FontWeight = FontWeights.SemiBold;
+                if (span.Italic)
+                    run.FontStyle = FontStyles.Italic;
+                if (span.Code)
+                    run.FontFamily = CodeFont;
                 paragraph.Inlines.Add(run);
             }
 
