@@ -178,4 +178,9 @@ internal static class NativeMethods
     // DPI
     [DllImport("user32.dll")]
     internal static extern uint GetDpiForWindow(IntPtr hwnd);
+
+    [DllImport("user32.dll")]
+    internal static extern short GetAsyncKeyState(int vKey);
+
+    internal const int VkControl = 0x11;
 }

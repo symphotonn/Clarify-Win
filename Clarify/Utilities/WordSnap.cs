@@ -27,7 +27,7 @@ public static class WordSnap
         return (start, end - start);
     }
 
-    private static bool IsWordChar(char c) => char.IsLetterOrDigit(c) && !IsSpacelessScript(c);
+    public static bool IsWordChar(char c) => char.IsLetterOrDigit(c) && !IsSpacelessScript(c);
 
     // CJK ideographs, kana, Hangul and their punctuation/fullwidth forms.
     private static bool IsSpacelessScript(char c) =>

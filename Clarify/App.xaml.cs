@@ -285,7 +285,30 @@ public partial class App : Application
         var window = new OverlayWindow();
         window.Bind(_viewModel!);
         window.ManualPlacementCommitted += OnOverlayManualPlacementCommitted;
+        var settings = _settingsManager!.Settings;
+        window.ApplySizePreferences(new OverlaySizePreferences(
+            settings.OverlayWidth, settings.OverlayMaxHeight, settings.OverlayTextScale));
+        window.SizePreferencesChanged += OnOverlaySizePreferencesChanged;
         return window;
+    }
+
+    private async void OnOverlaySizePreferencesChanged(object? sender, OverlaySizePreferences preferences)
+    {
+        if (_settingsManager is null) return;
+
+        try
+        {
+            await _settingsManager.UpdateAsync(settings =>
+            {
+                settings.OverlayWidth = Math.Round(preferences.Width);
+                settings.OverlayMaxHeight = Math.Round(preferences.MaxHeight);
+                settings.OverlayTextScale = preferences.TextScale;
+            });
+        }
+        catch (Exception ex)
+        {
+            Logger.Warn($"Could not save the overlay size: {ex.Message}");
+        }
     }
 
     private async void OnOverlayManualPlacementCommitted(object? sender, EventArgs e)

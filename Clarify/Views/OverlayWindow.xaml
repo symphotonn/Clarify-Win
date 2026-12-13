@@ -4,6 +4,7 @@
         xmlns:controls="clr-namespace:Clarify.Windows.Views.Controls"
         xmlns:models="clr-namespace:Clarify.Windows.Models"
         xmlns:res="clr-namespace:Clarify.Windows.Resources"
+        xmlns:sys="clr-namespace:System;assembly=mscorlib"
         WindowStyle="None"
         AllowsTransparency="True"
         Background="Transparent"
@@ -16,6 +17,10 @@
         ShowActivated="False">
 
     <Window.Resources>
+        <!-- Answer text sizes; scaled by Ctrl + mouse wheel (see ApplyTextScale). -->
+        <sys:Double x:Key="OverlayReadingSize">14</sys:Double>
+        <sys:Double x:Key="OverlayBodySize">13</sys:Double>
+
         <!-- The overlay signals focus with colored rings (button templates); the default
              dotted Win32 focus rectangle on scrollers/lists is never wanted. -->
         <Style TargetType="ScrollViewer">
@@ -26,6 +31,7 @@
         </Style>
     </Window.Resources>
 
+    <Grid>
     <Border x:Name="OuterBorder"
             CornerRadius="{StaticResource RadiusLg}"
             Margin="8"
@@ -42,8 +48,13 @@
         </Border.RenderTransform>
 
         <Grid>
-        <StackPanel>
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
             <Border x:Name="TitleBar"
+                    Grid.Row="0"
                     Height="28"
                     Margin="0,0,0,12"
                     Background="Transparent"
@@ -73,16 +84,26 @@
                             Click="OnCloseClick">
                         <TextBlock Text="&#xE711;" FontFamily="Segoe MDL2 Assets" FontSize="10" />
                     </Button>
+                    <Button x:Name="PinButton"
+                            DockPanel.Dock="Right"
+                            Style="{StaticResource SubtleButton}"
+                            Padding="6,2"
+                            Margin="0,0,2,0"
+                            VerticalAlignment="Center"
+                            Focusable="False"
+                            Click="OnPinClick">
+                        <TextBlock x:Name="PinGlyph" Text="&#xE718;" FontFamily="Segoe MDL2 Assets" FontSize="11" />
+                    </Button>
                 </DockPanel>
             </Border>
 
-            <Grid>
+            <Grid Grid.Row="1">
                 <StackPanel x:Name="LoadingPanel" Visibility="Collapsed">
                     <controls:ShimmerControl Margin="0,4,0,4" />
                 </StackPanel>
 
-                <StackPanel x:Name="ResultPanel" Visibility="Collapsed">
-                    <StackPanel Margin="0,0,0,10">
+                <DockPanel x:Name="ResultPanel" Visibility="Collapsed">
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
                         <!-- Underline tabs, built from the user's enabled modes (see RebuildModeTabs). -->
                         <StackPanel x:Name="ModeTabsPanel" Orientation="Horizontal" Margin="0,0,0,12" />
 
@@ -95,7 +116,7 @@
                                     Background="{DynamicResource ClarifySurface}"
                                     Padding="9,4"
                                     Margin="8,0,0,0"
-                                    VerticalAlignment="Center"
+                                    VerticalAlignment="Top"
                                     AutomationProperties.Name="{x:Static res:Strings.OverlayHearName}"
                                     Click="OnHearClick"
                                     Visibility="Collapsed">
@@ -116,8 +137,8 @@
                                     DockPanel.Dock="Left"
                                     Style="{StaticResource SubtleButton}"
                                     Padding="4,2"
-                                    Margin="0,0,6,0"
-                                    VerticalAlignment="Center"
+                                    Margin="0,-1,6,0"
+                                    VerticalAlignment="Top"
                                     AutomationProperties.Name="{x:Static res:Strings.OverlaySpeakSelectionName}"
                                     Click="OnSpeakSelectionClick"
                                     Visibility="Collapsed">
@@ -127,13 +148,10 @@
                                            FontSize="{StaticResource FontCaption}"
                                            VerticalAlignment="Center" />
                             </Button>
-                            <TextBlock x:Name="PreviewContentBlock"
-                                       Foreground="{DynamicResource ClarifyTertiary}"
-                                       FontSize="{StaticResource FontCaption}"
-                                       FontWeight="SemiBold"
-                                       VerticalAlignment="Center"
-                                       TextTrimming="CharacterEllipsis"
-                                       Visibility="Collapsed" />
+                            <controls:SourceTextView x:Name="ResultSource"
+                                                     VerticalAlignment="Top"
+                                                     Margin="0,2,0,0"
+                                                     Visibility="Collapsed" />
                         </DockPanel>
 
                         <TextBlock x:Name="ConfidenceHintBlock"
@@ -144,22 +162,10 @@
                                    Visibility="Collapsed" />
                     </StackPanel>
 
-                    <ScrollViewer MaxHeight="340" VerticalScrollBarVisibility="Auto">
-                        <TextBox x:Name="ExplanationBlock"
-                                 Style="{StaticResource SelectableText}"
-                                 FontSize="{StaticResource FontReading}"
-                                 TextBlock.LineHeight="21"
-                                 PreviewMouseLeftButtonDown="OnSelectableTextMouseDown"
-                                 AutomationProperties.LiveSetting="Polite" />
-                    </ScrollViewer>
-
-                    <!-- Full-bleed footer divider, shown with the action row. -->
-                    <Border Height="1"
-                            Background="{DynamicResource ClarifyDivider}"
-                            Margin="-16,12,-16,0"
-                            Visibility="{Binding Visibility, ElementName=ActionRow}" />
-
+                    <!-- Action row and its full-bleed divider sit at the bottom; the explanation fills
+                         the space between, so a taller window shows more of it. -->
                     <StackPanel x:Name="ActionRow"
+                                DockPanel.Dock="Bottom"
                                 Orientation="Horizontal"
                                 Margin="0,12,0,0"
                                 Visibility="Collapsed">
@@ -193,18 +199,92 @@
                             </StackPanel>
                         </Button>
                     </StackPanel>
-                </StackPanel>
 
-                <StackPanel x:Name="ChatPanel" Visibility="Collapsed">
+                    <Border DockPanel.Dock="Bottom"
+                            Height="1"
+                            Background="{DynamicResource ClarifyDivider}"
+                            Margin="-16,12,-16,0"
+                            Visibility="{Binding Visibility, ElementName=ActionRow}" />
+
+                    <ScrollViewer x:Name="ExplanationScroller" VerticalScrollBarVisibility="Auto">
+                        <controls:RichAnswerBox x:Name="ExplanationBlock"
+                                                Style="{StaticResource SelectableRichText}"
+                                                FontSize="{DynamicResource OverlayReadingSize}"
+                                                LineSpacing="1.5"
+                                                AutomationProperties.LiveSetting="Polite" />
+                    </ScrollViewer>
+                </DockPanel>
+
+                <DockPanel x:Name="ChatPanel" Visibility="Collapsed">
                     <!-- The text the user originally captured, so the conversation keeps its subject. -->
-                    <TextBlock x:Name="ChatSourceBlock"
-                               Margin="0,0,0,10"
-                               Foreground="{DynamicResource ClarifyTertiary}"
-                               FontSize="{StaticResource FontCaption}"
-                               FontWeight="SemiBold"
-                               TextTrimming="CharacterEllipsis"
-                               Visibility="Collapsed" />
-                    <ScrollViewer x:Name="ChatScroller" MaxHeight="300" VerticalScrollBarVisibility="Auto">
+                    <controls:SourceTextView x:Name="ChatSource"
+                                             DockPanel.Dock="Top"
+                                             Margin="0,0,0,10"
+                                             Visibility="Collapsed" />
+                    <Border DockPanel.Dock="Bottom"
+                            Background="{DynamicResource ClarifySurface}"
+                            CornerRadius="8"
+                            Padding="8"
+                            Margin="0,8,0,0">
+                        <StackPanel>
+                        <!-- Pending quote from "Ask about this": sent with the next question, × removes it. -->
+                        <DockPanel x:Name="QuoteChip" Margin="0,0,0,8" Visibility="Collapsed">
+                            <Button DockPanel.Dock="Right"
+                                    Style="{StaticResource SubtleButton}"
+                                    Padding="5,2"
+                                    Margin="6,0,0,0"
+                                    VerticalAlignment="Top"
+                                    Focusable="False"
+                                    AutomationProperties.Name="{x:Static res:Strings.OverlayQuoteRemoveName}"
+                                    ToolTip="{x:Static res:Strings.OverlayQuoteRemoveName}"
+                                    Click="OnRemoveQuoteClick">
+                                <TextBlock Text="&#xE711;" FontFamily="Segoe MDL2 Assets" FontSize="9" />
+                            </Button>
+                            <Border BorderBrush="{DynamicResource ClarifyButton}"
+                                    BorderThickness="2,0,0,0"
+                                    Padding="8,0,0,0">
+                                <TextBlock x:Name="QuoteChipText"
+                                           TextWrapping="Wrap"
+                                           TextTrimming="CharacterEllipsis"
+                                           MaxHeight="54"
+                                           Foreground="{DynamicResource ClarifyTertiary}"
+                                           FontSize="{StaticResource FontCaption}" />
+                            </Border>
+                        </DockPanel>
+                        <Grid>
+                            <TextBox x:Name="ChatInputBox"
+                                     Background="Transparent"
+                                     BorderThickness="0"
+                                     Foreground="{DynamicResource ClarifyBody}"
+                                     CaretBrush="{DynamicResource ClarifyBody}"
+                                     FontSize="{DynamicResource OverlayBodySize}"
+                                     AcceptsReturn="False"
+                                     AutomationProperties.Name="{x:Static res:Strings.OverlayChatInputName}"
+                                     AutomationProperties.HelpText="{x:Static res:Strings.OverlayChatInputHelp}" />
+                            <!-- Watermark: shown only while the box is empty; clicks pass through to the TextBox. -->
+                            <TextBlock x:Name="ChatPlaceholder"
+                                       Text="{x:Static res:Strings.OverlayChatInputPlaceholder}"
+                                       IsHitTestVisible="False"
+                                       VerticalAlignment="Center"
+                                       Margin="2,0,0,0"
+                                       Foreground="{DynamicResource ClarifyTertiary}"
+                                       FontSize="{DynamicResource OverlayBodySize}">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Text, ElementName=ChatInputBox}" Value="">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <ScrollViewer x:Name="ChatScroller" VerticalScrollBarVisibility="Auto">
                         <ItemsControl x:Name="ChatMessages">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate DataType="{x:Type models:ConversationMessage}">
@@ -244,78 +324,17 @@
                                                            Foreground="{DynamicResource ClarifyTertiary}"
                                                            FontSize="{StaticResource FontCaption}" />
                                             </Border>
-                                            <TextBox Text="{Binding Content, Mode=OneWay}"
-                                                     Style="{StaticResource SelectableText}"
-                                                     FontSize="{StaticResource FontBody}" />
+                                            <controls:RichAnswerBox Text="{Binding Content, Mode=OneWay}"
+                                                                    Style="{StaticResource SelectableRichText}"
+                                                                    FontSize="{DynamicResource OverlayBodySize}"
+                                                                    LineSpacing="1.4" />
                                         </StackPanel>
                                     </Border>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                     </ScrollViewer>
-
-                    <Border Background="{DynamicResource ClarifySurface}"
-                            CornerRadius="8"
-                            Padding="8"
-                            Margin="0,8,0,0">
-                        <StackPanel>
-                        <!-- Pending quote from "Ask about this": sent with the next question, × removes it. -->
-                        <DockPanel x:Name="QuoteChip" Margin="0,0,0,8" Visibility="Collapsed">
-                            <Button DockPanel.Dock="Right"
-                                    Style="{StaticResource SubtleButton}"
-                                    Padding="5,2"
-                                    Margin="6,0,0,0"
-                                    VerticalAlignment="Top"
-                                    Focusable="False"
-                                    AutomationProperties.Name="{x:Static res:Strings.OverlayQuoteRemoveName}"
-                                    ToolTip="{x:Static res:Strings.OverlayQuoteRemoveName}"
-                                    Click="OnRemoveQuoteClick">
-                                <TextBlock Text="&#xE711;" FontFamily="Segoe MDL2 Assets" FontSize="9" />
-                            </Button>
-                            <Border BorderBrush="{DynamicResource ClarifyButton}"
-                                    BorderThickness="2,0,0,0"
-                                    Padding="8,0,0,0">
-                                <TextBlock x:Name="QuoteChipText"
-                                           TextWrapping="Wrap"
-                                           TextTrimming="CharacterEllipsis"
-                                           MaxHeight="54"
-                                           Foreground="{DynamicResource ClarifyTertiary}"
-                                           FontSize="{StaticResource FontCaption}" />
-                            </Border>
-                        </DockPanel>
-                        <Grid>
-                            <TextBox x:Name="ChatInputBox"
-                                     Background="Transparent"
-                                     BorderThickness="0"
-                                     Foreground="{DynamicResource ClarifyBody}"
-                                     CaretBrush="{DynamicResource ClarifyBody}"
-                                     FontSize="{StaticResource FontBody}"
-                                     AcceptsReturn="False"
-                                     AutomationProperties.Name="{x:Static res:Strings.OverlayChatInputName}"
-                                     AutomationProperties.HelpText="{x:Static res:Strings.OverlayChatInputHelp}" />
-                            <!-- Watermark: shown only while the box is empty; clicks pass through to the TextBox. -->
-                            <TextBlock x:Name="ChatPlaceholder"
-                                       Text="{x:Static res:Strings.OverlayChatInputPlaceholder}"
-                                       IsHitTestVisible="False"
-                                       VerticalAlignment="Center"
-                                       Margin="2,0,0,0"
-                                       Foreground="{DynamicResource ClarifyTertiary}"
-                                       FontSize="{StaticResource FontBody}">
-                                <TextBlock.Style>
-                                    <Style TargetType="TextBlock">
-                                        <Setter Property="Visibility" Value="Collapsed" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding Text, ElementName=ChatInputBox}" Value="">
-                                                <Setter Property="Visibility" Value="Visible" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </TextBlock.Style>
-                            </TextBlock>
-                        </Grid>
-                        </StackPanel>
-                    </Border>
-                </StackPanel>
+                </DockPanel>
 
                 <StackPanel x:Name="ErrorPanel" Visibility="Collapsed">
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
@@ -341,7 +360,7 @@
                             Click="OnRetryClick" />
                 </StackPanel>
             </Grid>
-        </StackPanel>
+        </Grid>
 
         <!-- Floats over the content: a small "Ask" chip appears just above text the user selects
              in an answer and quotes it into the follow-up box (see ShowAskButton). -->
@@ -371,4 +390,17 @@
         </Canvas>
         </Grid>
     </Border>
+
+    <!-- Resize handles along the edges and corners (see OnResizeDragStarted). -->
+    <Grid x:Name="ResizeGrips">
+        <Thumb Tag="L" Style="{StaticResource ResizeGrip}" Width="11" HorizontalAlignment="Left" Margin="0,20" Cursor="SizeWE" DragStarted="OnResizeDragStarted" DragDelta="OnResizeDragDelta" DragCompleted="OnResizeDragCompleted" />
+        <Thumb Tag="R" Style="{StaticResource ResizeGrip}" Width="11" HorizontalAlignment="Right" Margin="0,20" Cursor="SizeWE" DragStarted="OnResizeDragStarted" DragDelta="OnResizeDragDelta" DragCompleted="OnResizeDragCompleted" />
+        <Thumb Tag="T" Style="{StaticResource ResizeGrip}" Height="10" VerticalAlignment="Top" Margin="20,0" Cursor="SizeNS" DragStarted="OnResizeDragStarted" DragDelta="OnResizeDragDelta" DragCompleted="OnResizeDragCompleted" />
+        <Thumb Tag="B" Style="{StaticResource ResizeGrip}" Height="11" VerticalAlignment="Bottom" Margin="20,0" Cursor="SizeNS" DragStarted="OnResizeDragStarted" DragDelta="OnResizeDragDelta" DragCompleted="OnResizeDragCompleted" />
+        <Thumb Tag="TL" Style="{StaticResource ResizeGrip}" Width="20" Height="20" HorizontalAlignment="Left" VerticalAlignment="Top" Cursor="SizeNWSE" DragStarted="OnResizeDragStarted" DragDelta="OnResizeDragDelta" DragCompleted="OnResizeDragCompleted" />
+        <Thumb Tag="TR" Style="{StaticResource ResizeGrip}" Width="20" Height="20" HorizontalAlignment="Right" VerticalAlignment="Top" Cursor="SizeNESW" DragStarted="OnResizeDragStarted" DragDelta="OnResizeDragDelta" DragCompleted="OnResizeDragCompleted" />
+        <Thumb Tag="BL" Style="{StaticResource ResizeGrip}" Width="20" Height="20" HorizontalAlignment="Left" VerticalAlignment="Bottom" Cursor="SizeNESW" DragStarted="OnResizeDragStarted" DragDelta="OnResizeDragDelta" DragCompleted="OnResizeDragCompleted" />
+        <Thumb Tag="BR" Style="{StaticResource ResizeGrip}" Width="20" Height="20" HorizontalAlignment="Right" VerticalAlignment="Bottom" Cursor="SizeNWSE" DragStarted="OnResizeDragStarted" DragDelta="OnResizeDragDelta" DragCompleted="OnResizeDragCompleted" />
+    </Grid>
+    </Grid>
 </Window>

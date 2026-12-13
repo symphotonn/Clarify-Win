@@ -98,6 +98,12 @@
   <data name="OverlayQuoteRemoveName" xml:space="preserve"><value>Retirer la citation</value></data>
   <data name="OverlayQuotePlaceholder" xml:space="preserve"><value>Question sur le passage cité…</value></data>
   <data name="OverlayQuoteDefaultQuestion" xml:space="preserve"><value>Explique ce passage.</value></data>
+  <data name="OverlayShowMore" xml:space="preserve"><value>Afficher plus ▾</value></data>
+  <data name="OverlayShowLess" xml:space="preserve"><value>Afficher moins ▴</value></data>
+  <data name="OverlayPinName" xml:space="preserve"><value>Épingler</value></data>
+  <data name="OverlayUnpinName" xml:space="preserve"><value>Désépingler</value></data>
+  <data name="OverlayPinHelp" xml:space="preserve"><value>Épingler : garder la fenêtre ouverte à cet endroit pour les prochaines recherches</value></data>
+  <data name="OverlayUnpinHelp" xml:space="preserve"><value>Désépingler : la fenêtre suit de nouveau votre sélection</value></data>
   <data name="OverlayStopReading" xml:space="preserve"><value>Arrêter la lecture</value></data>
   <data name="OverlayMore" xml:space="preserve"><value>Plus ▾</value></data>
   <data name="OverlayMoreModesName" xml:space="preserve"><value>Plus de modes</value></data>

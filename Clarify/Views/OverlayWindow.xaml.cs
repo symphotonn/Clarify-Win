@@ -1,6 +1,8 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
@@ -11,6 +13,7 @@ using Clarify.Windows.Resources;
 using Clarify.Windows.Services;
 using Clarify.Windows.Utilities;
 using Clarify.Windows.ViewModels;
+using Clarify.Windows.Views.Controls;
 
 namespace Clarify.Windows.Views;
 
@@ -18,6 +21,23 @@ public partial class OverlayWindow : Window
 {
     public const double PreferredWidth = 380;
     public const double PreferredHeight = 320;
+
+    /// <summary>Tallest the overlay grows to fit an answer until the user resizes it.</summary>
+    public const double DefaultMaxHeight = 560;
+
+    private const double MinOverlayWidth = 300;
+    private const double MinOverlayHeight = 180;
+    private const double MinTextScale = 0.8;
+    private const double MaxTextScale = 1.6;
+    private const double TextScaleStep = 0.1;
+    private const double ReadingFontSize = 14;
+    private const double BodyFontSize = 13;
+
+    private double _userWidth = PreferredWidth;
+    private double _userMaxHeight = DefaultMaxHeight;
+    private double _textScale = 1.0;
+    private bool _isPinned;
+    private string? _pronunciation;
 
     private AppViewModel? _viewModel;
     private bool _isNonActivating = true;
@@ -40,6 +60,8 @@ public partial class OverlayWindow : Window
     {
         InitializeComponent();
         Width = PreferredWidth;
+        MaxHeight = DefaultMaxHeight;
+        UpdatePinVisual();
 
         // Selecting text in any answer (the explanation or a chat bubble) offers "Ask about this".
         AddHandler(System.Windows.Controls.Primitives.TextBoxBase.SelectionChangedEvent,
@@ -47,9 +69,26 @@ public partial class OverlayWindow : Window
         AddHandler(PreviewMouseLeftButtonUpEvent, new MouseButtonEventHandler(OnAnswerMouseUp), true);
         AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler(OnAnyScrollChanged));
         ChatInputBox.GotKeyboardFocus += (_, _) => HideAskButton(); // moved on to typing
+        AddHandler(PreviewMouseLeftButtonDownEvent, new MouseButtonEventHandler(OnAnyPreviewMouseDown), true);
     }
 
     public event EventHandler? ManualPlacementCommitted;
+
+    /// <summary>Raised when the user resizes the overlay or changes its text size, so the choice
+    /// can be saved and reused.</summary>
+    public event EventHandler<OverlaySizePreferences>? SizePreferencesChanged;
+
+    /// <summary>Applies saved size preferences (0 or out-of-range values fall back to defaults).</summary>
+    public void ApplySizePreferences(OverlaySizePreferences preferences)
+    {
+        _userWidth = preferences.Width >= MinOverlayWidth ? preferences.Width : PreferredWidth;
+        _userMaxHeight = preferences.MaxHeight >= MinOverlayHeight ? preferences.MaxHeight : DefaultMaxHeight;
+        _textScale = preferences.TextScale is >= MinTextScale and <= MaxTextScale ? preferences.TextScale : 1.0;
+        Width = _userWidth;
+        if (SizeToContent == SizeToContent.Height)
+            MaxHeight = _userMaxHeight;
+        ApplyTextScale();
+    }
 
     public void Bind(AppViewModel viewModel)
     {
@@ -105,8 +144,15 @@ public partial class OverlayWindow : Window
         if (!_isNonActivating && _viewModel?.Phase != OverlayPhase.Chat)
             ApplyNonActivating(true);
 
-        Left = placement.Left;
-        Top = placement.Top;
+        // A pinned overlay that is already open stays where the user put it.
+        var keepPosition = _isPinned && IsVisible;
+        FitToContent(placement.WorkArea);
+
+        if (!keepPosition)
+        {
+            Left = placement.Left;
+            Top = placement.Top;
+        }
 
         if (!IsVisible)
         {
@@ -120,8 +166,11 @@ public partial class OverlayWindow : Window
 
         Dispatcher.BeginInvoke(() =>
         {
+            var workArea = keepPosition
+                ? _placementResolver.GetMonitorWorkAreaForOverlay(Left, Top, PlacementWidth, PlacementHeight)
+                : placement.WorkArea;
             var clamped = OverlayPlacementResolver.ClampToWorkArea(
-                placement.WorkArea,
+                workArea,
                 Left,
                 Top,
                 PlacementWidth,
@@ -130,7 +179,25 @@ public partial class OverlayWindow : Window
             Top = clamped.Top;
         }, DispatcherPriority.Loaded);
 
-        InstallKeyboardHook();
+        // Pinned, the overlay stays open alongside other work, so it leaves the keyboard alone:
+        // its shortcuts work once it is clicked.
+        if (!_isPinned)
+            InstallKeyboardHook();
+    }
+
+    /// <summary>Back to sizing by content: the saved width, and as tall as the answer needs up to
+    /// the saved height (both kept within the screen).</summary>
+    private void FitToContent(MonitorWorkArea workArea)
+    {
+        var maxWidth = Math.Max(MinOverlayWidth, workArea.Right - workArea.Left);
+        var maxHeight = Math.Max(MinOverlayHeight, workArea.Bottom - workArea.Top);
+        Width = Math.Min(_userWidth, maxWidth);
+        MaxHeight = Math.Min(_userMaxHeight, maxHeight);
+        if (SizeToContent != SizeToContent.Height)
+        {
+            ClearValue(HeightProperty);
+            SizeToContent = SizeToContent.Height;
+        }
     }
 
     public void ActivateForChat()
@@ -146,7 +213,8 @@ public partial class OverlayWindow : Window
     public void DeactivateFromChat()
     {
         ApplyNonActivating(true);
-        InstallKeyboardHook();
+        if (!_isPinned)
+            InstallKeyboardHook();
     }
 
     public void DismissOverlay()
@@ -208,8 +276,8 @@ public partial class OverlayWindow : Window
                     break;
                 case 0x43 when ctrlDown && phase == OverlayPhase.Result:
                     // Copy what the user selected in the explanation, or all of it when nothing is.
-                    if (ExplanationBlock.SelectionLength > 0)
-                        CopyTextToClipboard(ExplanationBlock.SelectedText);
+                    if (ExplanationBlock.HasSelection)
+                        CopyTextToClipboard(ExplanationBlock.Selection.Text);
                     else
                         _viewModel!.CopyToClipboard();
                     ShowCopyFeedback();
@@ -261,8 +329,15 @@ public partial class OverlayWindow : Window
     private void UpdateDisplayText()
     {
         if (_viewModel is null) return;
-        var text = _viewModel.ExplanationText;
-        ExplanationBlock.Text = _cursorVisible ? text + " ▎" : text;
+
+        // A leading pronunciation line moves up next to the quoted word.
+        var answer = AnswerFormatter.Format(_viewModel.ExplanationText, liftPronunciation: true);
+        ExplanationBlock.Show(answer, showCursor: _cursorVisible);
+        if (answer.Pronunciation != _pronunciation)
+        {
+            _pronunciation = answer.Pronunciation;
+            SyncSourceText();
+        }
     }
 
     private void ShowCopyFeedback()
@@ -405,6 +480,18 @@ public partial class OverlayWindow : Window
     {
         if (_viewModel is null) return;
 
+        if (Keyboard.Modifiers == ModifierKeys.Control && e.Key is Key.OemPlus or Key.Add or Key.OemMinus or Key.Subtract or Key.D0 or Key.NumPad0)
+        {
+            ChangeTextScale(e.Key switch
+            {
+                Key.OemPlus or Key.Add => TextScaleStep,
+                Key.OemMinus or Key.Subtract => -TextScaleStep,
+                _ => 0
+            });
+            e.Handled = true;
+            return;
+        }
+
         switch (e.Key)
         {
             case Key.Escape:
@@ -438,11 +525,21 @@ public partial class OverlayWindow : Window
         }
     }
 
-    protected override void OnDeactivated(EventArgs e)
+    // Clicking another window no longer closes the chat: the user can check the page they are
+    // reading and come back. Esc (in the overlay) or × closes it.
+
+    protected override void OnPreviewMouseWheel(MouseWheelEventArgs e)
     {
-        base.OnDeactivated(e);
-        if (_viewModel?.Phase == OverlayPhase.Chat)
-            DismissOverlay();
+        // Ctrl + wheel zooms the answer text. The overlay often isn't focused, so ask Windows
+        // directly whether Ctrl is down rather than trusting WPF's keyboard state.
+        if ((NativeMethods.GetAsyncKeyState(NativeMethods.VkControl) & 0x8000) != 0)
+        {
+            ChangeTextScale(e.Delta > 0 ? TextScaleStep : -TextScaleStep);
+            e.Handled = true;
+            return;
+        }
+
+        base.OnPreviewMouseWheel(e);
     }
 
     protected override void OnClosed(EventArgs e)
@@ -503,11 +600,12 @@ public partial class OverlayWindow : Window
     }
 
     /// <summary>The overlay opens without taking focus, so the app being read keeps it. Selecting
-    /// text needs focus, so the first click into the explanation makes the overlay a normal,
-    /// focusable window; <see cref="ShowAtPlacement"/> restores the non-activating style next time.</summary>
-    private void OnSelectableTextMouseDown(object sender, MouseButtonEventArgs e)
+    /// text needs focus, so the first click into any answer or quoted text makes the overlay a
+    /// normal, focusable window; <see cref="ShowAtPlacement"/> restores the non-activating style
+    /// next time.</summary>
+    private void OnAnyPreviewMouseDown(object sender, MouseButtonEventArgs e)
     {
-        if (!_isNonActivating)
+        if (!_isNonActivating || FindAncestor<TextBoxBase>(e.OriginalSource as DependencyObject) is not { IsReadOnly: true })
             return;
 
         ApplyNonActivating(false);
@@ -537,16 +635,16 @@ public partial class OverlayWindow : Window
 
     // ---- "Ask": select text in an answer, then quote it into a follow-up ----
 
-    private TextBox? _askSource;
+    private TextBoxBase? _askSource;
     private string? _askText;
 
     private void OnAnswerSelectionChanged(object sender, RoutedEventArgs e)
     {
         // Answers are read-only boxes; the chat input is the only editable one and is ignored.
-        if (e.OriginalSource is not TextBox { IsReadOnly: true } box)
+        if (e.OriginalSource is not TextBoxBase { IsReadOnly: true } box)
             return;
 
-        if (box.SelectionLength == 0)
+        if (!HasSelection(box))
         {
             if (_askSource is null || ReferenceEquals(box, _askSource))
                 HideAskButton();
@@ -565,7 +663,7 @@ public partial class OverlayWindow : Window
 
     private void OnAnswerMouseUp(object sender, MouseButtonEventArgs e)
     {
-        if (FindAncestor<TextBox>(e.OriginalSource as DependencyObject) is { IsReadOnly: true } box)
+        if (FindAncestor<TextBoxBase>(e.OriginalSource as DependencyObject) is { IsReadOnly: true } box)
             Dispatcher.BeginInvoke(() => ShowAskButton(box, snapToWords: true), DispatcherPriority.Input);
     }
 
@@ -578,31 +676,26 @@ public partial class OverlayWindow : Window
     /// <summary>Shows the "Ask" chip just above the selection, centred on it when it sits on one
     /// line (below it only when there's no room above), so it never covers the text being read
     /// next. A mouse selection is first widened to whole words.</summary>
-    private void ShowAskButton(TextBox box, bool snapToWords = false)
+    private void ShowAskButton(TextBoxBase box, bool snapToWords = false)
     {
         if (_viewModel?.Phase is not (OverlayPhase.Result or OverlayPhase.Chat) || !box.IsVisible)
             return;
 
-        var (start, length) = snapToWords
-            ? WordSnap.Expand(box.Text, box.SelectionStart, box.SelectionLength)
-            : (box.SelectionStart, box.SelectionLength);
-        if (length == 0 || string.IsNullOrWhiteSpace(box.Text.Substring(start, length)))
+        var selection = box switch
+        {
+            TextBox text => SnapSelection(text, snapToWords),
+            RichTextBox rich => SnapSelection(rich, snapToWords),
+            _ => null
+        };
+        if (selection is not { } found)
         {
             HideAskButton();
             return;
         }
 
-        if (start != box.SelectionStart || length != box.SelectionLength)
-            box.Select(start, length); // the highlight shows exactly what will be quoted
-
-        var first = box.GetRectFromCharacterIndex(start);
-        var last = box.GetRectFromCharacterIndex(start + length - 1, trailingEdge: true);
-        if (first.IsEmpty || last.IsEmpty)
-            return;
-
         var toLayer = box.TransformToVisual(SelectionLayer);
-        var top = toLayer.TransformBounds(first);
-        var bottom = toLayer.TransformBounds(last);
+        var top = toLayer.TransformBounds(found.First);
+        var bottom = toLayer.TransformBounds(found.Last);
 
         AskButton.Visibility = Visibility.Visible;
         AskButton.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
@@ -620,7 +713,100 @@ public partial class OverlayWindow : Window
         Canvas.SetTop(AskButton, Math.Clamp(y, 0, maxY));
 
         _askSource = box;
-        _askText = box.Text.Substring(start, length).Trim();
+        _askText = found.Text;
+    }
+
+    private readonly record struct AnswerSelection(string Text, Rect First, Rect Last);
+
+    /// <summary>The selection in a plain text box (widened to whole words for a mouse selection),
+    /// with the bounds of its first and last character; null when nothing usable is selected.</summary>
+    private static AnswerSelection? SnapSelection(TextBox box, bool snapToWords)
+    {
+        var (start, length) = snapToWords
+            ? WordSnap.Expand(box.Text, box.SelectionStart, box.SelectionLength)
+            : (box.SelectionStart, box.SelectionLength);
+        if (length == 0 || string.IsNullOrWhiteSpace(box.Text.Substring(start, length)))
+            return null;
+
+        if (start != box.SelectionStart || length != box.SelectionLength)
+            box.Select(start, length); // the highlight shows exactly what will be quoted
+
+        var first = box.GetRectFromCharacterIndex(start);
+        var last = box.GetRectFromCharacterIndex(start + length - 1, trailingEdge: true);
+        if (first.IsEmpty || last.IsEmpty)
+            return null;
+
+        return new AnswerSelection(box.Text.Substring(start, length).Trim(), first, last);
+    }
+
+    /// <summary>The same for a formatted answer. Words never span a bold label and its text, so
+    /// widening stays within the run the selection starts or ends in.</summary>
+    private static AnswerSelection? SnapSelection(RichTextBox box, bool snapToWords)
+    {
+        if (box.Selection.IsEmpty)
+            return null;
+
+        var start = box.Selection.Start;
+        var end = box.Selection.End;
+        if (snapToWords)
+        {
+            start = WidenToWord(start, LogicalDirection.Backward);
+            end = WidenToWord(end, LogicalDirection.Forward);
+            if (start.CompareTo(box.Selection.Start) != 0 || end.CompareTo(box.Selection.End) != 0)
+                box.Selection.Select(start, end);
+        }
+
+        var text = new TextRange(start, end).Text.Trim();
+        if (text.Length == 0)
+            return null;
+
+        var first = start.GetCharacterRect(LogicalDirection.Forward);
+        var last = end.GetCharacterRect(LogicalDirection.Backward);
+        if (first.IsEmpty || last.IsEmpty)
+            return null;
+
+        return new AnswerSelection(text, first, last);
+    }
+
+    /// <summary>Moves a selection edge out to the end of the word it cuts through, if any.</summary>
+    private static TextPointer WidenToWord(TextPointer edge, LogicalDirection outward)
+    {
+        var inward = outward == LogicalDirection.Backward ? LogicalDirection.Forward : LogicalDirection.Backward;
+        var inside = edge.GetTextInRun(inward);
+        var outside = edge.GetTextInRun(outward);
+        var insideChar = inward == LogicalDirection.Forward ? inside.FirstOrDefault() : inside.LastOrDefault();
+        if (inside.Length == 0 || outside.Length == 0 || !WordSnap.IsWordChar(insideChar))
+            return edge;
+
+        var count = 0;
+        if (outward == LogicalDirection.Backward)
+            while (count < outside.Length && WordSnap.IsWordChar(outside[outside.Length - 1 - count])) count++;
+        else
+            while (count < outside.Length && WordSnap.IsWordChar(outside[count])) count++;
+
+        return count == 0
+            ? edge
+            : edge.GetPositionAtOffset(outward == LogicalDirection.Backward ? -count : count) ?? edge;
+    }
+
+    private static bool HasSelection(TextBoxBase box) => box switch
+    {
+        TextBox text => text.SelectionLength > 0,
+        RichTextBox rich => !rich.Selection.IsEmpty,
+        _ => false
+    };
+
+    private static void ClearSelection(TextBoxBase? box)
+    {
+        switch (box)
+        {
+            case TextBox text:
+                text.Select(text.SelectionStart, 0);
+                break;
+            case RichTextBox rich:
+                rich.Selection.Select(rich.Selection.Start, rich.Selection.Start);
+                break;
+        }
     }
 
     private void HideAskButton()
@@ -645,7 +831,7 @@ public partial class OverlayWindow : Window
         }
         else if (_viewModel.Phase == OverlayPhase.Chat)
         {
-            source?.Select(source.SelectionStart, 0);
+            ClearSelection(source);
             Dispatcher.BeginInvoke(new Action(() => ChatInputBox.Focus()), DispatcherPriority.Input);
         }
         else
@@ -697,6 +883,13 @@ public partial class OverlayWindow : Window
     {
         if (e.LeftButton != MouseButtonState.Pressed)
             return;
+
+        if (e.ClickCount == 2)
+        {
+            ResetSize();
+            e.Handled = true;
+            return;
+        }
 
         _isDragging = true;
         _dragStartCursorScreen = PointToScreen(e.GetPosition(this));
@@ -777,16 +970,7 @@ public partial class OverlayWindow : Window
 
         // One-line context: just the quoted selection. (Source app + capture detail
         // are dropped as noise; degraded-capture warnings still show via ConfidenceHintBlock.)
-        var hasPreview = !string.IsNullOrWhiteSpace(_viewModel.SelectedPreview);
-        var previewText = hasPreview ? $"“{_viewModel.SelectedPreview}”" : string.Empty;
-        var fullText = string.IsNullOrWhiteSpace(_viewModel.SelectedFullText) ? null : _viewModel.SelectedFullText;
-        PreviewContentBlock.Text = previewText;
-        PreviewContentBlock.ToolTip = fullText;
-        PreviewContentBlock.Visibility = hasPreview ? Visibility.Visible : Visibility.Collapsed;
-        // The chat view keeps the original selection in sight too.
-        ChatSourceBlock.Text = previewText;
-        ChatSourceBlock.ToolTip = fullText;
-        ChatSourceBlock.Visibility = PreviewContentBlock.Visibility;
+        SyncSourceText();
         ConfidenceHintBlock.Text = _viewModel.ConfidenceHint;
         ConfidenceHintBlock.Visibility = string.IsNullOrWhiteSpace(_viewModel.ConfidenceHint)
             ? Visibility.Collapsed
@@ -974,6 +1158,157 @@ public partial class OverlayWindow : Window
             _moreButton.Tag = activeInOverflow ? "active" : null;
     }
 
+    /// <summary>Shows the captured selection (folded to two lines, "Show more" for the rest) above
+    /// the explanation and at the top of the chat, with the pronunciation when the answer gave one.</summary>
+    private void SyncSourceText()
+    {
+        if (_viewModel is null) return;
+
+        var hasPreview = !string.IsNullOrWhiteSpace(_viewModel.SelectedPreview);
+        var text = hasPreview
+            ? (string.IsNullOrWhiteSpace(_viewModel.SelectedFullText) ? _viewModel.SelectedPreview : _viewModel.SelectedFullText)
+            : null;
+        var visibility = hasPreview ? Visibility.Visible : Visibility.Collapsed;
+
+        ResultSource.SetText(text, _pronunciation);
+        ResultSource.Visibility = visibility;
+        ChatSource.SetText(text, _pronunciation);
+        ChatSource.Visibility = visibility;
+    }
+
+    // ---- Pin: keep the overlay open and in place ----
+
+    private void OnPinClick(object sender, RoutedEventArgs e)
+    {
+        _isPinned = !_isPinned;
+        UpdatePinVisual();
+
+        if (_isPinned)
+            UninstallKeyboardHook();
+        else if (IsVisible && _viewModel?.Phase is not (null or OverlayPhase.Empty or OverlayPhase.Chat))
+            InstallKeyboardHook();
+    }
+
+    private void UpdatePinVisual()
+    {
+        PinGlyph.Text = _isPinned ? "\uE840" : "\uE718"; // filled pin / outline pin
+        PinGlyph.SetResourceReference(TextBlock.ForegroundProperty, _isPinned ? "ClarifyButton" : "ClarifyTertiary");
+        var name = _isPinned ? Strings.OverlayUnpinName : Strings.OverlayPinName;
+        PinButton.ToolTip = _isPinned ? Strings.OverlayUnpinHelp : Strings.OverlayPinHelp;
+        System.Windows.Automation.AutomationProperties.SetName(PinButton, name);
+        System.Windows.Automation.AutomationProperties.SetHelpText(PinButton, (string)PinButton.ToolTip);
+    }
+
+    // ---- Text size: Ctrl + wheel, Ctrl +/-, Ctrl+0 ----
+
+    private void ChangeTextScale(double step)
+    {
+        var scale = step == 0 ? 1.0 : Math.Round(_textScale + step, 1);
+        scale = Math.Clamp(scale, MinTextScale, MaxTextScale);
+        if (Math.Abs(scale - _textScale) < 0.001)
+            return;
+
+        _textScale = scale;
+        ApplyTextScale();
+        HideAskButton();
+        RaiseSizePreferencesChanged();
+    }
+
+    private void ApplyTextScale()
+    {
+        Resources["OverlayReadingSize"] = Math.Round(ReadingFontSize * _textScale, 1);
+        Resources["OverlayBodySize"] = Math.Round(BodyFontSize * _textScale, 1);
+    }
+
+    // ---- Resizing: drag any edge or corner ----
+
+    private Point _resizeStartCursor;
+    private Rect _resizeStartBounds;
+    private MonitorWorkArea? _resizeWorkArea;
+
+    private void OnResizeDragStarted(object sender, DragStartedEventArgs e)
+    {
+        HideAskButton();
+        _resizeStartCursor = CursorInDips();
+        _resizeStartBounds = new Rect(Left, Top, ActualWidth, ActualHeight);
+        _resizeWorkArea = _placementResolver.GetMonitorWorkAreaForOverlay(Left, Top, ActualWidth, ActualHeight);
+
+        // Take over the height from SizeToContent so the window follows the mouse exactly.
+        SizeToContent = SizeToContent.Manual;
+        MaxHeight = double.PositiveInfinity;
+        Height = _resizeStartBounds.Height;
+    }
+
+    private void OnResizeDragDelta(object sender, DragDeltaEventArgs e)
+    {
+        if (sender is not FrameworkElement { Tag: string edges } || _resizeWorkArea is null)
+            return;
+
+        var cursor = CursorInDips();
+        var dx = cursor.X - _resizeStartCursor.X;
+        var dy = cursor.Y - _resizeStartCursor.Y;
+        var area = _resizeWorkArea;
+        var start = _resizeStartBounds;
+
+        var left = start.Left;
+        var top = start.Top;
+        var width = start.Width;
+        var height = start.Height;
+
+        if (edges.Contains('R'))
+            width = Math.Clamp(start.Width + dx, MinOverlayWidth, Math.Max(MinOverlayWidth, area.Right - start.Left));
+        if (edges.Contains('L'))
+        {
+            width = Math.Clamp(start.Width - dx, MinOverlayWidth, Math.Max(MinOverlayWidth, start.Right - area.Left));
+            left = start.Right - width;
+        }
+        if (edges.Contains('B'))
+            height = Math.Clamp(start.Height + dy, MinOverlayHeight, Math.Max(MinOverlayHeight, area.Bottom - start.Top));
+        if (edges.Contains('T'))
+        {
+            height = Math.Clamp(start.Height - dy, MinOverlayHeight, Math.Max(MinOverlayHeight, start.Bottom - area.Top));
+            top = start.Bottom - height;
+        }
+
+        Left = left;
+        Top = top;
+        Width = width;
+        Height = height;
+    }
+
+    private void OnResizeDragCompleted(object sender, DragCompletedEventArgs e)
+    {
+        _resizeWorkArea = null;
+        _userWidth = ActualWidth;
+        _userMaxHeight = ActualHeight;
+        RaiseSizePreferencesChanged();
+
+        // Dragging the left or top edge also moved the window; remember that like a title-bar move.
+        if (sender is FrameworkElement { Tag: string edges } && (edges.Contains('L') || edges.Contains('T')))
+            ManualPlacementCommitted?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Double-clicking the title bar returns to the default size.</summary>
+    private void ResetSize()
+    {
+        _userWidth = PreferredWidth;
+        _userMaxHeight = DefaultMaxHeight;
+        HideAskButton();
+        FitToContent(_placementResolver.GetMonitorWorkAreaForOverlay(Left, Top, PreferredWidth, PlacementHeight));
+        RaiseSizePreferencesChanged();
+    }
+
+    private void RaiseSizePreferencesChanged() =>
+        SizePreferencesChanged?.Invoke(this, new OverlaySizePreferences(_userWidth, _userMaxHeight, _textScale));
+
+    private Point CursorInDips()
+    {
+        NativeMethods.GetCursorPos(out var pt);
+        var device = new Point(pt.X, pt.Y);
+        var source = PresentationSource.FromVisual(this);
+        return source?.CompositionTarget is { } target ? target.TransformFromDevice.Transform(device) : device;
+    }
+
     private void EndTitleBarDrag(bool commitPlacement)
     {
         if (_isDragging)
@@ -992,3 +1327,7 @@ public partial class OverlayWindow : Window
         }
     }
 }
+
+/// <summary>The overlay size and text zoom the user chose. Width and MaxHeight are in DIPs;
+/// 0 means "use the default".</summary>
+public sealed record OverlaySizePreferences(double Width, double MaxHeight, double TextScale);

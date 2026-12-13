@@ -34,6 +34,15 @@ public sealed class AppSettings
 
     public List<OverlayPlacementState> OverlayPlacements { get; set; } = [];
 
+    /// <summary>Overlay width the user resized it to, in DIPs. 0 = default.</summary>
+    public double OverlayWidth { get; set; }
+
+    /// <summary>Tallest the overlay grows to fit an answer, in DIPs (set by resizing it). 0 = default.</summary>
+    public double OverlayMaxHeight { get; set; }
+
+    /// <summary>Answer text zoom (Ctrl + mouse wheel), 0.8..1.6. 1 = normal.</summary>
+    public double OverlayTextScale { get; set; } = 1.0;
+
     /// <summary>User-customizable reader modes (overlay tabs). Seeded with the built-in defaults;
     /// an older settings file without this property keeps the seeded defaults.</summary>
     public List<ReaderMode> Modes { get; set; } = ReaderModeDefaults.CreateDefaults();
