@@ -107,8 +107,6 @@ Ouvrir les paramètres maintenant ?</value></data>
   <data name="OverlayQuoteRemoveName" xml:space="preserve"><value>Retirer la citation</value></data>
   <data name="OverlayQuotePlaceholder" xml:space="preserve"><value>Question sur le passage cité…</value></data>
   <data name="OverlayQuoteDefaultQuestion" xml:space="preserve"><value>Explique ce passage.</value></data>
-  <data name="OverlayShowMore" xml:space="preserve"><value>Afficher plus ▾</value></data>
-  <data name="OverlayShowLess" xml:space="preserve"><value>Afficher moins ▴</value></data>
   <data name="OverlayPinName" xml:space="preserve"><value>Épingler</value></data>
   <data name="OverlayUnpinName" xml:space="preserve"><value>Désépingler</value></data>
   <data name="OverlayPinHelp" xml:space="preserve"><value>Épingler : garder la fenêtre ouverte à cet endroit pour les prochaines recherches</value></data>
@@ -298,12 +296,6 @@ Ouvrir les paramètres maintenant ?</value></data>
   <!-- ===== Snip overlay ===== -->
   <data name="SnipTitle" xml:space="preserve"><value>Expliquer une capture</value></data>
   <data name="SnipHint" xml:space="preserve"><value>Glissez pour capturer. Appuyez sur Échap pour annuler.</value></data>
-  <data name="OverlayEditSourceName" xml:space="preserve">
-    <value>Modifier le texte recherché (F2)</value>
-  </data>
-  <data name="OverlayEditSourceHint" xml:space="preserve">
-    <value>Entrée pour expliquer · Échap pour annuler</value>
-  </data>
   <data name="TrayQuickSearch" xml:space="preserve">
     <value>Rechercher…</value>
   </data>
@@ -331,7 +323,16 @@ Ouvrir les paramètres maintenant ?</value></data>
   <data name="SettingsQuickSearchTopCenter" xml:space="preserve">
     <value>En haut au centre de l’écran</value>
   </data>
-  <data name="OverlayEditSourceTip" xml:space="preserve">
-    <value>Cliquez pour modifier (F2)</value>
+  <data name="OverlayLookupTip" xml:space="preserve">
+    <value>Saisissez pour rechercher autre chose (F2)</value>
+  </data>
+  <data name="OverlayRecent" xml:space="preserve">
+    <value>Récents</value>
+  </data>
+  <data name="OverlayShowPassage" xml:space="preserve">
+    <value>Afficher le passage</value>
+  </data>
+  <data name="OverlayHidePassage" xml:space="preserve">
+    <value>Masquer le passage</value>
   </data>
 </root>

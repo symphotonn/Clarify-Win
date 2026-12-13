@@ -110,8 +110,6 @@ Open Settings now?</value></data>
   <data name="OverlayQuoteRemoveName" xml:space="preserve"><value>Remove quote</value></data>
   <data name="OverlayQuotePlaceholder" xml:space="preserve"><value>Ask about the quoted text…</value></data>
   <data name="OverlayQuoteDefaultQuestion" xml:space="preserve"><value>Explain this part.</value></data>
-  <data name="OverlayShowMore" xml:space="preserve"><value>Show more ▾</value></data>
-  <data name="OverlayShowLess" xml:space="preserve"><value>Show less ▴</value></data>
   <data name="OverlayPinName" xml:space="preserve"><value>Pin</value></data>
   <data name="OverlayUnpinName" xml:space="preserve"><value>Unpin</value></data>
   <data name="OverlayPinHelp" xml:space="preserve"><value>Pin: keep the overlay open and in this spot for your next lookups</value></data>
@@ -302,12 +300,6 @@ Open Settings now?</value></data>
   <!-- ===== Snip overlay ===== -->
   <data name="SnipTitle" xml:space="preserve"><value>Screenshot Explain</value></data>
   <data name="SnipHint" xml:space="preserve"><value>Drag to capture. Press Esc to cancel.</value></data>
-  <data name="OverlayEditSourceName" xml:space="preserve">
-    <value>Edit the looked-up text (F2)</value>
-  </data>
-  <data name="OverlayEditSourceHint" xml:space="preserve">
-    <value>Enter to explain · Esc to cancel</value>
-  </data>
   <data name="TrayQuickSearch" xml:space="preserve">
     <value>Look up…</value>
   </data>
@@ -335,7 +327,16 @@ Open Settings now?</value></data>
   <data name="SettingsQuickSearchTopCenter" xml:space="preserve">
     <value>Top center of the screen</value>
   </data>
-  <data name="OverlayEditSourceTip" xml:space="preserve">
-    <value>Click to edit (F2)</value>
+  <data name="OverlayLookupTip" xml:space="preserve">
+    <value>Type to look up something else (F2)</value>
+  </data>
+  <data name="OverlayRecent" xml:space="preserve">
+    <value>Recent</value>
+  </data>
+  <data name="OverlayShowPassage" xml:space="preserve">
+    <value>Show passage</value>
+  </data>
+  <data name="OverlayHidePassage" xml:space="preserve">
+    <value>Hide passage</value>
   </data>
 </root>

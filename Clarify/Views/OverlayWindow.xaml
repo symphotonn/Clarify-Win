@@ -55,25 +55,14 @@
             </Grid.RowDefinitions>
             <Border x:Name="TitleBar"
                     Grid.Row="0"
-                    Height="28"
+                    Height="34"
                     Margin="0,0,0,12"
                     Background="Transparent"
                     Cursor="Hand"
                     MouseLeftButtonDown="OnTitleBarMouseLeftButtonDown"
                     MouseMove="OnTitleBarMouseMove"
                     MouseLeftButtonUp="OnTitleBarMouseLeftButtonUp">
-                <DockPanel VerticalAlignment="Center" LastChildFill="False">
-                    <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Ellipse Width="7" Height="7"
-                                 Fill="{DynamicResource ClarifyButton}"
-                                 VerticalAlignment="Center"
-                                 Margin="0,0,6,0" />
-                        <TextBlock Text="Clarify"
-                                   Foreground="{DynamicResource ClarifyTertiary}"
-                                   FontSize="{StaticResource FontCaption}"
-                                   FontWeight="SemiBold"
-                                   VerticalAlignment="Center" />
-                    </StackPanel>
+                <DockPanel VerticalAlignment="Center">
                     <Button x:Name="CloseButton"
                             DockPanel.Dock="Right"
                             Style="{StaticResource SubtleButton}"
@@ -94,62 +83,80 @@
                             Click="OnPinClick">
                         <TextBlock x:Name="PinGlyph" Text="&#xE718;" FontFamily="Segoe MDL2 Assets" FontSize="11" />
                     </Button>
-                </DockPanel>
-            </Border>
 
-            <Grid Grid.Row="1">
-                <!-- Quick search: type a word or phrase to look up, without selecting anything. -->
-                <StackPanel x:Name="SearchPanel" Visibility="Collapsed">
-                    <Border CornerRadius="8"
+                    <!-- The lookup field: shows what is being looked up, and works like a browser's
+                         address bar: click selects it all, type to replace, Enter looks it up. -->
+                    <Border x:Name="LookupField"
+                            CornerRadius="7"
                             BorderThickness="1"
-                            BorderBrush="{DynamicResource ClarifyInfo}"
+                            BorderBrush="{DynamicResource ClarifyDivider}"
                             Background="{DynamicResource ClarifySurface}"
-                            Padding="10,7">
+                            Padding="9,0"
+                            Margin="0,0,8,0"
+                            Height="32"
+                            Cursor="IBeam"
+                            ToolTip="{x:Static res:Strings.OverlayLookupTip}"
+                            PreviewMouseLeftButtonDown="OnLookupFieldMouseDown">
                         <DockPanel>
                             <TextBlock DockPanel.Dock="Left"
                                        Text="&#xE721;"
                                        FontFamily="Segoe MDL2 Assets"
-                                       FontSize="13"
+                                       FontSize="12"
                                        Foreground="{DynamicResource ClarifyTertiary}"
                                        VerticalAlignment="Center"
                                        Margin="0,0,8,0" />
-                            <Grid>
-                                <TextBox x:Name="SearchBox"
+                            <Grid VerticalAlignment="Center">
+                                <TextBox x:Name="LookupBox"
                                          Background="Transparent"
                                          BorderThickness="0"
                                          Padding="0"
+                                         Opacity="0"
                                          Foreground="{DynamicResource ClarifyBody}"
                                          CaretBrush="{DynamicResource ClarifyBody}"
-                                         FontSize="{DynamicResource OverlayReadingSize}"
+                                         SelectionBrush="{DynamicResource ClarifyButton}"
+                                         FontSize="{DynamicResource OverlayBodySize}"
+                                         FontWeight="SemiBold"
                                          AcceptsReturn="False"
-                                         AutomationProperties.Name="{x:Static res:Strings.OverlaySearchName}" />
-                                <TextBlock Text="{x:Static res:Strings.OverlaySearchPlaceholder}"
+                                         AutomationProperties.Name="{x:Static res:Strings.OverlaySearchName}"
+                                         GotKeyboardFocus="OnLookupBoxGotFocus"
+                                         LostKeyboardFocus="OnLookupBoxLostFocus"
+                                         PreviewKeyDown="OnLookupBoxPreviewKeyDown" />
+                                <!-- Shown while the field isn't being edited: same text, with an
+                                     ellipsis when it doesn't fit (a TextBox would just cut it). -->
+                                <TextBlock x:Name="LookupDisplay"
                                            IsHitTestVisible="False"
+                                           Margin="2,0,0,0"
+                                           TextTrimming="CharacterEllipsis"
+                                           Foreground="{DynamicResource ClarifyBody}"
+                                           FontSize="{DynamicResource OverlayBodySize}"
+                                           FontWeight="SemiBold" />
+                                <TextBlock x:Name="LookupPlaceholder"
+                                           IsHitTestVisible="False"
+                                           Margin="2,0,0,0"
+                                           Text="{x:Static res:Strings.OverlaySearchPlaceholder}"
                                            Foreground="{DynamicResource ClarifyTertiary}"
-                                           FontSize="{DynamicResource OverlayReadingSize}"
-                                           VerticalAlignment="Center">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock">
-                                            <Setter Property="Visibility" Value="Collapsed" />
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding Text, ElementName=SearchBox}" Value="">
-                                                    <Setter Property="Visibility" Value="Visible" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
+                                           FontSize="{DynamicResource OverlayBodySize}"
+                                           Visibility="Collapsed" />
                             </Grid>
                         </DockPanel>
                     </Border>
+                </DockPanel>
+            </Border>
+
+            <Grid Grid.Row="1">
+                <!-- Quick search: the field above is empty and focused; recent lookups below. -->
+                <StackPanel x:Name="RecentPanel" Visibility="Collapsed">
+                    <TextBlock x:Name="RecentHeader"
+                               Text="{x:Static res:Strings.OverlayRecent}"
+                               Margin="2,0,0,4"
+                               Foreground="{DynamicResource ClarifyTertiary}"
+                               FontSize="{StaticResource FontCaption}"
+                               FontWeight="SemiBold" />
+                    <StackPanel x:Name="RecentList" Margin="0,0,0,8" />
                     <TextBlock Text="{x:Static res:Strings.OverlaySearchHint}"
-                               Margin="2,6,0,0"
+                               Margin="2,0,0,0"
                                Foreground="{DynamicResource ClarifyTertiary}"
                                FontSize="{StaticResource FontCaption}" />
-                </StackPanel>
-
-                <StackPanel x:Name="LoadingPanel" Visibility="Collapsed">
-                    <controls:ShimmerControl Margin="0,4,0,4" />
                 </StackPanel>
 
                 <DockPanel x:Name="ResultPanel" Visibility="Collapsed">
@@ -157,8 +164,8 @@
                         <!-- Underline tabs, built from the user's enabled modes (see RebuildModeTabs). -->
                         <StackPanel x:Name="ModeTabsPanel" Orientation="Horizontal" Margin="0,0,0,12" />
 
-                        <!-- One-line context: a speaker to pronounce the selected word on the
-                             left, the quoted selection, and "Hear" (reads the explanation) right. -->
+                        <!-- Details line: a speaker to pronounce the looked-up word on the left, its
+                             pronunciation and notes, and "Read answer" on the right. -->
                         <DockPanel>
                             <Button x:Name="HearButton"
                                     DockPanel.Dock="Right"
@@ -249,13 +256,21 @@
                             Margin="-16,12,-16,0"
                             Visibility="{Binding Visibility, ElementName=ActionRow}" />
 
-                    <ScrollViewer x:Name="ExplanationScroller" VerticalScrollBarVisibility="Auto">
-                        <controls:RichAnswerBox x:Name="ExplanationBlock"
-                                                Style="{StaticResource SelectableRichText}"
-                                                FontSize="{DynamicResource OverlayReadingSize}"
-                                                LineSpacing="1.5"
-                                                AutomationProperties.LiveSetting="Polite" />
-                    </ScrollViewer>
+                    <!-- The answer area. While loading it already has room for a short answer, and
+                         while streaming it grows a few lines at a time (see UpdateAnswerAreaSize). -->
+                    <Grid x:Name="AnswerArea">
+                        <controls:ShimmerControl x:Name="AnswerShimmer"
+                                                 VerticalAlignment="Top"
+                                                 Margin="0,4,0,4"
+                                                 Visibility="Collapsed" />
+                        <ScrollViewer x:Name="ExplanationScroller" VerticalScrollBarVisibility="Auto">
+                            <controls:RichAnswerBox x:Name="ExplanationBlock"
+                                                    Style="{StaticResource SelectableRichText}"
+                                                    FontSize="{DynamicResource OverlayReadingSize}"
+                                                    LineSpacing="1.5"
+                                                    AutomationProperties.LiveSetting="Polite" />
+                        </ScrollViewer>
+                    </Grid>
                 </DockPanel>
 
                 <DockPanel x:Name="ChatPanel" Visibility="Collapsed">

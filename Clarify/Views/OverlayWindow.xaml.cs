@@ -70,34 +70,199 @@ public partial class OverlayWindow : Window
         AddHandler(PreviewMouseLeftButtonUpEvent, new MouseButtonEventHandler(OnAnswerMouseUp), true);
         AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler(OnAnyScrollChanged));
         ChatInputBox.GotKeyboardFocus += (_, _) => HideAskButton(); // moved on to typing
+        LookupBox.TextChanged += (_, _) => OnLookupBoxTextChanged();
         AddHandler(PreviewMouseLeftButtonDownEvent, new MouseButtonEventHandler(OnAnyPreviewMouseDown), true);
 
-        ResultSource.EditRequested += (_, _) => BeginSourceEdit();
-        ResultSource.EditCommitted += (_, text) =>
-        {
-            if (_viewModel is not null)
-                _ = _viewModel.ExplainEditedTextAsync(text);
-        };
-        ResultSource.EditEnded += (_, _) => Dispatcher.BeginInvoke(new Action(() =>
-        {
-            // Back to the global shortcuts (Enter for chat, Esc to close) that editing turned off.
-            if (!_isPinned && IsVisible && _viewModel?.Phase is not (null or OverlayPhase.Empty or OverlayPhase.Chat))
-                InstallKeyboardHook();
-        }), DispatcherPriority.Background);
+        ExplanationBlock.SizeChanged += (_, _) => UpdateAnswerAreaSize();
     }
 
-    /// <summary>Edit the looked-up text. Typing needs keyboard focus, which the overlay normally
-    /// never takes, and the global shortcuts would act on Enter/Esc, so both are switched over
-    /// until editing ends.</summary>
-    private void BeginSourceEdit()
+    // ---- Lookup field: what is being looked up; type to look up something else ----
+
+    private bool CanTypeLookup => _viewModel is not null && !LookupBox.IsReadOnly;
+
+    /// <summary>Puts the cursor in the lookup field. Typing needs keyboard focus, which the overlay
+    /// normally never takes, and the global shortcuts would act on Enter/Esc, so both are switched
+    /// over until the field is left.</summary>
+    private void BeginLookupEdit(bool selectAll = true)
     {
-        if (!ResultSource.CanEdit || ResultSource.Visibility != Visibility.Visible) return;
+        if (!CanTypeLookup) return;
 
         UninstallKeyboardHook();
         HideAskButton();
         ApplyNonActivating(false);
         Activate();
-        ResultSource.BeginEdit();
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            LookupBox.Focus();
+            Keyboard.Focus(LookupBox);
+            if (selectAll)
+                LookupBox.SelectAll();
+            else
+                LookupBox.CaretIndex = LookupBox.Text.Length;
+        }), DispatcherPriority.Input);
+    }
+
+    /// <summary>Like an address bar: the first click selects everything, so typing replaces it;
+    /// once in the field, clicks place the cursor as usual.</summary>
+    private void OnLookupFieldMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (LookupBox.IsKeyboardFocused || !CanTypeLookup) return;
+        BeginLookupEdit();
+        e.Handled = true;
+    }
+
+    private void OnLookupBoxGotFocus(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        LookupBox.Opacity = 1;
+        LookupDisplay.Visibility = Visibility.Collapsed;
+        LookupField.SetResourceReference(Border.BorderBrushProperty, "ClarifyButton");
+    }
+
+    private void OnLookupBoxLostFocus(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        LookupField.SetResourceReference(Border.BorderBrushProperty, "ClarifyDivider");
+        SyncLookupField(); // back to the text being looked up (an unsent edit is dropped)
+
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            // Back to the global shortcuts (Enter for chat, Esc to close) that typing turned off.
+            if (!_isPinned && IsVisible && !LookupBox.IsKeyboardFocused &&
+                _viewModel?.Phase is not (null or OverlayPhase.Empty or OverlayPhase.Chat or OverlayPhase.Search))
+                InstallKeyboardHook();
+        }), DispatcherPriority.Background);
+    }
+
+    private void OnLookupBoxPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (_viewModel is null) return;
+
+        switch (e.Key)
+        {
+            case Key.Enter:
+            {
+                var text = LookupBox.Text.Trim();
+                if (text.Length == 0) break;
+                _ = _viewModel.LookUpTypedAsync(text);
+                LeaveLookupField();
+                e.Handled = true;
+                break;
+            }
+            case Key.Escape:
+                // Nothing looked up yet (quick search): Esc closes. Otherwise it undoes the edit.
+                if (_viewModel.Phase is OverlayPhase.Search or OverlayPhase.Error)
+                    DismissOverlay();
+                else
+                    LeaveLookupField();
+                e.Handled = true;
+                break;
+            case Key.Down when RecentPanel.Visibility == Visibility.Visible && RecentList.Children.Count > 0:
+                ((UIElement)RecentList.Children[0]).Focus();
+                e.Handled = true;
+                break;
+        }
+    }
+
+    private void LeaveLookupField()
+    {
+        if (!LookupBox.IsKeyboardFocused) return;
+
+        // Somewhere harmless (the field's LostKeyboardFocus restores its text): the active tab,
+        // or the window itself.
+        FocusActiveModeChip();
+        if (LookupBox.IsKeyboardFocused)
+            Focus();
+        if (LookupBox.IsKeyboardFocused)
+            Keyboard.ClearFocus();
+    }
+
+    /// <summary>Shows the looked-up text in the field (unless the user is typing in it).</summary>
+    private void SyncLookupField()
+    {
+        if (_viewModel is null) return;
+
+        var text = _viewModel.Phase is OverlayPhase.Search or OverlayPhase.Error
+            ? string.Empty
+            : System.Text.RegularExpressions.Regex.Replace(_viewModel.SelectedFullText ?? string.Empty, @"\s+", " ").Trim();
+        LookupBox.IsReadOnly = !_viewModel.CanTypeLookup;
+        LookupField.Cursor = LookupBox.IsReadOnly ? Cursors.Arrow : Cursors.IBeam;
+        LookupField.ToolTip = LookupBox.IsReadOnly ? null : Strings.OverlayLookupTip;
+        LookupPlaceholder.Visibility = text.Length == 0 && !LookupBox.IsKeyboardFocused ? Visibility.Visible : Visibility.Collapsed;
+
+        if (LookupBox.IsKeyboardFocused) return;
+        LookupBox.Text = text;
+        LookupDisplay.Text = text;
+        LookupBox.Opacity = 0;
+        LookupDisplay.Visibility = Visibility.Visible;
+    }
+
+    private void OnLookupBoxTextChanged()
+    {
+        if (LookupBox.IsKeyboardFocused)
+            LookupPlaceholder.Visibility = LookupBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// <summary>Quick search: the recent lookups under the empty field, newest first.</summary>
+    private void BuildRecentList()
+    {
+        RecentList.Children.Clear();
+        var recent = _viewModel?.RecentLookups ?? [];
+        foreach (var item in recent)
+        {
+            var button = new Button
+            {
+                Style = (Style)FindResource("SubtleButton"),
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                HorizontalContentAlignment = HorizontalAlignment.Left,
+                Padding = new Thickness(6, 4, 6, 4),
+                Content = new TextBlock
+                {
+                    Text = item,
+                    TextTrimming = TextTrimming.CharacterEllipsis,
+                    FontSize = (double)FindResource("OverlayBodySize")
+                }
+            };
+            System.Windows.Automation.AutomationProperties.SetName(button, item);
+            button.Click += (_, _) => _ = _viewModel?.LookUpTypedAsync(item);
+            RecentList.Children.Add(button);
+        }
+        RecentHeader.Visibility = recent.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        RecentList.Visibility = recent.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    // ---- Answer area size: room for a short answer while loading, then grow in steps ----
+
+    // Room for a typical short answer (meaning + example) before any text arrives, then growth
+    // two lines at a time.
+    private const int ReservedLines = 5;
+    private const int GrowLines = 2;
+
+    /// <summary>While an answer loads and streams, the answer area only grows, and by several lines
+    /// at a time, so the window doesn't jump with every new line; once the answer is complete it
+    /// fits exactly. Not when the user has sized the window by hand.</summary>
+    private void UpdateAnswerAreaSize()
+    {
+        if (_viewModel is null) return;
+
+        var loading = _viewModel.Phase is OverlayPhase.LoadingPreToken or OverlayPhase.LoadingStreaming;
+        if (!loading || SizeToContent != SizeToContent.Height)
+        {
+            AnswerArea.ClearValue(MinHeightProperty);
+            return;
+        }
+
+        var line = (double)FindResource("OverlayReadingSize") * ExplanationBlock.LineSpacing;
+        var reserved = ReservedLines * line;
+        var step = GrowLines * line;
+        // The empty box has a height of its own; only real text counts.
+        var content = string.IsNullOrEmpty(_viewModel.ExplanationText) ? 0 : ExplanationBlock.ActualHeight;
+        var target = content <= reserved ? reserved : reserved + Math.Ceiling((content - reserved) / step) * step;
+
+        // Never past the window's height limit, or the bottom of the answer would be cut off.
+        var spare = double.IsInfinity(MaxHeight) ? double.MaxValue : MaxHeight - ActualHeight;
+        var cap = AnswerArea.ActualHeight + Math.Max(0, spare);
+        var next = Math.Min(target, cap);
+        if (next > AnswerArea.MinHeight)
+            AnswerArea.MinHeight = next;
     }
 
     public event EventHandler? ManualPlacementCommitted;
@@ -214,38 +379,15 @@ public partial class OverlayWindow : Window
 
         // Pinned, the overlay stays open alongside other work, so it leaves the keyboard alone:
         // its shortcuts work once it is clicked.
+        // Quick search types into the overlay, so unlike a lookup it takes keyboard focus (given
+        // back to the previous app when it closes).
         if (_viewModel?.Phase == OverlayPhase.Search)
-            StartSearchInput();
+        {
+            SyncLookupField();
+            BeginLookupEdit(selectAll: false);
+        }
         else if (!_isPinned)
             InstallKeyboardHook();
-    }
-
-    /// <summary>Quick search types into the overlay, so unlike a lookup it takes keyboard focus
-    /// (given back to the previous app when it closes).</summary>
-    private void StartSearchInput()
-    {
-        UninstallKeyboardHook();
-        SearchBox.Text = string.Empty;
-        ApplyNonActivating(false);
-        Activate();
-        Dispatcher.BeginInvoke(new Action(() =>
-        {
-            SearchBox.Focus();
-            Keyboard.Focus(SearchBox);
-        }), DispatcherPriority.Input);
-    }
-
-    private void SubmitSearch()
-    {
-        if (_viewModel is null || string.IsNullOrWhiteSpace(SearchBox.Text)) return;
-
-        _ = _viewModel.SearchAsync(SearchBox.Text);
-        // The answer gets the usual shortcuts (Enter for chat, Ctrl+C, 1-9), after this Enter.
-        Dispatcher.BeginInvoke(new Action(() =>
-        {
-            if (!_isPinned && IsVisible && _viewModel.Phase is not (OverlayPhase.Empty or OverlayPhase.Chat or OverlayPhase.Search))
-                InstallKeyboardHook();
-        }), DispatcherPriority.Background);
     }
 
     /// <summary>Back to sizing by content: the saved width, and as tall as the answer needs up to
@@ -345,8 +487,8 @@ public partial class OverlayWindow : Window
                     _viewModel!.EnterChatMode();
                     ActivateForChat();
                     break;
-                case 0x71 when phase is OverlayPhase.Result or OverlayPhase.LoadingStreaming: // F2
-                    BeginSourceEdit();
+                case 0x71: // F2: type in the lookup field
+                    BeginLookupEdit();
                     break;
                 case 0x43 when ctrlDown && phase == OverlayPhase.Result:
                     // Copy what the user selected in the explanation, or all of it when nothing is.
@@ -487,24 +629,26 @@ public partial class OverlayWindow : Window
         var hasExplanation = !string.IsNullOrEmpty(_viewModel.ExplanationText);
         HideAskButton();
 
-        LoadingPanel.Visibility =
-            (phase is OverlayPhase.LoadingPreToken or OverlayPhase.LoadingStreaming) && !hasExplanation
-                ? Visibility.Visible
-                : Visibility.Collapsed;
+        var loading = phase is OverlayPhase.LoadingPreToken or OverlayPhase.LoadingStreaming;
+        AnswerShimmer.Visibility = loading && !hasExplanation ? Visibility.Visible : Visibility.Collapsed;
 
-        ResultPanel.Visibility =
-            (phase is OverlayPhase.LoadingStreaming or OverlayPhase.Result) && hasExplanation
-                ? Visibility.Visible
-                : Visibility.Collapsed;
+        // The answer layout (tabs, details, answer, Chat/Copy) is up from the moment loading
+        // starts, so the window doesn't change shape when the answer arrives.
+        ResultPanel.Visibility = loading || phase == OverlayPhase.Result
+            ? Visibility.Visible
+            : Visibility.Collapsed;
 
         if (phase == OverlayPhase.LoadingStreaming)
             StartCursorBlink();
         else
             StopCursorBlink();
 
-        ActionRow.Visibility = phase == OverlayPhase.Result
+        // Shown (dimmed) while loading too, so the buttons don't appear and push the window taller.
+        ActionRow.Visibility = loading || phase == OverlayPhase.Result
             ? Visibility.Visible
             : Visibility.Collapsed;
+        ActionRow.IsEnabled = phase == OverlayPhase.Result;
+        ActionRow.Opacity = phase == OverlayPhase.Result ? 1 : 0.45;
 
         ChatPanel.Visibility = phase == OverlayPhase.Chat
             ? Visibility.Visible
@@ -514,9 +658,13 @@ public partial class OverlayWindow : Window
             ? Visibility.Visible
             : Visibility.Collapsed;
 
-        SearchPanel.Visibility = phase == OverlayPhase.Search
+        RecentPanel.Visibility = phase == OverlayPhase.Search
             ? Visibility.Visible
             : Visibility.Collapsed;
+        if (phase == OverlayPhase.Search && _lastPhase != OverlayPhase.Search)
+            BuildRecentList();
+
+        UpdateAnswerAreaSize();
 
         SyncMetadata();
         UpdateActionButtons();
@@ -558,12 +706,12 @@ public partial class OverlayWindow : Window
     {
         if (_viewModel is null) return;
 
-        // The edit box handles its own Enter and Esc.
-        if (ResultSource.IsEditing) return;
+        // The lookup field handles its own Enter and Esc.
+        if (LookupBox.IsKeyboardFocused) return;
 
-        if (e.Key == Key.F2 && _viewModel.Phase is OverlayPhase.Result or OverlayPhase.LoadingStreaming)
+        if (e.Key == Key.F2)
         {
-            BeginSourceEdit();
+            BeginLookupEdit();
             e.Handled = true;
             return;
         }
@@ -597,11 +745,6 @@ public partial class OverlayWindow : Window
                 {
                     DismissOverlay();
                 }
-                e.Handled = true;
-                break;
-
-            case Key.Enter when _viewModel.Phase == OverlayPhase.Search:
-                SubmitSearch();
                 e.Handled = true;
                 break;
 
@@ -1268,8 +1411,8 @@ public partial class OverlayWindow : Window
             _moreButton.Tag = activeInOverflow ? "active" : null;
     }
 
-    /// <summary>Shows the captured selection (folded to two lines, "Show more" for the rest) above
-    /// the explanation and at the top of the chat, with the pronunciation when the answer gave one.</summary>
+    /// <summary>Shows the looked-up text in the lookup field, and its details (pronunciation, notes,
+    /// "Show passage") above the explanation and at the top of the chat.</summary>
     private void SyncSourceText()
     {
         if (_viewModel is null) return;
@@ -1278,13 +1421,11 @@ public partial class OverlayWindow : Window
         var text = hasPreview
             ? (string.IsNullOrWhiteSpace(_viewModel.SelectedFullText) ? _viewModel.SelectedPreview : _viewModel.SelectedFullText)
             : null;
-        var visibility = hasPreview ? Visibility.Visible : Visibility.Collapsed;
 
+        // Each collapses itself when it has nothing to show.
         ResultSource.SetText(text, _pronunciation, _viewModel.ConfidenceHintLabel, _viewModel.ConfidenceHint);
-        ResultSource.Visibility = visibility;
-        ResultSource.CanEdit = _viewModel.CanEditSelection && _viewModel.Phase is OverlayPhase.Result or OverlayPhase.LoadingStreaming;
         ChatSource.SetText(text, _pronunciation);
-        ChatSource.Visibility = visibility;
+        SyncLookupField();
     }
 
     // ---- Pin: keep the overlay open and in place ----

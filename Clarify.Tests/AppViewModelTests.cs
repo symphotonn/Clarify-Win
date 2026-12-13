@@ -146,7 +146,7 @@ public sealed class AppViewModelTests : IDisposable
             settings, new HistoryStore(Path.Combine(_tempDirectory, "history.json")), new FakeSpeechService());
 
         await viewModel.HandleHotkeyAsync();
-        Assert.True(viewModel.CanEditSelection);
+        Assert.True(viewModel.CanTypeLookup);
 
         await viewModel.ExplainEditedTextAsync("photosynthesis");
 
@@ -186,7 +186,44 @@ public sealed class AppViewModelTests : IDisposable
         Assert.Equal("serendipity", viewModel.SelectedFullText);
         Assert.Null(viewModel.ConfidenceHintLabel);
         Assert.Equal(OverlayPhase.Result, viewModel.Phase);
-        Assert.True(viewModel.CanEditSelection);
+        Assert.True(viewModel.CanTypeLookup);
+    }
+
+    [Fact]
+    public async Task LookUpTyped_EditsTheCapturedSelection_OrSearchesWhenThereIsNone()
+    {
+        Directory.CreateDirectory(_tempDirectory);
+        var settings = new SettingsManager(Path.Combine(_tempDirectory, "settings.json"));
+        await settings.UpdateAsync(s => s.ApiKey = "test-key");
+        var client = new FakeStreamingClient();
+        var viewModel = new AppViewModel(new FakeTextCaptureService(Captured("insulated", "The house was", "to keep it warm.")),
+            new FakeScreenshotCaptureService(null), client,
+            settings, new HistoryStore(Path.Combine(_tempDirectory, "history.json")), new FakeSpeechService());
+
+        await viewModel.HandleHotkeyAsync();
+        await viewModel.LookUpTypedAsync("insulate");
+        Assert.Contains("The house was", client.Requests[^1].Input); // an edit keeps its sentence
+
+        await viewModel.OpenQuickSearchAsync();
+        await viewModel.LookUpTypedAsync("insulate");
+        Assert.DoesNotContain("The house was", client.Requests[^1].Input); // quick search: on its own
+    }
+
+    [Fact]
+    public async Task QuickSearch_OffersRecentWordsAndPhrases_NewestFirst()
+    {
+        Directory.CreateDirectory(_tempDirectory);
+        var settings = new SettingsManager(Path.Combine(_tempDirectory, "settings.json"));
+        await settings.UpdateAsync(s => s.ApiKey = "test-key");
+        var history = new HistoryStore(Path.Combine(_tempDirectory, "history.json"));
+        foreach (var text in new[] { "older", "A whole passage that is much too long to offer as a recent lookup here.", "Newer", "newer" })
+            await history.SaveEntryAsync(new HistoryEntry { SelectedText = text });
+        var viewModel = new AppViewModel(new FakeTextCaptureService(Captured("x", null, null)), new FakeScreenshotCaptureService(null),
+            new FakeStreamingClient(), settings, history, new FakeSpeechService());
+
+        await viewModel.OpenQuickSearchAsync();
+
+        Assert.Equal(new[] { "newer", "older" }, viewModel.RecentLookups);
     }
 
     [Fact]

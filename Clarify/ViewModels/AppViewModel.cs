@@ -107,10 +107,6 @@ public sealed class AppViewModel : ObservableObject
     }
 
     /// <summary>The full captured selection, for the overlay's tooltip.</summary>
-    /// <summary>The looked-up text can be edited and explained again (not for screenshots).</summary>
-    public bool CanEditSelection =>
-        _currentContext is { CaptureKind: not CaptureKind.Screenshot } context && context.HasUsableSelection;
-
     public string SelectedFullText => _currentContext?.SelectedText ?? _currentContext?.PreviewText ?? string.Empty;
 
     public ReaderMode CurrentMode
@@ -263,6 +259,51 @@ public sealed class AppViewModel : ObservableObject
     /// placed by the quick-search setting rather than next to selected text.</summary>
     public bool IsQuickSearch { get; private set; }
 
+    /// <summary>Recent lookups (words and short phrases, newest first) offered under the empty
+    /// quick-search field. Loaded from History when quick search opens.</summary>
+    public IReadOnlyList<string> RecentLookups { get; private set; } = [];
+
+    public const int RecentLookupCount = 6;
+
+    /// <summary>The lookup field can be typed in: anything but a screenshot.</summary>
+    public bool CanTypeLookup => _currentContext?.CaptureKind != CaptureKind.Screenshot;
+
+    /// <summary>The user typed in the lookup field and pressed Enter. With a captured selection
+    /// on screen this is an edit of it (keeping the surrounding text when it still applies, see
+    /// <see cref="WithEditedSelection"/>); otherwise a new lookup on its own.</summary>
+    public Task LookUpTypedAsync(string text)
+    {
+        if (Phase != OverlayPhase.Search && _currentContext is { CaptureKind: not CaptureKind.Screenshot, HasUsableSelection: true })
+            return ExplainEditedTextAsync(text);
+        return SearchAsync(text);
+    }
+
+    private async Task LoadRecentLookupsAsync()
+    {
+        if (!_settingsManager.Settings.HistoryEnabled)
+        {
+            RecentLookups = [];
+            return;
+        }
+
+        try
+        {
+            var entries = await _historyStore.LoadAsync();
+            RecentLookups = entries
+                .Where(e => e.CaptureKind == CaptureKind.TextSelection)
+                .Select(e => Regex.Replace(e.SelectedText ?? string.Empty, @"\s+", " ").Trim())
+                .Where(t => t.Length is > 0 and <= 60)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .Take(RecentLookupCount)
+                .ToList();
+        }
+        catch (Exception ex)
+        {
+            Logger.Warn($"Couldn't load recent lookups: {ex.Message}");
+            RecentLookups = [];
+        }
+    }
+
     /// <summary>Quick search: open the overlay with an empty box to type into. Any selection is
     /// ignored; nothing is captured from the app underneath.</summary>
     public async Task OpenQuickSearchAsync()
@@ -281,6 +322,7 @@ public sealed class AppViewModel : ObservableObject
         RaisePropertyChanged(nameof(PreviewLabel));
         RaisePropertyChanged(nameof(SupportsReaderActionSwitching));
 
+        await LoadRecentLookupsAsync();
         IsBusy = false;
         ExplanationText = string.Empty;
         _rawStreamText = string.Empty;
