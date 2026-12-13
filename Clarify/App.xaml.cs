@@ -27,6 +27,7 @@ public partial class App : Application
     private TaskbarIcon? _trayIcon;
     private string? _unavailableHotkey;
     private HotkeyManager? _hotkeyManager;
+    private ClipboardWatcher? _clipboardWatcher;
     private SettingsManager? _settingsManager;
     private HttpClient? _httpClient;
     private OpenAIStreamingClient? _streamingClient;
@@ -108,6 +109,9 @@ public partial class App : Application
             _hotkeyManager = new HotkeyManager();
             _hotkeyManager.Initialize();
             _hotkeyManager.HotkeyPressed += OnHotkeyPressed;
+
+            _clipboardWatcher = new ClipboardWatcher();
+            _clipboardWatcher.Start();
 
             var hotkeyRegistered = TryRegisterHotkeys(_settingsManager.Hotkeys);
             Logger.Info($"Hotkeys registered: {hotkeyRegistered}");
@@ -370,6 +374,7 @@ public partial class App : Application
 
         Logger.Info("Restarting to apply display language");
         _hotkeyManager?.Dispose();
+        _clipboardWatcher?.Dispose();
         _trayIcon?.Dispose();
         ReleaseSingleInstance();
         try
@@ -556,6 +561,7 @@ public partial class App : Application
     private void QuitApplication()
     {
         _hotkeyManager?.Dispose();
+        _clipboardWatcher?.Dispose();
         _streamingClient?.Dispose();
         _speechService?.Dispose();
         _httpClient?.Dispose();

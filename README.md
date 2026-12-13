@@ -74,6 +74,10 @@ Reading aloud with a device voice is free; cloud voices are billed by your provi
   example an invalid key, a wrong model name, or no credit left).
 - **Answers in some apps ignore the surrounding text.** Those apps don't share it, so Clarify can
   only use the selection. It says so under the selected text when that matters.
+- **"No selected text found" in a terminal.** Some programs running in a terminal take over the
+  mouse, so the terminal itself has nothing selected. Clarify still works when the program copies
+  its selection (Claude Code does). Otherwise hold Shift while you drag to make a normal terminal
+  selection.
 
 ## Build from source
 

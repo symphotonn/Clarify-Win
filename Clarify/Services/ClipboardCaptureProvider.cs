@@ -68,6 +68,21 @@ public sealed class ClipboardCaptureProvider : ITextCaptureProvider
         if (clipboardUpdated)
             TryRestoreClipboard(snapshot, originalClipboard, capturedText);
 
+        if (!SelectionLooksFresh(originalClipboard, capturedText, clipboardUpdated)
+            && terminal && !clipboardUpdated && Normalize(capturedText) is not null
+            && IsRecentCopyFrom(ClipboardWatcher.LastCopy, request.AppName, originalSequence, DateTime.UtcNow))
+        {
+            // The app copied its selection by itself (copy on select) and has none left for the
+            // copy shortcut to find: what it just copied is the selection.
+            Logger.Info($"Copy in {request.AppName} changed nothing; using the text it copied on select");
+            return new CapturePayload(
+                SelectedText: capturedText!.Trim(),
+                SurroundingTextBefore: null,
+                SurroundingTextAfter: null,
+                CaptureMethod: CaptureMethod.Clipboard,
+                ContextConfidence: ContextConfidence.SelectionOnly);
+        }
+
         if (!SelectionLooksFresh(originalClipboard, capturedText, clipboardUpdated))
         {
             Logger.Info(clipboardUpdated
@@ -98,6 +113,21 @@ public sealed class ClipboardCaptureProvider : ITextCaptureProvider
 
         var original = Normalize(originalClipboard);
         return clipboardUpdated || original is null || !string.Equals(original, captured, StringComparison.Ordinal);
+    }
+
+    /// <summary>How long after an app copies on select its copy still counts as the selection.</summary>
+    public static readonly TimeSpan RecentCopyWindow = TimeSpan.FromSeconds(60);
+
+    /// <summary>True when <paramref name="appName"/> made the copy now on the clipboard (nothing
+    /// was copied since: the sequence number still matches) within <see cref="RecentCopyWindow"/>.</summary>
+    public static bool IsRecentCopyFrom(ClipboardCopy? copy, string? appName, uint clipboardSequence, DateTime nowUtc)
+    {
+        if (copy is null || appName is null || copy.Sequence != clipboardSequence)
+            return false;
+        if (!string.Equals(copy.AppName, appName, StringComparison.OrdinalIgnoreCase))
+            return false;
+        var age = nowUtc - copy.AtUtc;
+        return age >= TimeSpan.Zero && age <= RecentCopyWindow;
     }
 
     private static string? Normalize(string? text)

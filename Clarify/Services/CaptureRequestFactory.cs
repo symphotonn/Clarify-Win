@@ -22,7 +22,7 @@ public static class CaptureRequestFactory
         return count > 0 ? builder.ToString() : null;
     }
 
-    private static string? GetProcessName(IntPtr hwnd)
+    internal static string? GetProcessName(IntPtr hwnd)
     {
         NativeMethods.GetWindowThreadProcessId(hwnd, out var processId);
         if (processId == 0)
