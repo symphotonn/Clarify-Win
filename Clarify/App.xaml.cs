@@ -304,7 +304,7 @@ public partial class App : Application
         window.ManualPlacementCommitted += OnOverlayManualPlacementCommitted;
         var settings = _settingsManager!.Settings;
         window.ApplySizePreferences(new OverlaySizePreferences(
-            settings.OverlayWidth, settings.OverlayMaxHeight, settings.OverlayTextScale));
+            settings.OverlayWidth, settings.OverlayHeight, settings.OverlayTextScale));
         window.SizePreferencesChanged += OnOverlaySizePreferencesChanged;
         return window;
     }
@@ -318,7 +318,7 @@ public partial class App : Application
             await _settingsManager.UpdateAsync(settings =>
             {
                 settings.OverlayWidth = Math.Round(preferences.Width);
-                settings.OverlayMaxHeight = Math.Round(preferences.MaxHeight);
+                settings.OverlayHeight = Math.Round(preferences.Height);
                 settings.OverlayTextScale = preferences.TextScale;
             });
         }

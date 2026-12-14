@@ -164,32 +164,9 @@
                         <!-- Underline tabs, built from the user's enabled modes (see RebuildModeTabs). -->
                         <StackPanel x:Name="ModeTabsPanel" Orientation="Horizontal" Margin="0,0,0,12" />
 
-                        <!-- Details line: a speaker to pronounce the looked-up word on the left, its
-                             pronunciation and notes, and "Read answer" on the right. -->
+                        <!-- Details line: a speaker to pronounce the looked-up word, its pronunciation
+                             and notes, and Show/Hide passage. -->
                         <DockPanel>
-                            <Button x:Name="HearButton"
-                                    DockPanel.Dock="Right"
-                                    Style="{StaticResource PillButton}"
-                                    Background="{DynamicResource ClarifySurface}"
-                                    Padding="9,4"
-                                    Margin="8,0,0,0"
-                                    VerticalAlignment="Top"
-                                    AutomationProperties.Name="{x:Static res:Strings.OverlayHearName}"
-                                    Click="OnHearClick"
-                                    Visibility="Collapsed">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE767;"
-                                               FontFamily="Segoe MDL2 Assets"
-                                               FontSize="{StaticResource FontCaption}"
-                                               VerticalAlignment="Center"
-                                               Margin="0,0,5,0" />
-                                    <TextBlock x:Name="HearButtonText"
-                                               Text="{x:Static res:Strings.OverlayHear}"
-                                               FontSize="{StaticResource FontCaption}"
-                                               FontWeight="SemiBold"
-                                               VerticalAlignment="Center" />
-                                </StackPanel>
-                            </Button>
                             <Button x:Name="SpeakSelectionButton"
                                     DockPanel.Dock="Left"
                                     Style="{StaticResource SubtleButton}"
@@ -214,12 +191,14 @@
 
                     <!-- Action row and its full-bleed divider sit at the bottom; the explanation fills
                          the space between, so a taller window shows more of it. -->
-                    <StackPanel x:Name="ActionRow"
-                                DockPanel.Dock="Bottom"
-                                Orientation="Horizontal"
-                                Margin="0,12,0,0"
-                                Visibility="Collapsed">
+                    <!-- Actions on the answer: Chat and Copy, and "Read answer" on the right. -->
+                    <DockPanel x:Name="ActionRow"
+                               DockPanel.Dock="Bottom"
+                               LastChildFill="False"
+                               Margin="0,12,0,0"
+                               Visibility="Collapsed">
                         <Button x:Name="ChatButton"
+                                DockPanel.Dock="Left"
                                 Style="{StaticResource PrimaryButton}"
                                 AutomationProperties.Name="{x:Static res:Strings.OverlayChatName}"
                                 AutomationProperties.HelpText="{x:Static res:Strings.OverlayChatHelp}"
@@ -234,6 +213,7 @@
                             </StackPanel>
                         </Button>
                         <Button x:Name="CopyButton"
+                                DockPanel.Dock="Left"
                                 Style="{StaticResource SecondaryButton}"
                                 Margin="8,0,0,0"
                                 AutomationProperties.Name="{x:Static res:Strings.OverlayCopyName}"
@@ -248,7 +228,31 @@
                                 </Border>
                             </StackPanel>
                         </Button>
-                    </StackPanel>
+                        <Button x:Name="HearButton"
+                                DockPanel.Dock="Right"
+                                HorizontalAlignment="Right"
+                                Style="{StaticResource PillButton}"
+                                Background="{DynamicResource ClarifySurface}"
+                                Padding="9,4"
+                                Margin="8,0,0,0"
+                                VerticalAlignment="Center"
+                                AutomationProperties.Name="{x:Static res:Strings.OverlayHearName}"
+                                Click="OnHearClick"
+                                Visibility="Collapsed">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE767;"
+                                           FontFamily="Segoe MDL2 Assets"
+                                           FontSize="{StaticResource FontCaption}"
+                                           VerticalAlignment="Center"
+                                           Margin="0,0,5,0" />
+                                <TextBlock x:Name="HearButtonText"
+                                           Text="{x:Static res:Strings.OverlayHear}"
+                                           FontSize="{StaticResource FontCaption}"
+                                           FontWeight="SemiBold"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </DockPanel>
 
                     <Border DockPanel.Dock="Bottom"
                             Height="1"
@@ -256,8 +260,8 @@
                             Margin="-16,12,-16,0"
                             Visibility="{Binding Visibility, ElementName=ActionRow}" />
 
-                    <!-- The answer area. While loading it already has room for a short answer, and
-                         while streaming it grows a few lines at a time (see UpdateAnswerAreaSize). -->
+                    <!-- The answer area fills the steady window and scrolls; the shimmer stands in
+                         for it until the first words arrive. -->
                     <Grid x:Name="AnswerArea">
                         <controls:ShimmerControl x:Name="AnswerShimmer"
                                                  VerticalAlignment="Top"

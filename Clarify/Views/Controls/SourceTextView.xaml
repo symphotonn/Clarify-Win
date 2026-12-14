@@ -24,17 +24,22 @@
             </Button>
         </WrapPanel>
 
-        <ScrollViewer x:Name="ExpandedScroller"
-                      MaxHeight="150"
-                      Margin="0,6,0,0"
-                      VerticalScrollBarVisibility="Auto"
-                      FocusVisualStyle="{x:Null}"
-                      Visibility="Collapsed">
-            <TextBox x:Name="ExpandedText"
-                     Style="{StaticResource SelectableText}"
-                     Foreground="{DynamicResource ClarifyTertiary}"
-                     FontSize="{StaticResource FontCaption}"
-                     TextBlock.LineHeight="17" />
-        </ScrollViewer>
+        <!-- The passage, set off from the answer by a quote rule. Its height is set by the overlay
+             (PassageMaxHeight): a few lines, fewer when the window is short. -->
+        <Border x:Name="ExpandedFrame"
+                Margin="1,6,0,0"
+                Padding="8,0,0,0"
+                BorderBrush="{DynamicResource ClarifyDivider}"
+                BorderThickness="2,0,0,0"
+                Visibility="Collapsed">
+            <ScrollViewer x:Name="ExpandedScroller"
+                          VerticalScrollBarVisibility="Auto"
+                          FocusVisualStyle="{x:Null}">
+                <TextBox x:Name="ExpandedText"
+                         Style="{StaticResource SelectableText}"
+                         Foreground="{DynamicResource ClarifyBody}"
+                         FontSize="{DynamicResource OverlayBodySize}" />
+            </ScrollViewer>
+        </Border>
     </StackPanel>
 </UserControl>

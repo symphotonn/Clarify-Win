@@ -43,8 +43,10 @@ public sealed class AppSettings
     /// <summary>Overlay width the user resized it to, in DIPs. 0 = default.</summary>
     public double OverlayWidth { get; set; }
 
-    /// <summary>Tallest the overlay grows to fit an answer, in DIPs (set by resizing it). 0 = default.</summary>
-    public double OverlayMaxHeight { get; set; }
+    /// <summary>The overlay's steady height while it shows an answer, in DIPs (set by resizing it).
+    /// 0 = default. Replaces the old OverlayMaxHeight, a cap on a window that grew with its answer,
+    /// which is deliberately not carried over: a cap set around a short answer is too small here.</summary>
+    public double OverlayHeight { get; set; }
 
     /// <summary>Answer text zoom (Ctrl + mouse wheel), 0.8..1.6. 1 = normal.</summary>
     public double OverlayTextScale { get; set; } = 1.0;

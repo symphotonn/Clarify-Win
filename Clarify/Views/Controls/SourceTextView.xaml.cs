@@ -17,7 +17,25 @@ public partial class SourceTextView : UserControl
     {
         InitializeComponent();
         UpdateToggleText();
+        PassageMaxHeight = 4 * PassageLineHeight;
     }
+
+    /// <summary>Raised when the passage is shown or hidden.</summary>
+    public event EventHandler? ExpandedChanged;
+
+    /// <summary>The tallest the open passage may be; it scrolls past that.</summary>
+    public double PassageMaxHeight
+    {
+        get => ExpandedScroller.MaxHeight;
+        set => ExpandedScroller.MaxHeight = value;
+    }
+
+    /// <summary>How tall the open passage is now (0 when hidden).</summary>
+    public double PassageActualHeight =>
+        ExpandedFrame.Visibility == Visibility.Visible ? ExpandedScroller.ActualHeight : 0;
+
+    /// <summary>One line of passage text.</summary>
+    public double PassageLineHeight => ExpandedText.FontSize * ExpandedText.FontFamily.LineSpacing;
 
     /// <summary>A passage rather than a word or phrase: it won't fit in the one-line field.</summary>
     public static bool IsPassage(string? text)
@@ -67,10 +85,13 @@ public partial class SourceTextView : UserControl
     private void ApplyExpanded(bool isPassage)
     {
         var show = _expanded && isPassage;
-        ExpandedScroller.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        var changed = (ExpandedFrame.Visibility == Visibility.Visible) != show;
+        ExpandedFrame.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
         if (show)
             ExpandedScroller.ScrollToTop();
         UpdateToggleText();
+        if (changed)
+            ExpandedChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private void UpdateToggleText()

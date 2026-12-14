@@ -22,8 +22,8 @@ public partial class OverlayWindow : Window
     public const double PreferredWidth = 380;
     public const double PreferredHeight = 320;
 
-    /// <summary>Tallest the overlay grows to fit an answer until the user resizes it.</summary>
-    public const double DefaultMaxHeight = 560;
+    /// <summary>The overlay's steady height while it shows an answer, until the user resizes it.</summary>
+    public const double DefaultHeight = 420;
 
     private const double MinOverlayWidth = 300;
     private const double MinOverlayHeight = 180;
@@ -34,7 +34,7 @@ public partial class OverlayWindow : Window
     private const double BodyFontSize = 13;
 
     private double _userWidth = PreferredWidth;
-    private double _userMaxHeight = DefaultMaxHeight;
+    private double _userHeight = DefaultHeight;
     private double _textScale = 1.0;
     private bool _isPinned;
     private string? _pronunciation;
@@ -61,7 +61,7 @@ public partial class OverlayWindow : Window
     {
         InitializeComponent();
         Width = PreferredWidth;
-        MaxHeight = DefaultMaxHeight;
+        MaxHeight = DefaultHeight;
         UpdatePinVisual();
 
         // Selecting text in any answer (the explanation or a chat bubble) offers "Ask about this".
@@ -73,7 +73,9 @@ public partial class OverlayWindow : Window
         LookupBox.TextChanged += (_, _) => OnLookupBoxTextChanged();
         AddHandler(PreviewMouseLeftButtonDownEvent, new MouseButtonEventHandler(OnAnyPreviewMouseDown), true);
 
-        ExplanationBlock.SizeChanged += (_, _) => UpdateAnswerAreaSize();
+        // The passage gives up room before the answer does (see UpdatePassageRoom).
+        ResultPanel.SizeChanged += (_, _) => UpdatePassageRoom();
+        ResultSource.ExpandedChanged += (_, _) => UpdatePassageRoom();
     }
 
     // ---- Lookup field: what is being looked up; type to look up something else ----
@@ -229,40 +231,24 @@ public partial class OverlayWindow : Window
         RecentList.Visibility = recent.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    // ---- Answer area size: room for a short answer while loading, then grow in steps ----
+    // ---- Steady window: the answer area fills it; the passage gives way first ----
 
-    // Room for a typical short answer (meaning + example) before any text arrives, then growth
-    // two lines at a time.
-    private const int ReservedLines = 5;
-    private const int GrowLines = 2;
+    /// <summary>The answer keeps at least this many lines; an open passage shrinks to make room.</summary>
+    private const int MinAnswerLines = 6;
+    private const int MaxPassageLines = 4;
+    private const int MinPassageLines = 2;
 
-    /// <summary>While an answer loads and streams, the answer area only grows, and by several lines
-    /// at a time, so the window doesn't jump with every new line; once the answer is complete it
-    /// fits exactly. Not when the user has sized the window by hand.</summary>
-    private void UpdateAnswerAreaSize()
+    /// <summary>Sizes the open passage: up to <see cref="MaxPassageLines"/> lines, less when the
+    /// window is too short to also show <see cref="MinAnswerLines"/> lines of answer (never under
+    /// <see cref="MinPassageLines"/>, so an open passage is never an empty strip). The window height
+    /// is steady here, so the answer area and the passage share a fixed amount of room.</summary>
+    private void UpdatePassageRoom()
     {
-        if (_viewModel is null) return;
-
-        var loading = _viewModel.Phase is OverlayPhase.LoadingPreToken or OverlayPhase.LoadingStreaming;
-        if (!loading || SizeToContent != SizeToContent.Height)
-        {
-            AnswerArea.ClearValue(MinHeightProperty);
-            return;
-        }
-
-        var line = (double)FindResource("OverlayReadingSize") * ExplanationBlock.LineSpacing;
-        var reserved = ReservedLines * line;
-        var step = GrowLines * line;
-        // The empty box has a height of its own; only real text counts.
-        var content = string.IsNullOrEmpty(_viewModel.ExplanationText) ? 0 : ExplanationBlock.ActualHeight;
-        var target = content <= reserved ? reserved : reserved + Math.Ceiling((content - reserved) / step) * step;
-
-        // Never past the window's height limit, or the bottom of the answer would be cut off.
-        var spare = double.IsInfinity(MaxHeight) ? double.MaxValue : MaxHeight - ActualHeight;
-        var cap = AnswerArea.ActualHeight + Math.Max(0, spare);
-        var next = Math.Min(target, cap);
-        if (next > AnswerArea.MinHeight)
-            AnswerArea.MinHeight = next;
+        var passageLine = ResultSource.PassageLineHeight;
+        var answerLine = (double)FindResource("OverlayReadingSize") * ExplanationBlock.LineSpacing;
+        var shared = AnswerArea.ActualHeight + ResultSource.PassageActualHeight;
+        var room = shared - MinAnswerLines * answerLine;
+        ResultSource.PassageMaxHeight = Math.Clamp(room, MinPassageLines * passageLine, MaxPassageLines * passageLine);
     }
 
     public event EventHandler? ManualPlacementCommitted;
@@ -275,11 +261,10 @@ public partial class OverlayWindow : Window
     public void ApplySizePreferences(OverlaySizePreferences preferences)
     {
         _userWidth = preferences.Width >= MinOverlayWidth ? preferences.Width : PreferredWidth;
-        _userMaxHeight = preferences.MaxHeight >= MinOverlayHeight ? preferences.MaxHeight : DefaultMaxHeight;
+        _userHeight = preferences.Height >= MinOverlayHeight ? preferences.Height : DefaultHeight;
         _textScale = preferences.TextScale is >= MinTextScale and <= MaxTextScale ? preferences.TextScale : 1.0;
         Width = _userWidth;
-        if (SizeToContent == SizeToContent.Height)
-            MaxHeight = _userMaxHeight;
+        MaxHeight = _userHeight;
         ApplyTextScale();
     }
 
@@ -326,7 +311,16 @@ public partial class OverlayWindow : Window
 
     public double PlacementWidth => Width > 0 ? Width : PreferredWidth;
 
-    public double PlacementHeight => ActualHeight > 1 ? ActualHeight : PreferredHeight;
+    /// <summary>The height to place the window by: the steady height when it will show an answer
+    /// (so it is placed for its full size before it opens), otherwise its current height.</summary>
+    public double PlacementHeight => IsSteady(_viewModel?.Phase)
+        ? _userHeight
+        : ActualHeight > 1 ? ActualHeight : PreferredHeight;
+
+    /// <summary>Phases with a steady height: an answer loading, shown, or chatted about. Quick
+    /// search and errors are short, so they size to their content.</summary>
+    private static bool IsSteady(OverlayPhase? phase) =>
+        phase is OverlayPhase.LoadingPreToken or OverlayPhase.LoadingStreaming or OverlayPhase.Result or OverlayPhase.Chat;
 
     public void ShowAtPlacement(OverlayPlacementResult placement)
     {
@@ -344,7 +338,7 @@ public partial class OverlayWindow : Window
 
         // A pinned overlay that is already open stays where the user put it.
         var keepPosition = _isPinned && IsVisible;
-        FitToContent(placement.WorkArea);
+        ApplySizingForPhase(placement.WorkArea);
 
         if (!keepPosition)
         {
@@ -390,19 +384,48 @@ public partial class OverlayWindow : Window
             InstallKeyboardHook();
     }
 
-    /// <summary>Back to sizing by content: the saved width, and as tall as the answer needs up to
-    /// the saved height (both kept within the screen).</summary>
-    private void FitToContent(MonitorWorkArea workArea)
+    /// <summary>The saved width, and the saved steady height for an answer or chat; quick search
+    /// and errors size to their content up to that height. Both are kept within the screen.</summary>
+    private void ApplySizingForPhase(MonitorWorkArea workArea)
     {
         var maxWidth = Math.Max(MinOverlayWidth, workArea.Right - workArea.Left);
         var maxHeight = Math.Max(MinOverlayHeight, workArea.Bottom - workArea.Top);
+        var height = Math.Min(_userHeight, maxHeight);
         Width = Math.Min(_userWidth, maxWidth);
-        MaxHeight = Math.Min(_userMaxHeight, maxHeight);
-        if (SizeToContent != SizeToContent.Height)
+        MaxHeight = height;
+
+        if (IsSteady(_viewModel?.Phase))
+        {
+            SizeToContent = SizeToContent.Manual;
+            Height = height;
+        }
+        else if (SizeToContent != SizeToContent.Height)
         {
             ClearValue(HeightProperty);
             SizeToContent = SizeToContent.Height;
         }
+    }
+
+    /// <summary>On a phase change while open (quick search → answer, answer → error…): apply that
+    /// phase's sizing, then keep the window on screen if it grew.</summary>
+    private void ApplySizingForCurrentPhase()
+    {
+        if (!IsVisible || _resizeWorkArea is not null)
+            return;
+
+        var steady = IsSteady(_viewModel?.Phase);
+        var wasSteady = SizeToContent == SizeToContent.Manual;
+        if (steady == wasSteady && (!steady || Math.Abs(ActualHeight - Math.Min(_userHeight, MaxHeight)) < 0.5))
+            return;
+
+        ApplySizingForPhase(_placementResolver.GetMonitorWorkAreaForOverlay(Left, Top, PlacementWidth, PlacementHeight));
+        Dispatcher.BeginInvoke(() =>
+        {
+            var area = _placementResolver.GetMonitorWorkAreaForOverlay(Left, Top, PlacementWidth, ActualHeight);
+            var clamped = OverlayPlacementResolver.ClampToWorkArea(area, Left, Top, PlacementWidth, ActualHeight);
+            Left = clamped.Left;
+            Top = clamped.Top;
+        }, DispatcherPriority.Loaded);
     }
 
     public void ActivateForChat()
@@ -664,7 +687,7 @@ public partial class OverlayWindow : Window
         if (phase == OverlayPhase.Search && _lastPhase != OverlayPhase.Search)
             BuildRecentList();
 
-        UpdateAnswerAreaSize();
+        ApplySizingForCurrentPhase();
 
         SyncMetadata();
         UpdateActionButtons();
@@ -1227,7 +1250,8 @@ public partial class OverlayWindow : Window
         // One-line context: just the quoted selection. (Source app + capture detail
         // are dropped as noise; a missing-context note shows beside the quoted text.)
         SyncSourceText();
-        // Hear (right) reads the explanation; the speaker glyph (left) pronounces the selection.
+        // "Read answer" (in the action row) reads the explanation; the speaker glyph beside the
+        // details pronounces the selection.
         HearButton.Visibility = _viewModel.CanSpeakExplanation ? Visibility.Visible : Visibility.Collapsed;
         HearButtonText.Text = _viewModel.IsSpeakingExplanation ? Strings.OverlayStop : Strings.OverlayHear;
         var hearName = _viewModel.IsSpeakingExplanation ? Strings.OverlayStopReading : Strings.OverlayHearName;
@@ -1316,6 +1340,7 @@ public partial class OverlayWindow : Window
 
         var available = parent.ActualWidth;
         if (available <= 0) return; // not laid out yet; SizeChanged will re-run us.
+
 
         // Reset to visible first — a Collapsed element measures to zero, which would corrupt the fit pass.
         foreach (var b in _modeButtons) b.Visibility = Visibility.Visible;
@@ -1470,6 +1495,7 @@ public partial class OverlayWindow : Window
     {
         Resources["OverlayReadingSize"] = Math.Round(ReadingFontSize * _textScale, 1);
         Resources["OverlayBodySize"] = Math.Round(BodyFontSize * _textScale, 1);
+        Dispatcher.BeginInvoke(UpdatePassageRoom, DispatcherPriority.Loaded); // lines got taller or shorter
     }
 
     // ---- Resizing: drag any edge or corner ----
@@ -1532,8 +1558,13 @@ public partial class OverlayWindow : Window
     {
         _resizeWorkArea = null;
         _userWidth = ActualWidth;
-        _userMaxHeight = ActualHeight;
+        _userHeight = ActualHeight;
         RaiseSizePreferencesChanged();
+
+        // Back to the phase's own sizing: a compact phase (quick search, error) fits its content
+        // again, up to the new height.
+        if (!IsSteady(_viewModel?.Phase))
+            ApplySizingForPhase(_placementResolver.GetMonitorWorkAreaForOverlay(Left, Top, ActualWidth, ActualHeight));
 
         // Dragging the left or top edge also moved the window; remember that like a title-bar move.
         if (sender is FrameworkElement { Tag: string edges } && (edges.Contains('L') || edges.Contains('T')))
@@ -1544,14 +1575,14 @@ public partial class OverlayWindow : Window
     private void ResetSize()
     {
         _userWidth = PreferredWidth;
-        _userMaxHeight = DefaultMaxHeight;
+        _userHeight = DefaultHeight;
         HideAskButton();
-        FitToContent(_placementResolver.GetMonitorWorkAreaForOverlay(Left, Top, PreferredWidth, PlacementHeight));
+        ApplySizingForPhase(_placementResolver.GetMonitorWorkAreaForOverlay(Left, Top, PreferredWidth, PlacementHeight));
         RaiseSizePreferencesChanged();
     }
 
     private void RaiseSizePreferencesChanged() =>
-        SizePreferencesChanged?.Invoke(this, new OverlaySizePreferences(_userWidth, _userMaxHeight, _textScale));
+        SizePreferencesChanged?.Invoke(this, new OverlaySizePreferences(_userWidth, _userHeight, _textScale));
 
     private Point CursorInDips()
     {
@@ -1580,6 +1611,6 @@ public partial class OverlayWindow : Window
     }
 }
 
-/// <summary>The overlay size and text zoom the user chose. Width and MaxHeight are in DIPs;
+/// <summary>The overlay size and text zoom the user chose. Width and Height are in DIPs;
 /// 0 means "use the default".</summary>
-public sealed record OverlaySizePreferences(double Width, double MaxHeight, double TextScale);
+public sealed record OverlaySizePreferences(double Width, double Height, double TextScale);
