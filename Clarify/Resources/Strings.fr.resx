@@ -161,6 +161,8 @@ Ouvrir les paramètres maintenant ?</value></data>
   <data name="SettingsSaveHistoryHint" xml:space="preserve"><value>Conserve les 20 dernières captures sur cet appareil uniquement.</value></data>
   <data name="SettingsUseContext" xml:space="preserve"><value>Utiliser le contexte environnant</value></data>
   <data name="SettingsUseContextHint" xml:space="preserve"><value>Explique la sélection à l'aide du texte voisin. Désactivez pour la traiter seule.</value></data>
+  <data name="SettingsShowPassageOpen" xml:space="preserve"><value>Afficher les passages ouverts</value></data>
+  <data name="SettingsShowPassageOpenHint" xml:space="preserve"><value>Quand vous recherchez un passage, l'afficher en entier au-dessus de la réponse (4 lignes au plus). Désactivez pour le garder derrière « Afficher le passage ».</value></data>
   <data name="SettingsResponseLanguage" xml:space="preserve"><value>Langue des réponses</value></data>
   <data name="SettingsResponseLanguageHint" xml:space="preserve"><value>Langue des explications et des réponses. « Auto » répond dans la langue du texte sélectionné. La voix cloud lit la langue utilisée.</value></data>
 

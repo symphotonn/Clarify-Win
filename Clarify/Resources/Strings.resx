@@ -165,6 +165,8 @@ Open Settings now?</value></data>
   <data name="SettingsSaveHistoryHint" xml:space="preserve"><value>Stores the last 20 captures on this device only.</value></data>
   <data name="SettingsUseContext" xml:space="preserve"><value>Use surrounding context</value></data>
   <data name="SettingsUseContextHint" xml:space="preserve"><value>Explains the selection using nearby text. Turn off to define it on its own.</value></data>
+  <data name="SettingsShowPassageOpen" xml:space="preserve"><value>Show passages open</value></data>
+  <data name="SettingsShowPassageOpenHint" xml:space="preserve"><value>When you look up a passage, show it in full above the answer (up to 4 lines). Turn off to keep it behind “Show passage”.</value></data>
   <data name="SettingsResponseLanguage" xml:space="preserve"><value>Response language</value></data>
   <data name="SettingsResponseLanguageHint" xml:space="preserve"><value>Language for explanations and answers. “Auto” replies in the same language as the selected text. The cloud voice reads whichever language is used.</value></data>
 

@@ -20,6 +20,9 @@ public partial class SourceTextView : UserControl
         PassageMaxHeight = 4 * PassageLineHeight;
     }
 
+    /// <summary>Whether a new passage starts open (otherwise folded behind "Show passage").</summary>
+    public bool OpenPassageByDefault { get; set; }
+
     /// <summary>Raised when the passage is shown or hidden.</summary>
     public event EventHandler? ExpandedChanged;
 
@@ -50,7 +53,7 @@ public partial class SourceTextView : UserControl
     {
         text = text?.Trim() ?? string.Empty;
         if (text != _text)
-            _expanded = false; // a new lookup always starts folded
+            _expanded = OpenPassageByDefault; // a new lookup starts as the user chose
         _text = text;
 
         DetailsText.Inlines.Clear();

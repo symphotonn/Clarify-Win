@@ -54,6 +54,7 @@ public sealed class SettingsManager
     public bool QuickSearchAtTopCenter => _settings.QuickSearchAtTopCenter;
     public bool HistoryEnabled => _settings.HistoryEnabled;
     public bool UseContext => _settings.UseContext;
+    public bool ShowPassageOpen => _settings.ShowPassageOpen;
     public string ResponseLanguage => _settings.ResponseLanguage;
     public IReadOnlyList<OverlayPlacementState> OverlayPlacements => _settings.OverlayPlacements;
     public VoiceProvider VoiceProvider => _settings.VoiceProvider;

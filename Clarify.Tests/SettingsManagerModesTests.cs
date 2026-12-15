@@ -28,6 +28,19 @@ public sealed class SettingsManagerModesTests : IDisposable
     }
 
     [Fact]
+    public async Task ShowPassageOpen_IsOffByDefault_AndIsSaved()
+    {
+        var manager = new SettingsManager(SettingsPath);
+        Assert.False(manager.ShowPassageOpen);
+
+        await manager.UpdateAsync(s => s.ShowPassageOpen = true);
+
+        var reloaded = new SettingsManager(SettingsPath);
+        await reloaded.LoadAsync();
+        Assert.True(reloaded.ShowPassageOpen);
+    }
+
+    [Fact]
     public void NormalizeModes_ReseedsWhenEmpty()
     {
         var manager = new SettingsManager(SettingsPath);

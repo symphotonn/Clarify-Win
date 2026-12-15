@@ -98,6 +98,7 @@ public partial class SettingsWindow : Window
         AutoStartCheck.IsChecked = AutoStartHelper.IsEnabled;
         HistoryEnabledCheck.IsChecked = settings.HistoryEnabled;
         UseContextCheck.IsChecked = settings.UseContext;
+        ShowPassageOpenCheck.IsChecked = settings.ShowPassageOpen;
 
         ResponseLanguageCombo.ItemsSource = ResponseLanguages.All;
         ResponseLanguageCombo.SelectedItem = ResponseLanguages.Resolve(settings.ResponseLanguage);
@@ -403,6 +404,7 @@ public partial class SettingsWindow : Window
             s.ThemeName = themeName;
             s.HistoryEnabled = HistoryEnabledCheck.IsChecked != false;
             s.UseContext = UseContextCheck.IsChecked != false;
+            s.ShowPassageOpen = ShowPassageOpenCheck.IsChecked == true;
             s.ResponseLanguage = (ResponseLanguageCombo.SelectedItem as LanguageOption)?.Id ?? ResponseLanguages.Auto;
             s.DisplayLanguage = (DisplayLanguageCombo.SelectedItem as DisplayLanguageOption)?.Code ?? LocalizationManager.Auto;
             ApplyVoiceControlsTo(s);
@@ -531,6 +533,7 @@ public partial class SettingsWindow : Window
         ScreenshotHotkeyError.Visibility = Visibility.Collapsed;
         HistoryEnabledCheck.IsChecked = true;
         UseContextCheck.IsChecked = true;
+        ShowPassageOpenCheck.IsChecked = false;
         ResponseLanguageCombo.SelectedItem = ResponseLanguages.Resolve(ResponseLanguages.Auto);
         DisplayLanguageCombo.SelectedItem = ((IReadOnlyList<DisplayLanguageOption>)DisplayLanguageCombo.ItemsSource)
             .FirstOrDefault(o => o.Code == LocalizationManager.Auto);

@@ -1557,6 +1557,7 @@ public partial class OverlayWindow : Window
             : null;
 
         // Each collapses itself when it has nothing to show.
+        ResultSource.OpenPassageByDefault = _viewModel.ShowPassageOpen;
         ResultSource.SetText(text, _pronunciation, _viewModel.ConfidenceHintLabel, _viewModel.ConfidenceHint);
         ChatSource.SetText(text, _pronunciation);
         SyncLookupField();

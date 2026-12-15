@@ -143,6 +143,9 @@ public sealed class AppViewModel : ObservableObject
 
     public string SelectedPreview => BuildSelectionPreview(_currentContext?.PreviewText);
 
+    /// <summary>Whether a looked-up passage starts open (a setting).</summary>
+    public bool ShowPassageOpen => _settingsManager.ShowPassageOpen;
+
     public string PreviewLabel => _currentContext?.PreviewLabel ?? "Selection";
 
     public bool SupportsReaderActionSwitching => _currentContext?.CaptureKind != CaptureKind.Screenshot;

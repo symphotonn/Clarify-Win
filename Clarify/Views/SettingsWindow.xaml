@@ -140,6 +140,14 @@
                         <TextBlock Text="{x:Static res:Strings.SettingsUseContextHint}"
                                    Style="{StaticResource FieldHint}"
                                    Margin="24,4,0,0" />
+                        <CheckBox x:Name="ShowPassageOpenCheck"
+                                  Content="{x:Static res:Strings.SettingsShowPassageOpen}"
+                                  Foreground="{DynamicResource ClarifyBody}"
+                                  FontSize="{StaticResource FontBody}"
+                                  Margin="0,16,0,0" />
+                        <TextBlock Text="{x:Static res:Strings.SettingsShowPassageOpenHint}"
+                                   Style="{StaticResource FieldHint}"
+                                   Margin="24,4,0,0" />
 
                         <TextBlock Text="{x:Static res:Strings.SettingsResponseLanguage}" Style="{StaticResource FieldLabel}" Margin="0,18,0,0" />
                         <ComboBox x:Name="ResponseLanguageCombo"
