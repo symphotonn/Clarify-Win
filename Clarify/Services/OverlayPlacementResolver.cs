@@ -15,7 +15,8 @@ public sealed record OverlayPlacementResult(
     double Left,
     double Top,
     MonitorWorkArea WorkArea,
-    bool UsedSavedPlacement);
+    bool UsedSavedPlacement,
+    bool OpensAbove = false);
 
 public sealed class OverlayPlacementResolver
 {
@@ -42,7 +43,8 @@ public sealed class OverlayPlacementResolver
         }
 
         var anchored = ResolveAnchoredPlacement(workArea, anchorX, anchorY, overlayWidth, overlayHeight);
-        return new OverlayPlacementResult(workArea.MonitorKey, anchored.Left, anchored.Top, workArea, UsedSavedPlacement: false);
+        return new OverlayPlacementResult(workArea.MonitorKey, anchored.Left, anchored.Top, workArea, UsedSavedPlacement: false,
+            OpensAbove: anchored.Above);
     }
 
     /// <summary>Top centre of the monitor under the point, like the Windows search box: used for
@@ -76,7 +78,10 @@ public sealed class OverlayPlacementResolver
         return new OverlayPlacementResult(workArea.MonitorKey, defaultPlacement.Left, defaultPlacement.Top, workArea, UsedSavedPlacement: false);
     }
 
-    private static (double Left, double Top) ResolveAnchoredPlacement(
+    /// <summary>Below the anchor, or above it when the overlay wouldn't fit below. Above means the
+    /// overlay's bottom edge belongs near the anchor, so a window shorter than
+    /// <paramref name="overlayHeight"/> should keep its bottom there and grow upward.</summary>
+    public static (double Left, double Top, bool Above) ResolveAnchoredPlacement(
         MonitorWorkArea workArea,
         double anchorX,
         double anchorY,
@@ -86,13 +91,15 @@ public sealed class OverlayPlacementResolver
         var preferredLeft = anchorX - (overlayWidth / 2);
         var preferredTop = anchorY + AnchorOffsetY;
         var preferredBottom = preferredTop + overlayHeight;
+        var above = preferredBottom > workArea.Bottom - VerticalMargin;
 
-        if (preferredBottom > workArea.Bottom - VerticalMargin)
+        if (above)
         {
             preferredTop = anchorY - overlayHeight - AnchorOffsetY;
         }
 
-        return ClampToWorkArea(workArea, preferredLeft, preferredTop, overlayWidth, overlayHeight);
+        var clamped = ClampToWorkArea(workArea, preferredLeft, preferredTop, overlayWidth, overlayHeight);
+        return (clamped.Left, clamped.Top, above);
     }
 
     public MonitorWorkArea GetMonitorWorkAreaForOverlay(double left, double top, double width, double height)

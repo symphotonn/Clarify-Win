@@ -39,7 +39,7 @@ Clarify runs in the system tray. Right-click its icon for Settings, History and 
 | Select text in an answer | Click **Ask** to quote it in a follow-up question |
 | **Ctrl+C** | Copy the explanation, or just the part you selected |
 | 🔈 / **Read answer** | Hear the selected word, or have the answer read aloud |
-| Drag an edge or corner | Resize the window (double-click the title bar to reset) |
+| Drag an edge or corner | Resize the window: it fits the answer up to the height you drag it to (double-click the title bar to reset) |
 | **Ctrl + mouse wheel** | Make the text bigger or smaller |
 | 📌 | Pin the window so it stays put for your next lookups |
 | **Esc** | Close the window, or leave the chat |
