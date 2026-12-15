@@ -225,27 +225,23 @@
                                 </Border>
                             </StackPanel>
                         </Button>
+                        <!-- Read answer: beside Copy, in the same style. Just the speaker when the row
+                             is too narrow for its label (see FitActionRow). -->
                         <Button x:Name="HearButton"
-                                DockPanel.Dock="Right"
-                                HorizontalAlignment="Right"
-                                Style="{StaticResource PillButton}"
-                                Background="{DynamicResource ClarifySurface}"
-                                Padding="9,4"
+                                DockPanel.Dock="Left"
+                                Style="{StaticResource SecondaryButton}"
                                 Margin="8,0,0,0"
-                                VerticalAlignment="Center"
                                 AutomationProperties.Name="{x:Static res:Strings.OverlayHearName}"
                                 Click="OnHearClick"
                                 Visibility="Collapsed">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="&#xE767;"
+                                <TextBlock x:Name="HearGlyph"
+                                           Text="&#xE767;"
                                            FontFamily="Segoe MDL2 Assets"
-                                           FontSize="{StaticResource FontCaption}"
-                                           VerticalAlignment="Center"
-                                           Margin="0,0,5,0" />
+                                           VerticalAlignment="Center" />
                                 <TextBlock x:Name="HearButtonText"
                                            Text="{x:Static res:Strings.OverlayHear}"
-                                           FontSize="{StaticResource FontCaption}"
-                                           FontWeight="SemiBold"
+                                           Margin="8,0,0,0"
                                            VerticalAlignment="Center" />
                             </StackPanel>
                         </Button>

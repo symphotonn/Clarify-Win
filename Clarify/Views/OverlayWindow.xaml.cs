@@ -93,6 +93,10 @@ public partial class OverlayWindow : Window
         ExplanationBlock.SizeChanged += (_, _) => UpdateAnswerAreaSize();
         PassageFrame.SizeChanged += (_, _) => UpdateAnswerAreaSize();
         SizeChanged += OnOverlaySizeChanged;
+        ActionRow.SizeChanged += (_, e) =>
+        {
+            if (e.WidthChanged) FitActionRow();
+        };
 
         // Drag the window by any empty spot: the margins, around the tabs, the details line, the
         // button row. Text, buttons, fields and scroll bars handle their own clicks first.
@@ -361,6 +365,24 @@ public partial class OverlayWindow : Window
             Left = clamped.Left;
             Top = clamped.Top;
         }, DispatcherPriority.Loaded);
+    }
+
+    /// <summary>Chat, Copy and Read answer share the bottom row; when all three labels don't fit
+    /// (a narrow window, a longer language), Read answer shows just its speaker (named on hover).</summary>
+    private void FitActionRow()
+    {
+        if (ActionRow.ActualWidth <= 0 || HearButton.Visibility != Visibility.Visible)
+            return;
+
+        HearButtonText.Visibility = Visibility.Visible;
+        var needed = 0.0;
+        foreach (var button in new FrameworkElement[] { ChatButton, CopyButton, HearButton })
+        {
+            button.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            needed += button.DesiredSize.Width; // includes each button's margin
+        }
+        if (needed > ActionRow.ActualWidth)
+            HearButtonText.Visibility = Visibility.Collapsed;
     }
 
     private const int PassagePreviewLines = 4;
@@ -715,11 +737,13 @@ public partial class OverlayWindow : Window
     private void ShowCopyFeedback()
     {
         CopyButtonText.Text = Strings.OverlayCopied;
+        Dispatcher.BeginInvoke(FitActionRow, DispatcherPriority.Loaded);
         _copyFeedbackTimer?.Stop();
         _copyFeedbackTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
         _copyFeedbackTimer.Tick += (_, _) =>
         {
             CopyButtonText.Text = Strings.OverlayCopy;
+            Dispatcher.BeginInvoke(FitActionRow, DispatcherPriority.Loaded);
             _copyFeedbackTimer.Stop();
         };
         _copyFeedbackTimer.Start();
@@ -1403,6 +1427,8 @@ public partial class OverlayWindow : Window
         // details pronounces the selection.
         HearButton.Visibility = _viewModel.CanSpeakExplanation ? Visibility.Visible : Visibility.Collapsed;
         HearButtonText.Text = _viewModel.IsSpeakingExplanation ? Strings.OverlayStop : Strings.OverlayHear;
+        HearGlyph.Text = _viewModel.IsSpeakingExplanation ? "\uE71A" : "\uE767"; // stop / speaker
+        Dispatcher.BeginInvoke(FitActionRow, DispatcherPriority.Loaded);
         var hearName = _viewModel.IsSpeakingExplanation ? Strings.OverlayStopReading : Strings.OverlayHearName;
         System.Windows.Automation.AutomationProperties.SetName(HearButton, hearName);
         HearButton.ToolTip = hearName;
