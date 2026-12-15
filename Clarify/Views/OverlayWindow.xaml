@@ -57,11 +57,7 @@
                     Grid.Row="0"
                     Height="34"
                     Margin="0,0,0,12"
-                    Background="Transparent"
-                    Cursor="Hand"
-                    MouseLeftButtonDown="OnTitleBarMouseLeftButtonDown"
-                    MouseMove="OnTitleBarMouseMove"
-                    MouseLeftButtonUp="OnTitleBarMouseLeftButtonUp">
+                    Background="Transparent">
                 <DockPanel VerticalAlignment="Center">
                     <Button x:Name="CloseButton"
                             DockPanel.Dock="Right"

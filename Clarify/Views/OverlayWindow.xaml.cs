@@ -93,6 +93,13 @@ public partial class OverlayWindow : Window
         ExplanationBlock.SizeChanged += (_, _) => UpdateAnswerAreaSize();
         PassageFrame.SizeChanged += (_, _) => UpdateAnswerAreaSize();
         SizeChanged += OnOverlaySizeChanged;
+
+        // Drag the window by any empty spot: the margins, around the tabs, the details line, the
+        // button row. Text, buttons, fields and scroll bars handle their own clicks first.
+        MouseLeftButtonDown += OnBackgroundMouseLeftButtonDown;
+        MouseMove += OnDragMouseMove;
+        MouseLeftButtonUp += OnDragMouseLeftButtonUp;
+        LostMouseCapture += (_, _) => EndTitleBarDrag(commitPlacement: true);
     }
 
     // ---- Lookup field: what is being looked up; type to look up something else ----
@@ -1292,27 +1299,32 @@ public partial class OverlayWindow : Window
         }
     }
 
-    private void OnTitleBarMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    /// <summary>A press on an empty spot (one no control took): start moving the window. A
+    /// double-click along the top (beside the lookup field) resets its size.</summary>
+    private void OnBackgroundMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        if (e.LeftButton != MouseButtonState.Pressed)
+        if (e.Handled || e.LeftButton != MouseButtonState.Pressed)
             return;
 
         if (e.ClickCount == 2)
         {
-            ResetSize();
+            if (e.GetPosition(TitleBar).Y <= TitleBar.ActualHeight)
+                ResetSize();
             e.Handled = true;
             return;
         }
 
+        HideAskButton();
         _isDragging = true;
         _anchoredBottom = null; // placed by hand now
         _dragStartCursorScreen = PointToScreen(e.GetPosition(this));
         _dragStartWindowPosition = new Point(Left, Top);
-        TitleBar.CaptureMouse();
+        CaptureMouse();
+        Mouse.OverrideCursor = Cursors.SizeAll;
         e.Handled = true;
     }
 
-    private void OnTitleBarMouseMove(object sender, MouseEventArgs e)
+    private void OnDragMouseMove(object sender, MouseEventArgs e)
     {
         if (!_isDragging || e.LeftButton != MouseButtonState.Pressed)
             return;
@@ -1326,8 +1338,10 @@ public partial class OverlayWindow : Window
         e.Handled = true;
     }
 
-    private void OnTitleBarMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    private void OnDragMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
+        if (!_isDragging)
+            return;
         EndTitleBarDrag(commitPlacement: true);
         e.Handled = true;
     }
@@ -1738,8 +1752,9 @@ public partial class OverlayWindow : Window
         if (_isDragging)
         {
             _isDragging = false;
-            if (TitleBar.IsMouseCaptured)
-                TitleBar.ReleaseMouseCapture();
+            Mouse.OverrideCursor = null;
+            if (IsMouseCaptured)
+                ReleaseMouseCapture();
 
             // By its height now: a short window can go near the bottom of the screen, and moves
             // back up if it grows past it.
