@@ -24,8 +24,8 @@
             </Button>
         </WrapPanel>
 
-        <!-- The passage, set off from the answer by a quote rule. Its height is set by the overlay
-             (PassageMaxHeight): a few lines, fewer when the window is short. -->
+        <!-- The passage, set off by a quote rule: a few lines, scrolling past that. Not used when
+             the overlay shows the passage in its answer area (ShowsPassageElsewhere). -->
         <Border x:Name="ExpandedFrame"
                 Margin="1,6,0,0"
                 Padding="8,0,0,0"

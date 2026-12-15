@@ -337,6 +337,8 @@
   <data name="OverlayHidePassage" xml:space="preserve">
     <value>全文を隠す</value>
   </data>
+  <data name="OverlayPassageShowAll" xml:space="preserve"><value>すべて表示</value></data>
+  <data name="OverlayPassageShowLess" xml:space="preserve"><value>折りたたむ</value></data>
   <data name="TrayExplainClipboard" xml:space="preserve">
     <value>コピーしたテキストを説明</value>
   </data>

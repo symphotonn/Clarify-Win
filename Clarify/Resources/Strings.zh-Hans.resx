@@ -337,6 +337,8 @@
   <data name="OverlayHidePassage" xml:space="preserve">
     <value>隐藏全文</value>
   </data>
+  <data name="OverlayPassageShowAll" xml:space="preserve"><value>展开全部</value></data>
+  <data name="OverlayPassageShowLess" xml:space="preserve"><value>收起</value></data>
   <data name="TrayExplainClipboard" xml:space="preserve">
     <value>解释复制的文本</value>
   </data>

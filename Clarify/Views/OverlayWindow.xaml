@@ -185,6 +185,7 @@
                             <controls:SourceTextView x:Name="ResultSource"
                                                      VerticalAlignment="Top"
                                                      Margin="0,2,0,0"
+                                                     ShowsPassageElsewhere="True"
                                                      Visibility="Collapsed" />
                         </DockPanel>
                     </StackPanel>
@@ -260,19 +261,56 @@
                             Margin="-16,12,-16,0"
                             Visibility="{Binding Visibility, ElementName=ActionRow}" />
 
-                    <!-- The answer area fills the steady window and scrolls; the shimmer stands in
-                         for it until the first words arrive. -->
+                    <!-- The answer area: the open passage (set off by a quote rule), then the answer,
+                         scrolling together under one scroll bar once the window reaches its maximum
+                         height. The shimmer stands in for the answer until the first words arrive. -->
                     <Grid x:Name="AnswerArea">
-                        <controls:ShimmerControl x:Name="AnswerShimmer"
-                                                 VerticalAlignment="Top"
-                                                 Margin="0,4,0,4"
-                                                 Visibility="Collapsed" />
                         <ScrollViewer x:Name="ExplanationScroller" VerticalScrollBarVisibility="Auto">
-                            <controls:RichAnswerBox x:Name="ExplanationBlock"
-                                                    Style="{StaticResource SelectableRichText}"
-                                                    FontSize="{DynamicResource OverlayReadingSize}"
-                                                    LineSpacing="1.5"
-                                                    AutomationProperties.LiveSetting="Polite" />
+                            <StackPanel x:Name="AnswerContent">
+                                <!-- A few lines of the passage, ending in "…", with "Show all" for the
+                                     rest (then selectable), so the answer stays in view below it. -->
+                                <Border x:Name="PassageFrame"
+                                        Margin="1,0,0,12"
+                                        Padding="8,0,0,0"
+                                        BorderBrush="{DynamicResource ClarifyDivider}"
+                                        BorderThickness="2,0,0,0"
+                                        Visibility="Collapsed">
+                                    <StackPanel>
+                                        <TextBlock x:Name="PassagePreview"
+                                                   TextWrapping="Wrap"
+                                                   TextTrimming="WordEllipsis"
+                                                   FontFamily="{DynamicResource AppFontFamily}"
+                                                   Foreground="{DynamicResource ClarifyBody}"
+                                                   FontSize="{DynamicResource OverlayBodySize}" />
+                                        <TextBox x:Name="PassageText"
+                                                 Style="{StaticResource SelectableText}"
+                                                 Foreground="{DynamicResource ClarifyBody}"
+                                                 FontSize="{DynamicResource OverlayBodySize}"
+                                                 Visibility="Collapsed" />
+                                        <Button x:Name="PassageMoreButton"
+                                                Style="{StaticResource SubtleButton}"
+                                                Padding="0"
+                                                Margin="0,4,0,0"
+                                                HorizontalAlignment="Left"
+                                                Focusable="False"
+                                                Foreground="{DynamicResource ClarifyButton}"
+                                                Visibility="Collapsed"
+                                                Click="OnPassageMoreClick">
+                                            <TextBlock x:Name="PassageMoreText"
+                                                       FontSize="{StaticResource FontCaption}"
+                                                       FontWeight="SemiBold" />
+                                        </Button>
+                                    </StackPanel>
+                                </Border>
+                                <controls:ShimmerControl x:Name="AnswerShimmer"
+                                                         Margin="0,4,0,4"
+                                                         Visibility="Collapsed" />
+                                <controls:RichAnswerBox x:Name="ExplanationBlock"
+                                                        Style="{StaticResource SelectableRichText}"
+                                                        FontSize="{DynamicResource OverlayReadingSize}"
+                                                        LineSpacing="1.5"
+                                                        AutomationProperties.LiveSetting="Polite" />
+                            </StackPanel>
                         </ScrollViewer>
                     </Grid>
                 </DockPanel>

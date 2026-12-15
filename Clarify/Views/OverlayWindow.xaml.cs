@@ -84,14 +84,14 @@ public partial class OverlayWindow : Window
         LookupBox.TextChanged += (_, _) => OnLookupBoxTextChanged();
         AddHandler(PreviewMouseLeftButtonDownEvent, new MouseButtonEventHandler(OnAnyPreviewMouseDown), true);
 
-        // The passage gives up room before the answer does (see UpdatePassageRoom).
-        ResultPanel.SizeChanged += (_, _) => UpdatePassageRoom();
-        ResultSource.ExpandedChanged += (_, _) => UpdatePassageRoom();
-        ExplanationBlock.SizeChanged += (_, _) =>
+        // The open passage sits above the answer, in the same scroll area.
+        ResultSource.ExpandedChanged += (_, _) => SyncPassage();
+        PassagePreview.SizeChanged += (_, e) =>
         {
-            UpdateAnswerAreaSize();
-            UpdatePassageRoom();
+            if (e.WidthChanged) UpdatePassageClamp();
         };
+        ExplanationBlock.SizeChanged += (_, _) => UpdateAnswerAreaSize();
+        PassageFrame.SizeChanged += (_, _) => UpdateAnswerAreaSize();
         SizeChanged += OnOverlaySizeChanged;
     }
 
@@ -255,11 +255,6 @@ public partial class OverlayWindow : Window
     private const int ReservedLines = 5;
     private const int GrowLines = 2;
 
-    /// <summary>The answer keeps at least this many lines; an open passage shrinks to make room.</summary>
-    private const int MinAnswerLines = 6;
-    private const int MaxPassageLines = 4;
-    private const int MinPassageLines = 2;
-
     private bool IsAnswerPhase => _viewModel?.Phase is OverlayPhase.LoadingPreToken or OverlayPhase.LoadingStreaming
         or OverlayPhase.Result or OverlayPhase.Chat;
 
@@ -279,10 +274,14 @@ public partial class OverlayWindow : Window
         }
 
         var line = AnswerLineHeight;
-        var reserved = ReservedLines * line;
+        // An open passage comes first, in full; the reserve is for the answer under it.
+        var passage = PassageFrame.Visibility == Visibility.Visible
+            ? PassageFrame.ActualHeight + PassageFrame.Margin.Top + PassageFrame.Margin.Bottom
+            : 0;
+        var reserved = passage + ReservedLines * line;
         var step = GrowLines * line;
         // The empty box has a height of its own; only real text counts.
-        var content = string.IsNullOrEmpty(_viewModel.ExplanationText) ? 0 : ExplanationBlock.ActualHeight;
+        var content = string.IsNullOrEmpty(_viewModel.ExplanationText) ? passage : AnswerContent.ActualHeight;
         var target = content <= reserved ? reserved : reserved + Math.Ceiling((content - reserved) / step) * step;
 
         // Never past the maximum height, or the bottom of the answer would be cut off.
@@ -357,25 +356,66 @@ public partial class OverlayWindow : Window
         }, DispatcherPriority.Loaded);
     }
 
-    /// <summary>Sizes the open passage: up to <see cref="MaxPassageLines"/> lines, less once the
-    /// window has reached its maximum height and the answer would get fewer than
-    /// <see cref="MinAnswerLines"/> lines (never under <see cref="MinPassageLines"/>, so an open
-    /// passage is never an empty strip). A short answer leaves the passage its full room.</summary>
-    private void UpdatePassageRoom()
+    private const int PassagePreviewLines = 4;
+    private bool _passageShowAll;
+
+    /// <summary>Shows the open passage above the answer, in the answer's scroll area, so passage
+    /// and answer scroll together under one scroll bar. A new passage starts as a few lines.</summary>
+    private void SyncPassage()
     {
-        var passageLine = ResultSource.PassageLineHeight;
-        var answerLine = AnswerLineHeight;
-        var maxPassage = MaxPassageLines * passageLine;
-        if (double.IsInfinity(MaxHeight) || ActualHeight <= 1)
+        var open = ResultSource.IsPassageOpen;
+        var opened = open && PassageFrame.Visibility != Visibility.Visible;
+        if (open && PassageText.Text != ResultSource.Text)
         {
-            ResultSource.PassageMaxHeight = maxPassage;
+            PassageText.Text = ResultSource.Text;
+            PassagePreview.Text = ResultSource.Text;
+            _passageShowAll = false;
+        }
+        PassageFrame.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        UpdatePassageClamp();
+        if (opened)
+            ExplanationScroller.ScrollToTop();
+    }
+
+    /// <summary>The passage shows <see cref="PassagePreviewLines"/> lines ending in "…" (with
+    /// "Show all" when there is more), or all of it, selectable (with "Show less").</summary>
+    private void UpdatePassageClamp()
+    {
+        if (PassageFrame.Visibility != Visibility.Visible)
             return;
+
+        var line = PassagePreview.FontSize * PassagePreview.FontFamily.LineSpacing;
+        var clamp = PassagePreviewLines * line + 1;
+        PassagePreview.MaxHeight = clamp;
+
+        var overflows = false;
+        if (PassagePreview.ActualWidth > 0)
+        {
+            var probe = new TextBlock
+            {
+                Text = PassagePreview.Text,
+                TextWrapping = TextWrapping.Wrap,
+                FontFamily = PassagePreview.FontFamily,
+                FontSize = PassagePreview.FontSize,
+            };
+            probe.Measure(new Size(PassagePreview.ActualWidth, double.PositiveInfinity));
+            overflows = probe.DesiredSize.Height > clamp;
         }
 
-        // The room the answer and the passage can share: the maximum height less everything else.
-        var shared = MaxHeight - (ActualHeight - AnswerArea.ActualHeight - ResultSource.PassageActualHeight);
-        var answerNeeds = Math.Min(MinAnswerLines * answerLine, Math.Max(ExplanationBlock.ActualHeight, AnswerArea.MinHeight));
-        ResultSource.PassageMaxHeight = Math.Clamp(shared - answerNeeds, MinPassageLines * passageLine, maxPassage);
+        var showAll = _passageShowAll && overflows;
+        PassagePreview.Visibility = showAll ? Visibility.Collapsed : Visibility.Visible;
+        PassageText.Visibility = showAll ? Visibility.Visible : Visibility.Collapsed;
+        PassageMoreButton.Visibility = overflows ? Visibility.Visible : Visibility.Collapsed;
+        PassageMoreText.Text = showAll ? Strings.OverlayPassageShowLess : Strings.OverlayPassageShowAll;
+        System.Windows.Automation.AutomationProperties.SetName(PassageMoreButton, PassageMoreText.Text);
+    }
+
+    private void OnPassageMoreClick(object sender, RoutedEventArgs e)
+    {
+        _passageShowAll = !_passageShowAll;
+        UpdatePassageClamp();
+        if (!_passageShowAll)
+            ExplanationScroller.ScrollToTop();
     }
 
     public event EventHandler? ManualPlacementCommitted;
@@ -760,6 +800,8 @@ public partial class OverlayWindow : Window
 
         var loading = phase is OverlayPhase.LoadingPreToken or OverlayPhase.LoadingStreaming;
         AnswerShimmer.Visibility = loading && !hasExplanation ? Visibility.Visible : Visibility.Collapsed;
+        // The shimmer takes the answer's place (one stacks above the other).
+        ExplanationBlock.Visibility = AnswerShimmer.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
 
         // The answer layout (tabs, details, answer, Chat/Copy) is up from the moment loading
         // starts, so the window doesn't change shape when the answer arrives.
@@ -1559,6 +1601,7 @@ public partial class OverlayWindow : Window
         // Each collapses itself when it has nothing to show.
         ResultSource.OpenPassageByDefault = _viewModel.ShowPassageOpen;
         ResultSource.SetText(text, _pronunciation, _viewModel.ConfidenceHintLabel, _viewModel.ConfidenceHint);
+        SyncPassage();
         ChatSource.SetText(text, _pronunciation);
         SyncLookupField();
     }
@@ -1605,7 +1648,7 @@ public partial class OverlayWindow : Window
     {
         Resources["OverlayReadingSize"] = Math.Round(ReadingFontSize * _textScale, 1);
         Resources["OverlayBodySize"] = Math.Round(BodyFontSize * _textScale, 1);
-        Dispatcher.BeginInvoke(UpdatePassageRoom, DispatcherPriority.Loaded); // lines got taller or shorter
+        Dispatcher.BeginInvoke(UpdatePassageClamp, DispatcherPriority.Loaded); // lines got taller or shorter
     }
 
     // ---- Resizing: drag any edge or corner ----

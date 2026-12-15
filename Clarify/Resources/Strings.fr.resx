@@ -337,6 +337,8 @@ Ouvrir les paramètres maintenant ?</value></data>
   <data name="OverlayHidePassage" xml:space="preserve">
     <value>Masquer le passage</value>
   </data>
+  <data name="OverlayPassageShowAll" xml:space="preserve"><value>Tout afficher</value></data>
+  <data name="OverlayPassageShowLess" xml:space="preserve"><value>Afficher moins</value></data>
   <data name="TrayExplainClipboard" xml:space="preserve">
     <value>Expliquer le texte copié</value>
   </data>

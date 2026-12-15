@@ -17,7 +17,7 @@ public partial class SourceTextView : UserControl
     {
         InitializeComponent();
         UpdateToggleText();
-        PassageMaxHeight = 4 * PassageLineHeight;
+        ExpandedScroller.MaxHeight = 4 * ExpandedText.FontSize * ExpandedText.FontFamily.LineSpacing;
     }
 
     /// <summary>Whether a new passage starts open (otherwise folded behind "Show passage").</summary>
@@ -26,19 +26,16 @@ public partial class SourceTextView : UserControl
     /// <summary>Raised when the passage is shown or hidden.</summary>
     public event EventHandler? ExpandedChanged;
 
-    /// <summary>The tallest the open passage may be; it scrolls past that.</summary>
-    public double PassageMaxHeight
-    {
-        get => ExpandedScroller.MaxHeight;
-        set => ExpandedScroller.MaxHeight = value;
-    }
+    /// <summary>The overlay shows the open passage itself, in the answer's scroll area (so there is
+    /// one scroll bar); this control then keeps only the Show/Hide link. Otherwise the passage opens
+    /// here, in a small box of its own.</summary>
+    public bool ShowsPassageElsewhere { get; set; }
 
-    /// <summary>How tall the open passage is now (0 when hidden).</summary>
-    public double PassageActualHeight =>
-        ExpandedFrame.Visibility == Visibility.Visible ? ExpandedScroller.ActualHeight : 0;
+    /// <summary>The passage is open (whichever control shows it).</summary>
+    public bool IsPassageOpen => _expanded && IsPassage(_text);
 
-    /// <summary>One line of passage text.</summary>
-    public double PassageLineHeight => ExpandedText.FontSize * ExpandedText.FontFamily.LineSpacing;
+    /// <summary>The looked-up text.</summary>
+    public string Text => _text;
 
     /// <summary>A passage rather than a word or phrase: it won't fit in the one-line field.</summary>
     public static bool IsPassage(string? text)
@@ -88,13 +85,11 @@ public partial class SourceTextView : UserControl
     private void ApplyExpanded(bool isPassage)
     {
         var show = _expanded && isPassage;
-        var changed = (ExpandedFrame.Visibility == Visibility.Visible) != show;
-        ExpandedFrame.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        ExpandedFrame.Visibility = show && !ShowsPassageElsewhere ? Visibility.Visible : Visibility.Collapsed;
         if (show)
             ExpandedScroller.ScrollToTop();
         UpdateToggleText();
-        if (changed)
-            ExpandedChanged?.Invoke(this, EventArgs.Empty);
+        ExpandedChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private void UpdateToggleText()
