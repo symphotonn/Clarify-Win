@@ -142,15 +142,17 @@
             <Grid Grid.Row="1">
                 <!-- Quick search: the field above is empty and focused; recent lookups below. -->
                 <StackPanel x:Name="RecentPanel" Visibility="Collapsed">
+                    <!-- Header, items and hint share one left edge (the items' hover
+                         highlight reaches out past it). -->
                     <TextBlock x:Name="RecentHeader"
                                Text="{x:Static res:Strings.OverlayRecent}"
-                               Margin="2,0,0,4"
+                               Margin="0,0,0,4"
                                Foreground="{DynamicResource ClarifyTertiary}"
                                FontSize="{StaticResource FontCaption}"
                                FontWeight="SemiBold" />
-                    <StackPanel x:Name="RecentList" Margin="0,0,0,8" />
+                    <StackPanel x:Name="RecentList" Margin="-8,0,-8,8" />
                     <TextBlock Text="{x:Static res:Strings.OverlaySearchHint}"
-                               Margin="2,0,0,0"
+                               Margin="0"
                                Foreground="{DynamicResource ClarifyTertiary}"
                                FontSize="{StaticResource FontCaption}" />
                 </StackPanel>
@@ -362,15 +364,18 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate DataType="{x:Type models:ConversationMessage}">
                                     <Border x:Name="Bubble"
-                                            Margin="0,0,0,6"
                                             Padding="10"
                                             CornerRadius="8">
                                         <Border.Style>
                                             <Style TargetType="Border">
+                                                <Setter Property="Margin" Value="0,0,0,6" />
                                                 <Setter Property="Background" Value="{DynamicResource ClarifyAssistantBubble}" />
                                                 <Style.Triggers>
+                                                    <!-- The user's own messages sit to the right, like a chat app. -->
                                                     <DataTrigger Binding="{Binding Role}" Value="{x:Static models:ConversationRole.User}">
                                                         <Setter Property="Background" Value="{DynamicResource ClarifyUserBubble}" />
+                                                        <Setter Property="HorizontalAlignment" Value="Right" />
+                                                        <Setter Property="Margin" Value="48,0,0,6" />
                                                     </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>

@@ -244,6 +244,7 @@ public partial class OverlayWindow : Window
                 HorizontalAlignment = HorizontalAlignment.Stretch,
                 HorizontalContentAlignment = HorizontalAlignment.Left,
                 Padding = new Thickness(6, 4, 6, 4),
+                Foreground = (Brush)FindResource("ClarifyBody"),
                 Content = new TextBlock
                 {
                     Text = item,

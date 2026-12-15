@@ -38,6 +38,25 @@ public sealed class AnswerFormatterTests
         Assert.Equal("<Meaning:> Skill.", Render(answer));
     }
 
+    [Theory]
+    [InlineData("refractory → /rɪˈfræk.tər.i/")]
+    [InlineData("**refractory** -> /rɪˈfræk.tər.i/")]
+    public void WordThenPronunciation_IsLiftedWithoutTheWord(string firstLine)
+    {
+        var answer = AnswerFormatter.Format(firstLine + "\n\nMeaning: Hard to change.", liftPronunciation: true);
+
+        Assert.Equal("/rɪˈfræk.tər.i/", answer.Pronunciation);
+        Assert.Equal("<Meaning:> Hard to change.", Render(answer));
+    }
+
+    [Fact]
+    public void WordThenSomethingElse_IsLeftInTheAnswer()
+    {
+        var answer = AnswerFormatter.Format("cheap → expensive\nMeaning: Opposites.", liftPronunciation: true);
+
+        Assert.Null(answer.Pronunciation);
+    }
+
     [Fact]
     public void PronunciationLaterInTheAnswer_IsNotLifted()
     {

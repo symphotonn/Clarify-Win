@@ -44,6 +44,11 @@ public static class AnswerFormatter
         @"^[/\[][^\n]{1,80}[/\]](?:\s*\([^()\n]{1,20}\))?(?:\s*[,;]\s*[/\[][^\n]{1,80}[/\]](?:\s*\([^()\n]{1,20}\))?)*$",
         RegexOptions.Compiled);
 
+    // The word then its pronunciation: "refractory → /rɪˈfræk.tər.i/" (also "->", "—", "–").
+    private static readonly Regex HeadwordPronunciationRegex = new(
+        @"^[^/\[\n:]{1,60}?\s*(?:→|->|—|–)\s*(?<p>[/\[].+)$",
+        RegexOptions.Compiled);
+
     public static FormattedAnswer Format(string? text, bool liftPronunciation = false)
     {
         var paragraphs = new List<AnswerParagraph>();
@@ -64,6 +69,15 @@ public static class AnswerFormatter
             var first = paragraphs.Count == 0;
             var gap = !first && pendingGap;
             pendingGap = false;
+
+            // "word → /ipa/" up front: the word is already in the lookup field; keep the sound.
+            if (liftPronunciation && first && pronunciation is null &&
+                HeadwordPronunciationRegex.Match(line) is { Success: true } headword &&
+                IsPronunciation(headword.Groups["p"].Value))
+            {
+                pronunciation = headword.Groups["p"].Value.Trim();
+                continue;
+            }
 
             var heading = HeadingRegex.Match(line);
             if (heading.Success)

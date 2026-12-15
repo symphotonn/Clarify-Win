@@ -58,9 +58,11 @@ public partial class SourceTextView : UserControl
             DetailsText.Inlines.Add(new Run(pronunciation.Trim()));
         if (!string.IsNullOrWhiteSpace(note))
         {
-            var prefix = DetailsText.Inlines.Count > 0 ? "  · " : string.Empty;
+            // The separator stays upright; only the note is in italics.
+            if (DetailsText.Inlines.Count > 0)
+                DetailsText.Inlines.Add(new Run(" · "));
             // Non-breaking, so the note wraps as one piece.
-            DetailsText.Inlines.Add(new Run(prefix + note.Replace(' ', ' ')) { FontStyle = FontStyles.Italic });
+            DetailsText.Inlines.Add(new Run(note.Replace(' ', ' ')) { FontStyle = FontStyles.Italic });
         }
         DetailsText.Visibility = DetailsText.Inlines.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         DetailsText.ToolTip = string.IsNullOrWhiteSpace(noteDetail) ? null : noteDetail;
