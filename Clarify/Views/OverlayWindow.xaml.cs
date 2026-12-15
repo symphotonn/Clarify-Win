@@ -357,28 +357,23 @@ public partial class OverlayWindow : Window
     }
 
     private const int PassagePreviewLines = 4;
-    private bool _passageShowAll;
 
     /// <summary>Shows the open passage above the answer, in the answer's scroll area, so passage
-    /// and answer scroll together under one scroll bar. A new passage starts as a few lines.</summary>
+    /// and answer scroll together under one scroll bar.</summary>
     private void SyncPassage()
     {
         var open = ResultSource.IsPassageOpen;
         var opened = open && PassageFrame.Visibility != Visibility.Visible;
-        if (open && PassageText.Text != ResultSource.Text)
-        {
-            PassageText.Text = ResultSource.Text;
+        if (open && PassagePreview.Text != ResultSource.Text)
             PassagePreview.Text = ResultSource.Text;
-            _passageShowAll = false;
-        }
         PassageFrame.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
         UpdatePassageClamp();
         if (opened)
             ExplanationScroller.ScrollToTop();
     }
 
-    /// <summary>The passage shows <see cref="PassagePreviewLines"/> lines ending in "…" (with
-    /// "Show all" when there is more), or all of it, selectable (with "Show less").</summary>
+    /// <summary>The passage shows its first <see cref="PassagePreviewLines"/> lines, ending in
+    /// "…" when there is more; then all of it is on hover.</summary>
     private void UpdatePassageClamp()
     {
         if (PassageFrame.Visibility != Visibility.Visible)
@@ -402,20 +397,9 @@ public partial class OverlayWindow : Window
             overflows = probe.DesiredSize.Height > clamp;
         }
 
-        var showAll = _passageShowAll && overflows;
-        PassagePreview.Visibility = showAll ? Visibility.Collapsed : Visibility.Visible;
-        PassageText.Visibility = showAll ? Visibility.Visible : Visibility.Collapsed;
-        PassageMoreButton.Visibility = overflows ? Visibility.Visible : Visibility.Collapsed;
-        PassageMoreText.Text = showAll ? Strings.OverlayPassageShowLess : Strings.OverlayPassageShowAll;
-        System.Windows.Automation.AutomationProperties.SetName(PassageMoreButton, PassageMoreText.Text);
-    }
-
-    private void OnPassageMoreClick(object sender, RoutedEventArgs e)
-    {
-        _passageShowAll = !_passageShowAll;
-        UpdatePassageClamp();
-        if (!_passageShowAll)
-            ExplanationScroller.ScrollToTop();
+        PassagePreview.ToolTip = overflows
+            ? new ToolTip { Content = new TextBlock { Text = PassagePreview.Text, TextWrapping = TextWrapping.Wrap, MaxWidth = 420 } }
+            : null;
     }
 
     public event EventHandler? ManualPlacementCommitted;

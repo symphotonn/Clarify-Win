@@ -267,40 +267,21 @@
                     <Grid x:Name="AnswerArea">
                         <ScrollViewer x:Name="ExplanationScroller" VerticalScrollBarVisibility="Auto">
                             <StackPanel x:Name="AnswerContent">
-                                <!-- A few lines of the passage, ending in "…", with "Show all" for the
-                                     rest (then selectable), so the answer stays in view below it. -->
+                                <!-- The first lines of the passage, ending in "…" (all of it on hover),
+                                     so the answer stays in view below it. -->
                                 <Border x:Name="PassageFrame"
                                         Margin="1,0,0,12"
                                         Padding="8,0,0,0"
                                         BorderBrush="{DynamicResource ClarifyDivider}"
                                         BorderThickness="2,0,0,0"
                                         Visibility="Collapsed">
-                                    <StackPanel>
-                                        <TextBlock x:Name="PassagePreview"
-                                                   TextWrapping="Wrap"
-                                                   TextTrimming="WordEllipsis"
-                                                   FontFamily="{DynamicResource AppFontFamily}"
-                                                   Foreground="{DynamicResource ClarifyBody}"
-                                                   FontSize="{DynamicResource OverlayBodySize}" />
-                                        <TextBox x:Name="PassageText"
-                                                 Style="{StaticResource SelectableText}"
-                                                 Foreground="{DynamicResource ClarifyBody}"
-                                                 FontSize="{DynamicResource OverlayBodySize}"
-                                                 Visibility="Collapsed" />
-                                        <Button x:Name="PassageMoreButton"
-                                                Style="{StaticResource SubtleButton}"
-                                                Padding="0"
-                                                Margin="0,4,0,0"
-                                                HorizontalAlignment="Left"
-                                                Focusable="False"
-                                                Foreground="{DynamicResource ClarifyButton}"
-                                                Visibility="Collapsed"
-                                                Click="OnPassageMoreClick">
-                                            <TextBlock x:Name="PassageMoreText"
-                                                       FontSize="{StaticResource FontCaption}"
-                                                       FontWeight="SemiBold" />
-                                        </Button>
-                                    </StackPanel>
+                                    <TextBlock x:Name="PassagePreview"
+                                               TextWrapping="Wrap"
+                                               TextTrimming="WordEllipsis"
+                                               FontFamily="{DynamicResource AppFontFamily}"
+                                               Foreground="{DynamicResource ClarifyBody}"
+                                               FontSize="{DynamicResource OverlayBodySize}"
+                                               ToolTipService.ShowDuration="60000" />
                                 </Border>
                                 <controls:ShimmerControl x:Name="AnswerShimmer"
                                                          Margin="0,4,0,4"
