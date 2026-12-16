@@ -82,6 +82,16 @@ public partial class OverlayWindow : Window
         AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler(OnAnyScrollChanged));
         ChatInputBox.GotKeyboardFocus += (_, _) => HideAskButton(); // moved on to typing
         LookupBox.TextChanged += (_, _) => OnLookupBoxTextChanged();
+        // Words selected in an open passage offer "Explain" (just those words).
+        LookupBox.SelectionChanged += (_, _) =>
+        {
+            if (Mouse.LeftButton == MouseButtonState.Pressed)
+                HideExplainPartButton(); // mid-drag: wait for the mouse-up
+            else
+                ShowExplainPartButton();
+        };
+        LookupBox.AddHandler(PreviewMouseLeftButtonUpEvent, new MouseButtonEventHandler((_, _) =>
+            Dispatcher.BeginInvoke(ShowExplainPartButton, DispatcherPriority.Input)), true);
         AddHandler(PreviewMouseLeftButtonDownEvent, new MouseButtonEventHandler(OnAnyPreviewMouseDown), true);
 
         ExplanationBlock.SizeChanged += (_, _) => UpdateAnswerAreaSize();
@@ -143,6 +153,7 @@ public partial class OverlayWindow : Window
         LookupBox.Opacity = 1;
         LookupDisplay.Visibility = Visibility.Collapsed;
         LookupField.SetResourceReference(Border.BorderBrushProperty, "ClarifyButton");
+        LookupField.ToolTip = null; // the passage is open to read; back when the field is left
         LookupPlaceholder.Visibility = LookupBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
         // A passage opens in full, so its words can be read and selected.
         _editingPassage = _viewModel?.Phase is OverlayPhase.Result && SourceTextView.IsPassage(_lookupShownText);
@@ -154,6 +165,7 @@ public partial class OverlayWindow : Window
 
     private void OnLookupBoxLostFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
+        HideExplainPartButton();
         LookupField.SetResourceReference(Border.BorderBrushProperty, "ClarifyDivider");
         if (_editingPassage)
         {
@@ -252,6 +264,19 @@ public partial class OverlayWindow : Window
             Keyboard.ClearFocus();
     }
 
+    /// <summary>All of a passage, with (when the field can be edited) how to explain part of it.</summary>
+    private ToolTip PassageToolTip(string text, bool canSelect)
+    {
+        var panel = new StackPanel { MaxWidth = 420 };
+        panel.Children.Add(new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap });
+        if (canSelect)
+        {
+            var tip = new TextBlock { Text = Strings.OverlayPassageTip, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0), Opacity = 0.7 };
+            panel.Children.Add(tip);
+        }
+        return new ToolTip { Content = panel };
+    }
+
     /// <summary>Shows the looked-up text in the field (unless the user is typing in it).</summary>
     private void SyncLookupField()
     {
@@ -264,8 +289,8 @@ public partial class OverlayWindow : Window
         LookupField.Cursor = LookupBox.IsReadOnly ? Cursors.Arrow : Cursors.IBeam;
         // A passage reads as a quote (regular weight; all of it on hover), a word as a title.
         var isPassage = SourceTextView.IsPassage(text);
-        LookupField.ToolTip = isPassage
-            ? new ToolTip { Content = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, MaxWidth = 420 } }
+        LookupField.ToolTip = LookupBox.IsKeyboardFocused ? null
+            : isPassage ? PassageToolTip(text, canSelect: !LookupBox.IsReadOnly)
             : LookupBox.IsReadOnly ? null : Strings.OverlayLookupTip;
         ToolTipService.SetShowDuration(LookupField, 60000);
         LookupPlaceholder.Visibility = text.Length == 0 && !LookupBox.IsKeyboardFocused ? Visibility.Visible : Visibility.Collapsed;
@@ -1163,7 +1188,62 @@ public partial class OverlayWindow : Window
     private void OnAnyScrollChanged(object sender, ScrollChangedEventArgs e)
     {
         if (e.VerticalChange != 0 || e.HorizontalChange != 0)
+        {
             HideAskButton();
+            HideExplainPartButton();
+        }
+    }
+
+    /// <summary>Words (not all) selected in the unedited passage open in the lookup field.</summary>
+    private bool HasPartOfPassageSelected =>
+        _editingPassage && LookupBox.IsKeyboardFocused && LookupBox.Text == _lookupShownText &&
+        LookupBox.SelectionLength > 0 && LookupBox.SelectionLength < LookupBox.Text.Length &&
+        !string.IsNullOrWhiteSpace(LookupBox.SelectedText);
+
+    /// <summary>Shows the "Explain" chip for the words selected in an open passage: it hangs from
+    /// the field's bottom edge, under the selection, so it never covers the passage's text.</summary>
+    private void ShowExplainPartButton()
+    {
+        if (!HasPartOfPassageSelected)
+        {
+            HideExplainPartButton();
+            return;
+        }
+
+        var start = LookupBox.SelectionStart;
+        var first = LookupBox.GetRectFromCharacterIndex(start);
+        var last = LookupBox.GetRectFromCharacterIndex(start + LookupBox.SelectionLength - 1, trailingEdge: true);
+        if (first.IsEmpty || last.IsEmpty)
+        {
+            HideExplainPartButton();
+            return;
+        }
+
+        var toLayer = LookupBox.TransformToVisual(SelectionLayer);
+        var top = toLayer.TransformBounds(first);
+        var bottom = toLayer.TransformBounds(last);
+        var field = LookupField.TransformToVisual(SelectionLayer).TransformBounds(new Rect(LookupField.RenderSize));
+
+        ExplainPartButton.Visibility = Visibility.Visible;
+        ExplainPartButton.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        var size = ExplainPartButton.DesiredSize;
+        // Under the selection's last line (all of it when that line holds the whole selection).
+        var oneLine = Math.Abs(top.Top - bottom.Top) < 1;
+        var centreX = oneLine ? (top.Left + bottom.Right) / 2 : bottom.Right - size.Width / 2;
+        var x = Math.Clamp(centreX - size.Width / 2, field.Left + 8, Math.Max(field.Left + 8, field.Right - size.Width - 8));
+        var y = field.Bottom - size.Height * 0.4; // mostly below the edge, clear of the last line
+
+        Canvas.SetLeft(ExplainPartButton, Math.Clamp(x, 0, Math.Max(0, SelectionLayer.ActualWidth - size.Width)));
+        Canvas.SetTop(ExplainPartButton, Math.Clamp(y, 0, Math.Max(0, SelectionLayer.ActualHeight - size.Height)));
+    }
+
+    private void HideExplainPartButton() => ExplainPartButton.Visibility = Visibility.Collapsed;
+
+    private void OnExplainPartClick(object sender, RoutedEventArgs e)
+    {
+        HideExplainPartButton();
+        if (HasPartOfPassageSelected)
+            SubmitLookup();
     }
 
     /// <summary>Shows the "Ask" chip just above the selection, centred on it when it sits on one
