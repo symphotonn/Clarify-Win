@@ -21,9 +21,18 @@ Clarify runs in the system tray. Right-click its icon for Settings, History and 
 
 ## Get started
 
-1. On first launch Clarify opens **Settings**. Paste an API key: an
-   [OpenAI key](https://platform.openai.com/api-keys), or a key for any OpenAI-compatible service
-   (set its address under **API Base URL**).
+1. On first launch Clarify opens **Settings**. Choose a provider and paste its API key:
+
+   | Provider | Get a key | Default model |
+   | --- | --- | --- |
+   | OpenAI | [platform.openai.com](https://platform.openai.com/api-keys) | gpt-4o-mini |
+   | Anthropic Claude | [platform.claude.com](https://platform.claude.com/keys/api-keys) | claude-haiku-5-5 |
+   | Google Gemini (has a free tier) | [aistudio.google.com](https://aistudio.google.com/apikey) | gemini-3.5-flash-lite |
+   | OpenRouter (many companies' models) | [openrouter.ai](https://openrouter.ai/keys) | openai/gpt-4o-mini |
+   | Custom | any OpenAI-compatible service, such as Ollama or LM Studio; set its address under **Advanced** | |
+
+   Press **Test** to check the key. A lookup costs a fraction of a cent with the default models.
+   Google may use requests on Gemini's free tier to improve its products.
 2. Select some text in any app and press **Ctrl+Shift+Space**.
 
 ## What you can do
@@ -64,8 +73,9 @@ Reading aloud with a device voice is free; cloud voices are billed by your provi
 - It connects only to the API set in Settings, plus the cloud voice service if you choose one.
   There are no analytics or telemetry.
 - Settings, history (the last 20 lookups; can be turned off) and logs stay on your PC in
-  `%LOCALAPPDATA%\Clarify\`. Your API key is stored there in the settings file, unencrypted.
-  Uninstalling removes this folder.
+  `%LOCALAPPDATA%\Clarify\`. Your API keys are stored there encrypted with Windows (DPAPI), so
+  only your Windows account on this PC can read them; copied to another PC, the settings ask for
+  the key again. Uninstalling removes this folder.
 - Some apps don't expose selected text directly. There Clarify copies the selection itself and then
   puts back whatever was on your clipboard before, including images and files.
 

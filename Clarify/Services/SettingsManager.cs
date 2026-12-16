@@ -96,6 +96,56 @@ public sealed class SettingsManager
         }
 
         NormalizeModes();
+
+        // Keys are stored encrypted. A plain key from before that is re-saved encrypted now.
+        if (UnprotectKeys(_settings))
+        {
+            try
+            {
+                await SaveAsync(cancellationToken);
+                Logger.Info("API keys in settings are now encrypted");
+            }
+            catch (Exception ex)
+            {
+                Logger.Warn($"Could not re-save settings with encrypted keys: {ex.Message}");
+            }
+        }
+    }
+
+    /// <summary>Decrypts the keys loaded from the file, in place. Returns true when a key was stored
+    /// in plain text and the file should be saved again.</summary>
+    private static bool UnprotectKeys(AppSettings settings)
+    {
+        var hadPlainKey = false;
+        string Read(string value, string what)
+        {
+            if (!string.IsNullOrEmpty(value) && !SecretProtector.IsProtected(value))
+                hadPlainKey = true;
+            var key = SecretProtector.Unprotect(value, out var readable);
+            if (!readable)
+                Logger.Warn($"Could not decrypt the saved {what} (settings from another Windows user or PC?); it needs entering again");
+            return key;
+        }
+
+        settings.ApiKey = Read(settings.ApiKey, "API key");
+        settings.VoiceApiKey = Read(settings.VoiceApiKey, "voice key");
+        settings.OtherProviderKeys ??= new();
+        foreach (var id in settings.OtherProviderKeys.Keys.ToList())
+            settings.OtherProviderKeys[id] = Read(settings.OtherProviderKeys[id], $"{id} key");
+        return hadPlainKey;
+    }
+
+    /// <summary>The settings as written to the file: the same, with every key encrypted.</summary>
+    private static byte[] SerializeForDisk(AppSettings settings)
+    {
+        var node = JsonSerializer.SerializeToNode(settings, SerializerOptions)!.AsObject();
+        node["apiKey"] = SecretProtector.Protect(settings.ApiKey);
+        node["voiceApiKey"] = SecretProtector.Protect(settings.VoiceApiKey);
+        var others = new System.Text.Json.Nodes.JsonObject();
+        foreach (var (id, key) in settings.OtherProviderKeys ?? new())
+            others[id] = SecretProtector.Protect(key);
+        node["otherProviderKeys"] = others;
+        return JsonSerializer.SerializeToUtf8Bytes(node, SerializerOptions);
     }
 
     /// <summary>The mode the overlay opens in (configured default, else first enabled, else first).</summary>
@@ -134,7 +184,7 @@ public sealed class SettingsManager
         // Serialize synchronously on the caller's thread so the snapshot can't interleave with a
         // concurrent edit, then write atomically; the lock keeps overlapping saves (e.g. Settings
         // window + overlay drag) from racing on the temp file.
-        var bytes = JsonSerializer.SerializeToUtf8Bytes(_settings, SerializerOptions);
+        var bytes = SerializeForDisk(_settings);
 
         await _saveLock.WaitAsync(cancellationToken);
         try

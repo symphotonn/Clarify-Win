@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Clarify.Windows.Models;
 
 /// <summary>Which engine reads text aloud. Local is in-process Windows TTS (free, offline);
@@ -114,6 +116,7 @@ public sealed class AppSettings
     /// <summary>The voice key: its own, else the main key when voices go to the same service, else
     /// an OpenAI key the user has (voices default to OpenAI). Never another service's key: a Claude
     /// key must not be sent to OpenAI.</summary>
+    [JsonIgnore]
     public string EffectiveVoiceApiKey
     {
         get
@@ -135,6 +138,7 @@ public sealed class AppSettings
         string.Equals(ua.Host, ub.Host, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Resolved voice endpoint (setting, else OpenAI's public endpoint), trailing slash trimmed.</summary>
+    [JsonIgnore]
     public string EffectiveVoiceBaseUrl
     {
         get
@@ -157,9 +161,11 @@ public sealed class AppSettings
     /// address. For Custom, the address of any OpenAI-compatible service (Azure, Ollama, etc.).</summary>
     public string BaseUrl { get; set; } = string.Empty;
 
+    [JsonIgnore]
     public ApiProvider EffectiveProvider => ApiProviders.Find(Provider) ?? ApiProviders.Infer(BaseUrl);
 
     /// <summary>The key in use; OPENAI_API_KEY stands in for an empty one with OpenAI or Custom.</summary>
+    [JsonIgnore]
     public string EffectiveApiKey =>
         !string.IsNullOrWhiteSpace(ApiKey) ? ApiKey
         : UsesOpenAiKeyVariable ? Environment.GetEnvironmentVariable("OPENAI_API_KEY") ?? string.Empty
@@ -168,6 +174,7 @@ public sealed class AppSettings
     private bool UsesOpenAiKeyVariable => EffectiveProvider.Id is ApiProviders.OpenAIId or ApiProviders.CustomId;
 
     /// <summary>Resolved base URL (setting, else CLARIFY_BASE_URL, else the provider's address), trailing slash trimmed.</summary>
+    [JsonIgnore]
     public string EffectiveBaseUrl
     {
         get
@@ -181,19 +188,23 @@ public sealed class AppSettings
         }
     }
 
+    [JsonIgnore]
     public bool BaseUrlFromEnvironment =>
         string.IsNullOrWhiteSpace(BaseUrl) &&
         !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("CLARIFY_BASE_URL"));
 
+    [JsonIgnore]
     public string EffectiveModelName =>
         !string.IsNullOrWhiteSpace(ModelName)
             ? ModelName
             : Environment.GetEnvironmentVariable("CLARIFY_MODEL") ?? EffectiveProvider.DefaultModel;
 
+    [JsonIgnore]
     public bool ApiKeyFromEnvironment =>
         string.IsNullOrWhiteSpace(ApiKey) && UsesOpenAiKeyVariable &&
         !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("OPENAI_API_KEY"));
 
+    [JsonIgnore]
     public bool ModelFromEnvironment =>
         string.IsNullOrWhiteSpace(ModelName) &&
         !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("CLARIFY_MODEL"));
