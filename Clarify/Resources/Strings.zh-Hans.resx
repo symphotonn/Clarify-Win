@@ -170,15 +170,23 @@
   <data name="SettingsResponseLanguageHint" xml:space="preserve"><value>解释和回答所用的语言。“自动”会使用与所选文本相同的语言回复。云端语音会朗读所用的语言。</value></data>
 
   <!-- ===== Settings: AI ===== -->
+  <data name="SettingsProvider" xml:space="preserve"><value>服务商</value></data>
+  <data name="SettingsProviderCustom" xml:space="preserve"><value>自定义（兼容 OpenAI）</value></data>
+  <data name="SettingsGetKey" xml:space="preserve"><value>获取密钥</value></data>
+  <data name="SettingsProviderNoteOpenAI" xml:space="preserve"><value>按用量付费：每次查询不到 1 美分。</value></data>
+  <data name="SettingsProviderNoteAnthropic" xml:space="preserve"><value>按用量付费：使用默认模型每次查询不到 1 美分。</value></data>
+  <data name="SettingsProviderNoteGemini" xml:space="preserve"><value>提供免费额度。Google 可能会使用免费额度的请求来改进其产品。</value></data>
+  <data name="SettingsProviderNoteOpenRouter" xml:space="preserve"><value>一个密钥即可使用多家公司的模型。按用量付费。</value></data>
+  <data name="SettingsProviderNoteCustom" xml:space="preserve"><value>任何兼容 OpenAI 的服务，如 Ollama 或 LM Studio。请在“高级”中填写其地址。</value></data>
   <data name="SettingsApiKey" xml:space="preserve"><value>API 密钥</value></data>
   <data name="SettingsTest" xml:space="preserve"><value>测试(_T)</value></data>
   <data name="SettingsTesting" xml:space="preserve"><value>测试中…</value></data>
-  <data name="SettingsApiKeyHint" xml:space="preserve"><value>必填 — OpenAI 密钥（platform.openai.com）或你的端点密钥</value></data>
+  <data name="SettingsApiKeyHint" xml:space="preserve"><value>必填 — 粘贴服务商提供的密钥。</value></data>
   <data name="SettingsApiKeyEnvVar" xml:space="preserve"><value>正在使用 OPENAI_API_KEY 环境变量</value></data>
   <data name="SettingsBaseUrlEnvVar" xml:space="preserve"><value>正在使用 CLARIFY_BASE_URL 环境变量</value></data>
   <data name="SettingsModel" xml:space="preserve"><value>模型</value></data>
   <data name="SettingsApiBaseUrl" xml:space="preserve"><value>API 基础地址</value></data>
-  <data name="SettingsBaseUrlHint" xml:space="preserve"><value>可选。任何兼容 OpenAI 的端点；需包含 /v1。</value></data>
+  <data name="SettingsBaseUrlHint" xml:space="preserve"><value>留空则使用服务商的地址。自定义时，填写任何兼容 OpenAI 的端点；需包含 /v1。</value></data>
   <data name="SettingsApiKeyValid" xml:space="preserve"><value>有效</value></data>
   <data name="SettingsApiKeyInvalid" xml:space="preserve"><value>密钥无效</value></data>
   <data name="SettingsApiError" xml:space="preserve"><value>API 错误（{0}）</value></data>

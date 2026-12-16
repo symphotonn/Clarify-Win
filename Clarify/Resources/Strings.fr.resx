@@ -170,15 +170,23 @@ Ouvrir les paramètres maintenant ?</value></data>
   <data name="SettingsResponseLanguageHint" xml:space="preserve"><value>Langue des explications et des réponses. « Auto » répond dans la langue du texte sélectionné. La voix cloud lit la langue utilisée.</value></data>
 
   <!-- ===== Settings: AI ===== -->
+  <data name="SettingsProvider" xml:space="preserve"><value>Fournisseur</value></data>
+  <data name="SettingsProviderCustom" xml:space="preserve"><value>Personnalisé (compatible OpenAI)</value></data>
+  <data name="SettingsGetKey" xml:space="preserve"><value>Obtenir une clé</value></data>
+  <data name="SettingsProviderNoteOpenAI" xml:space="preserve"><value>Paiement à l'usage : une recherche coûte une fraction de centime.</value></data>
+  <data name="SettingsProviderNoteAnthropic" xml:space="preserve"><value>Paiement à l'usage : une recherche avec le modèle par défaut coûte une fraction de centime.</value></data>
+  <data name="SettingsProviderNoteGemini" xml:space="preserve"><value>Offre un niveau gratuit. Google peut utiliser les requêtes gratuites pour améliorer ses produits.</value></data>
+  <data name="SettingsProviderNoteOpenRouter" xml:space="preserve"><value>Une seule clé pour les modèles de nombreuses entreprises. Paiement à l'usage.</value></data>
+  <data name="SettingsProviderNoteCustom" xml:space="preserve"><value>Tout service compatible OpenAI, comme Ollama ou LM Studio. Saisissez son adresse sous Avancé.</value></data>
   <data name="SettingsApiKey" xml:space="preserve"><value>Clé API</value></data>
   <data name="SettingsTest" xml:space="preserve"><value>_Tester</value></data>
   <data name="SettingsTesting" xml:space="preserve"><value>Test en cours…</value></data>
-  <data name="SettingsApiKeyHint" xml:space="preserve"><value>Requis — une clé OpenAI (platform.openai.com) ou la clé de votre point de terminaison</value></data>
+  <data name="SettingsApiKeyHint" xml:space="preserve"><value>Requis — collez la clé de votre fournisseur.</value></data>
   <data name="SettingsApiKeyEnvVar" xml:space="preserve"><value>Utilise la variable d'environnement OPENAI_API_KEY</value></data>
   <data name="SettingsBaseUrlEnvVar" xml:space="preserve"><value>Utilise la variable d'environnement CLARIFY_BASE_URL</value></data>
   <data name="SettingsModel" xml:space="preserve"><value>Modèle</value></data>
   <data name="SettingsApiBaseUrl" xml:space="preserve"><value>URL de base de l'API</value></data>
-  <data name="SettingsBaseUrlHint" xml:space="preserve"><value>Facultatif. Tout point de terminaison compatible OpenAI ; incluez /v1.</value></data>
+  <data name="SettingsBaseUrlHint" xml:space="preserve"><value>Laissez vide pour utiliser l'adresse du fournisseur. Pour Personnalisé, tout point de terminaison compatible OpenAI ; incluez /v1.</value></data>
   <data name="SettingsApiKeyValid" xml:space="preserve"><value>Valide</value></data>
   <data name="SettingsApiKeyInvalid" xml:space="preserve"><value>Clé invalide</value></data>
   <data name="SettingsApiError" xml:space="preserve"><value>Erreur API ({0})</value></data>

@@ -180,7 +180,11 @@ public sealed class AnthropicClientTests
         var request = Assert.Single(handler.Requests);
         Assert.EndsWith("/v1beta/openai/chat/completions", request.Uri.ToString());
         Assert.Equal("Bearer key", request.Headers["Authorization"]);
-        Assert.False(JsonDocument.Parse(request.Body).RootElement.TryGetProperty("store", out _));
+        var body = JsonDocument.Parse(request.Body).RootElement;
+        Assert.False(body.TryGetProperty("store", out _));
+        Assert.Equal(140 + OpenAIStreamingClient.ReasoningTokenHeadroom, body.GetProperty("max_tokens").GetInt32());
+        Assert.False(body.TryGetProperty("max_completion_tokens", out _));
+        Assert.False(body.TryGetProperty("temperature", out _));
     }
 
     private sealed record RecordedRequest(Uri Uri, Dictionary<string, string> Headers, string Body);

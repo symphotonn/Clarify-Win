@@ -111,8 +111,28 @@ public sealed class AppSettings
     public bool PrefetchVoice { get; set; } = false;
 
     /// <summary>Resolved voice key (voice key if set, else the main key).</summary>
-    public string EffectiveVoiceApiKey =>
-        !string.IsNullOrWhiteSpace(VoiceApiKey) ? VoiceApiKey : EffectiveApiKey;
+    /// <summary>The voice key: its own, else the main key when voices go to the same service, else
+    /// an OpenAI key the user has (voices default to OpenAI). Never another service's key: a Claude
+    /// key must not be sent to OpenAI.</summary>
+    public string EffectiveVoiceApiKey
+    {
+        get
+        {
+            if (!string.IsNullOrWhiteSpace(VoiceApiKey))
+                return VoiceApiKey;
+            if (SameHost(EffectiveVoiceBaseUrl, EffectiveBaseUrl))
+                return EffectiveApiKey;
+            if (SameHost(EffectiveVoiceBaseUrl, ApiProviders.OpenAI.BaseUrl))
+                return OtherProviderKeys.TryGetValue(ApiProviders.OpenAIId, out var openAiKey) && !string.IsNullOrWhiteSpace(openAiKey)
+                    ? openAiKey
+                    : Environment.GetEnvironmentVariable("OPENAI_API_KEY") ?? string.Empty;
+            return string.Empty;
+        }
+    }
+
+    private static bool SameHost(string a, string b) =>
+        Uri.TryCreate(a, UriKind.Absolute, out var ua) && Uri.TryCreate(b, UriKind.Absolute, out var ub) &&
+        string.Equals(ua.Host, ub.Host, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Resolved voice endpoint (setting, else OpenAI's public endpoint), trailing slash trimmed.</summary>
     public string EffectiveVoiceBaseUrl
@@ -139,10 +159,13 @@ public sealed class AppSettings
 
     public ApiProvider EffectiveProvider => ApiProviders.Find(Provider) ?? ApiProviders.Infer(BaseUrl);
 
+    /// <summary>The key in use; OPENAI_API_KEY stands in for an empty one with OpenAI or Custom.</summary>
     public string EffectiveApiKey =>
-        !string.IsNullOrWhiteSpace(ApiKey)
-            ? ApiKey
-            : Environment.GetEnvironmentVariable("OPENAI_API_KEY") ?? string.Empty;
+        !string.IsNullOrWhiteSpace(ApiKey) ? ApiKey
+        : UsesOpenAiKeyVariable ? Environment.GetEnvironmentVariable("OPENAI_API_KEY") ?? string.Empty
+        : string.Empty;
+
+    private bool UsesOpenAiKeyVariable => EffectiveProvider.Id is ApiProviders.OpenAIId or ApiProviders.CustomId;
 
     /// <summary>Resolved base URL (setting, else CLARIFY_BASE_URL, else the provider's address), trailing slash trimmed.</summary>
     public string EffectiveBaseUrl
@@ -168,7 +191,7 @@ public sealed class AppSettings
             : Environment.GetEnvironmentVariable("CLARIFY_MODEL") ?? EffectiveProvider.DefaultModel;
 
     public bool ApiKeyFromEnvironment =>
-        string.IsNullOrWhiteSpace(ApiKey) &&
+        string.IsNullOrWhiteSpace(ApiKey) && UsesOpenAiKeyVariable &&
         !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("OPENAI_API_KEY"));
 
     public bool ModelFromEnvironment =>

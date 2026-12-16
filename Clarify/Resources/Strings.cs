@@ -149,6 +149,14 @@ public static class Strings
     public static string SettingsApiKey => Get(nameof(SettingsApiKey));
     public static string SettingsTest => Get(nameof(SettingsTest));
     public static string SettingsTesting => Get(nameof(SettingsTesting));
+    public static string SettingsProvider => Get(nameof(SettingsProvider));
+    public static string SettingsProviderCustom => Get(nameof(SettingsProviderCustom));
+    public static string SettingsGetKey => Get(nameof(SettingsGetKey));
+    public static string SettingsProviderNoteOpenAI => Get(nameof(SettingsProviderNoteOpenAI));
+    public static string SettingsProviderNoteAnthropic => Get(nameof(SettingsProviderNoteAnthropic));
+    public static string SettingsProviderNoteGemini => Get(nameof(SettingsProviderNoteGemini));
+    public static string SettingsProviderNoteOpenRouter => Get(nameof(SettingsProviderNoteOpenRouter));
+    public static string SettingsProviderNoteCustom => Get(nameof(SettingsProviderNoteCustom));
     public static string SettingsApiKeyHint => Get(nameof(SettingsApiKeyHint));
     public static string SettingsApiKeyEnvVar => Get(nameof(SettingsApiKeyEnvVar));
     public static string SettingsBaseUrlEnvVar => Get(nameof(SettingsBaseUrlEnvVar));

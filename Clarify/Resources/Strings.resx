@@ -174,15 +174,23 @@ Open Settings now?</value></data>
   <data name="SettingsResponseLanguageHint" xml:space="preserve"><value>Language for explanations and answers. “Auto” replies in the same language as the selected text. The cloud voice reads whichever language is used.</value></data>
 
   <!-- ===== Settings: AI ===== -->
+  <data name="SettingsProvider" xml:space="preserve"><value>Provider</value></data>
+  <data name="SettingsProviderCustom" xml:space="preserve"><value>Custom (OpenAI-compatible)</value></data>
+  <data name="SettingsGetKey" xml:space="preserve"><value>Get a key</value></data>
+  <data name="SettingsProviderNoteOpenAI" xml:space="preserve"><value>Pay as you go: a lookup costs a fraction of a cent.</value></data>
+  <data name="SettingsProviderNoteAnthropic" xml:space="preserve"><value>Pay as you go: a lookup with the default model costs a fraction of a cent.</value></data>
+  <data name="SettingsProviderNoteGemini" xml:space="preserve"><value>Has a free tier. Google may use free-tier requests to improve its products.</value></data>
+  <data name="SettingsProviderNoteOpenRouter" xml:space="preserve"><value>One key for models from many companies. Pay as you go.</value></data>
+  <data name="SettingsProviderNoteCustom" xml:space="preserve"><value>Any OpenAI-compatible service, such as Ollama or LM Studio. Enter its address under Advanced.</value></data>
   <data name="SettingsApiKey" xml:space="preserve"><value>API Key</value></data>
   <data name="SettingsTest" xml:space="preserve"><value>_Test</value></data>
   <data name="SettingsTesting" xml:space="preserve"><value>Testing...</value></data>
-  <data name="SettingsApiKeyHint" xml:space="preserve"><value>Required — an OpenAI key (platform.openai.com) or your endpoint's key</value></data>
+  <data name="SettingsApiKeyHint" xml:space="preserve"><value>Required — paste the key from your provider.</value></data>
   <data name="SettingsApiKeyEnvVar" xml:space="preserve"><value>Using OPENAI_API_KEY environment variable</value></data>
   <data name="SettingsBaseUrlEnvVar" xml:space="preserve"><value>Using CLARIFY_BASE_URL environment variable</value></data>
   <data name="SettingsModel" xml:space="preserve"><value>Model</value></data>
   <data name="SettingsApiBaseUrl" xml:space="preserve"><value>API Base URL</value></data>
-  <data name="SettingsBaseUrlHint" xml:space="preserve"><value>Optional. Any OpenAI-compatible endpoint; include /v1.</value></data>
+  <data name="SettingsBaseUrlHint" xml:space="preserve"><value>Leave empty to use the provider's address. For Custom, any OpenAI-compatible endpoint; include /v1.</value></data>
   <data name="SettingsApiKeyValid" xml:space="preserve"><value>Valid</value></data>
   <data name="SettingsApiKeyInvalid" xml:space="preserve"><value>Invalid key</value></data>
   <data name="SettingsApiError" xml:space="preserve"><value>API error ({0})</value></data>

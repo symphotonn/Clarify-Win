@@ -52,4 +52,34 @@ public sealed class ApiProvidersTests
             Assert.False(string.IsNullOrWhiteSpace(provider.DefaultModel));
         }
     }
+
+    [Fact]
+    public void VoiceKey_IsNeverAnotherServicesKey()
+    {
+        var claude = new AppSettings
+        {
+            Provider = ApiProviders.AnthropicId,
+            ApiKey = "sk-ant-main",
+            OtherProviderKeys = { [ApiProviders.OpenAIId] = "sk-openai" }
+        };
+        Assert.Equal("sk-openai", claude.EffectiveVoiceApiKey);
+
+        claude.OtherProviderKeys.Clear();
+        Assert.NotEqual("sk-ant-main", claude.EffectiveVoiceApiKey);
+
+        var openAi = new AppSettings { Provider = ApiProviders.OpenAIId, ApiKey = "sk-main" };
+        Assert.Equal("sk-main", openAi.EffectiveVoiceApiKey);
+
+        var own = new AppSettings { Provider = ApiProviders.AnthropicId, ApiKey = "sk-ant-main", VoiceApiKey = "sk-voice" };
+        Assert.Equal("sk-voice", own.EffectiveVoiceApiKey);
+    }
+
+    [Fact]
+    public void ClaudeWithoutAKey_IsMissingAKey_EvenWithAnOpenAiVariable()
+    {
+        var settings = new AppSettings { Provider = ApiProviders.AnthropicId };
+
+        Assert.Equal(string.Empty, settings.EffectiveApiKey);
+        Assert.False(settings.ApiKeyFromEnvironment);
+    }
 }

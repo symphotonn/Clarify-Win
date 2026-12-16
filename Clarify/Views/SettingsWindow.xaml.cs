@@ -1,5 +1,4 @@
 using System.Net.Http;
-using System.Net.Http.Headers;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -33,6 +32,12 @@ public partial class SettingsWindow : Window
     private HotkeyBinding _pendingClipboardHotkey;
     private DispatcherTimer? _savedTimer;
 
+    // The provider shown, and the keys typed for the others (so switching back doesn't lose one).
+    private sealed record ProviderOption(ApiProvider Provider, string Name);
+    private readonly Dictionary<string, string> _providerKeys = new(StringComparer.OrdinalIgnoreCase);
+    private ApiProvider _shownProvider = ApiProviders.OpenAI;
+    private bool _settingProvider;
+
     // Built lazily for the "Preview voice" button; reads a throwaway settings object so previews
     // reflect the unsaved control values without mutating the live settings.
     private SettingsManager? _previewSettings;
@@ -60,6 +65,14 @@ public partial class SettingsWindow : Window
     private void LoadSettings()
     {
         var settings = _settingsManager.Settings;
+
+        _providerKeys.Clear();
+        foreach (var (id, key) in settings.OtherProviderKeys)
+            _providerKeys[id] = key;
+        ProviderCombo.ItemsSource = ApiProviders.All
+            .Select(p => new ProviderOption(p, p.IsCustom ? Strings.SettingsProviderCustom : p.DisplayName))
+            .ToList();
+        ShowProvider(settings.EffectiveProvider);
 
         ApiKeyBox.Password = settings.ApiKey;
         ModelBox.Text = settings.ModelName;
@@ -398,7 +411,11 @@ public partial class SettingsWindow : Window
 
         await _settingsManager.UpdateAsync(s =>
         {
+            s.Provider = _shownProvider.Id;
             s.ApiKey = apiKey;
+            s.OtherProviderKeys = _providerKeys
+                .Where(k => k.Key != _shownProvider.Id && !string.IsNullOrWhiteSpace(k.Value))
+                .ToDictionary(k => k.Key, k => k.Value);
             s.ModelName = modelName;
             s.BaseUrl = BaseUrlBox.Text.Trim();
             s.ThemeName = themeName;
@@ -452,6 +469,65 @@ public partial class SettingsWindow : Window
         _savedTimer.Start();
     }
 
+    /// <summary>Selects a provider in the list and shows what goes with it: its default model and
+    /// address as placeholders, its key page, and a line on what it costs.</summary>
+    private void ShowProvider(ApiProvider provider)
+    {
+        _shownProvider = provider;
+        _settingProvider = true;
+        ProviderCombo.SelectedItem = ((IEnumerable<ProviderOption>)ProviderCombo.ItemsSource)
+            .First(o => o.Provider.Id == provider.Id);
+        _settingProvider = false;
+
+        ModelPlaceholder.Text = provider.DefaultModel;
+        BaseUrlPlaceholder.Text = provider.IsCustom ? "http://localhost:11434/v1" : provider.BaseUrl;
+        GetKeyLink.Visibility = provider.KeyUrl is null ? Visibility.Collapsed : Visibility.Visible;
+        ProviderNote.Text = provider.Id switch
+        {
+            ApiProviders.OpenAIId => Strings.SettingsProviderNoteOpenAI,
+            ApiProviders.AnthropicId => Strings.SettingsProviderNoteAnthropic,
+            ApiProviders.GeminiId => Strings.SettingsProviderNoteGemini,
+            ApiProviders.OpenRouterId => Strings.SettingsProviderNoteOpenRouter,
+            _ => Strings.SettingsProviderNoteCustom
+        };
+        if (provider.IsCustom)
+            ApiAdvancedExpander.IsExpanded = true;
+    }
+
+    private void OnProviderChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_settingProvider || ProviderCombo.SelectedItem is not ProviderOption { Provider: var provider } ||
+            provider.Id == _shownProvider.Id)
+            return;
+
+        // Keep the key typed for the previous provider, and bring back this one's.
+        _providerKeys[_shownProvider.Id] = ApiKeyBox.Password.Trim();
+        ApiKeyBox.Password = _providerKeys.TryGetValue(provider.Id, out var key) ? key : string.Empty;
+        ApiKeyHint.Text = string.IsNullOrWhiteSpace(ApiKeyBox.Password) ? Strings.SettingsApiKeyHint : string.Empty;
+        ApiKeyTestResult.Visibility = Visibility.Collapsed;
+
+        // A model or address belongs to one service; the new one's defaults show as placeholders.
+        ModelBox.Text = string.Empty;
+        if (!provider.IsCustom)
+            BaseUrlBox.Text = string.Empty;
+
+        ShowProvider(provider);
+    }
+
+    private void OnGetKeyClick(object sender, RoutedEventArgs e)
+    {
+        if (_shownProvider.KeyUrl is not { } url)
+            return;
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            Logger.Warn($"Could not open {url}: {ex.Message}");
+        }
+    }
+
     private async void OnTestApiKeyClick(object sender, RoutedEventArgs e)
     {
         var apiKey = ApiKeyBox.Password.Trim();
@@ -467,15 +543,17 @@ public partial class SettingsWindow : Window
         try
         {
             // Reuse the normalization (env fallback, trailing-slash trim) from the model.
-            var baseUrl = new AppSettings { BaseUrl = BaseUrlBox.Text.Trim() }.EffectiveBaseUrl;
+            var baseUrl = new AppSettings { Provider = _shownProvider.Id, BaseUrl = BaseUrlBox.Text.Trim() }.EffectiveBaseUrl;
+            // OpenRouter lists its models to anyone, so ask about the key itself there.
+            var path = _shownProvider.Id == ApiProviders.OpenRouterId ? "key" : "models";
             using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
-            using var request = new HttpRequestMessage(HttpMethod.Get, $"{baseUrl}/models");
-            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
+            using var request = new HttpRequestMessage(HttpMethod.Get, $"{baseUrl}/{path}");
+            OpenAIStreamingClient.SetAuthHeaders(request, baseUrl, apiKey);
             using var response = await client.SendAsync(request);
 
             if (response.IsSuccessStatusCode)
                 ShowApiKeyTestResult(Strings.SettingsApiKeyValid, true);
-            else if ((int)response.StatusCode == 401)
+            else if ((int)response.StatusCode is 401 or 403)
                 ShowApiKeyTestResult(Strings.SettingsApiKeyInvalid, false);
             else
                 ShowApiKeyTestResult(string.Format(Strings.SettingsApiError, (int)response.StatusCode), false);
@@ -515,6 +593,8 @@ public partial class SettingsWindow : Window
 
     private void OnResetClick(object sender, RoutedEventArgs e)
     {
+        _providerKeys.Clear();
+        ShowProvider(ApiProviders.OpenAI);
         ApiKeyBox.Password = string.Empty;
         ModelBox.Text = string.Empty;
         BaseUrlBox.Text = string.Empty;

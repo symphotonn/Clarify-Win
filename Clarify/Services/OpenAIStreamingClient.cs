@@ -175,7 +175,9 @@ public partial class OpenAIStreamingClient : IDisposable
         var knownReasoningModel = IsReasoningModel(model);
         if (knownReasoningModel || reasoningProfile)
         {
-            body["max_completion_tokens"] = maxOutputTokens + ReasoningTokenHeadroom;
+            // OpenAI and Azure want max_completion_tokens for reasoning models; Gemini and OpenRouter
+            // document max_tokens.
+            body[UsesMaxTokensForReasoning(baseUrl) ? "max_tokens" : "max_completion_tokens"] = maxOutputTokens + ReasoningTokenHeadroom;
             // Only sent to models known to accept it; an unrecognised model may reject it.
             if (knownReasoningModel)
                 body["reasoning_effort"] = "low";
@@ -230,6 +232,11 @@ public partial class OpenAIStreamingClient : IDisposable
         detail.Contains("unsupported", StringComparison.OrdinalIgnoreCase) &&
         (detail.Contains("max_tokens", StringComparison.OrdinalIgnoreCase) ||
          detail.Contains("temperature", StringComparison.OrdinalIgnoreCase));
+
+    private static bool UsesMaxTokensForReasoning(string? baseUrl) =>
+        Uri.TryCreate(baseUrl, UriKind.Absolute, out var uri) &&
+        (uri.Host.Equals("generativelanguage.googleapis.com", StringComparison.OrdinalIgnoreCase) ||
+         uri.Host.Equals("openrouter.ai", StringComparison.OrdinalIgnoreCase));
 
     private static bool IsOpenAiEndpoint(string? baseUrl) =>
         Uri.TryCreate(baseUrl, UriKind.Absolute, out var uri) &&

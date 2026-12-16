@@ -170,9 +170,32 @@
             <TabItem Style="{StaticResource SettingsTab}" Header="{x:Static res:Strings.SettingsTabAI}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
                     <StackPanel>
+                        <!-- Provider -->
+                        <StackPanel Margin="0,0,0,16">
+                            <TextBlock Text="{x:Static res:Strings.SettingsProvider}" Style="{StaticResource FieldLabel}" />
+                            <ComboBox x:Name="ProviderCombo"
+                                      DisplayMemberPath="Name"
+                                      SelectionChanged="OnProviderChanged"
+                                      AutomationProperties.Name="{x:Static res:Strings.SettingsProvider}" />
+                            <TextBlock x:Name="ProviderNote" Style="{StaticResource FieldHint}" />
+                        </StackPanel>
+
                         <!-- API Key -->
                         <StackPanel Margin="0,0,0,16">
-                            <TextBlock Text="{x:Static res:Strings.SettingsApiKey}" Style="{StaticResource FieldLabel}" />
+                            <DockPanel>
+                                <TextBlock x:Name="GetKeyLink"
+                                           DockPanel.Dock="Right"
+                                           FontSize="{StaticResource FontCaption}"
+                                           VerticalAlignment="Bottom"
+                                           Margin="0,0,0,6">
+                                    <Hyperlink Click="OnGetKeyClick"
+                                               Foreground="{DynamicResource ClarifyInfo}"
+                                               AutomationProperties.Name="{x:Static res:Strings.SettingsGetKey}">
+                                        <Run Text="{x:Static res:Strings.SettingsGetKey}" />
+                                    </Hyperlink>
+                                </TextBlock>
+                                <TextBlock Text="{x:Static res:Strings.SettingsApiKey}" Style="{StaticResource FieldLabel}" />
+                            </DockPanel>
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -208,7 +231,8 @@
                                 <TextBox x:Name="ModelBox"
                                          Style="{StaticResource ThemedTextBox}"
                                          AutomationProperties.Name="{x:Static res:Strings.SettingsModel}" />
-                                <TextBlock Text="gpt-4o-mini"
+                                <TextBlock x:Name="ModelPlaceholder"
+                                           Text="gpt-4o-mini"
                                            FontSize="{StaticResource FontBody}"
                                            Foreground="{DynamicResource ClarifyTertiary}"
                                            Padding="10,7"
@@ -229,14 +253,15 @@
                         </StackPanel>
 
                         <!-- Advanced: Base URL -->
-                        <Expander Style="{StaticResource AdvancedExpander}" Header="{x:Static res:Strings.CommonAdvanced}">
+                        <Expander x:Name="ApiAdvancedExpander" Style="{StaticResource AdvancedExpander}" Header="{x:Static res:Strings.CommonAdvanced}">
                             <StackPanel Margin="0,8,0,0">
                                 <TextBlock Text="{x:Static res:Strings.SettingsApiBaseUrl}" Style="{StaticResource FieldLabel}" />
                                 <Grid>
                                     <TextBox x:Name="BaseUrlBox"
                                              Style="{StaticResource ThemedTextBox}"
                                              AutomationProperties.Name="{x:Static res:Strings.SettingsApiBaseUrl}" />
-                                    <TextBlock Text="https://api.openai.com/v1"
+                                    <TextBlock x:Name="BaseUrlPlaceholder"
+                                               Text="https://api.openai.com/v1"
                                                FontSize="{StaticResource FontBody}"
                                                Foreground="{DynamicResource ClarifyTertiary}"
                                                Padding="10,7"

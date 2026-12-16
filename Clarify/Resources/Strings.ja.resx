@@ -170,15 +170,23 @@
   <data name="SettingsResponseLanguageHint" xml:space="preserve"><value>説明や回答に使う言語です。「自動」は選択したテキストと同じ言語で応答します。クラウド音声は使用された言語を読み上げます。</value></data>
 
   <!-- ===== Settings: AI ===== -->
+  <data name="SettingsProvider" xml:space="preserve"><value>プロバイダー</value></data>
+  <data name="SettingsProviderCustom" xml:space="preserve"><value>カスタム（OpenAI 互換）</value></data>
+  <data name="SettingsGetKey" xml:space="preserve"><value>キーを取得</value></data>
+  <data name="SettingsProviderNoteOpenAI" xml:space="preserve"><value>従量課金：1 回の検索は 1 セント未満です。</value></data>
+  <data name="SettingsProviderNoteAnthropic" xml:space="preserve"><value>従量課金：既定のモデルでの 1 回の検索は 1 セント未満です。</value></data>
+  <data name="SettingsProviderNoteGemini" xml:space="preserve"><value>無料枠があります。無料枠のリクエストは Google の製品改善に使われることがあります。</value></data>
+  <data name="SettingsProviderNoteOpenRouter" xml:space="preserve"><value>1 つのキーで多くの企業のモデルを使えます。従量課金です。</value></data>
+  <data name="SettingsProviderNoteCustom" xml:space="preserve"><value>Ollama や LM Studio など、OpenAI 互換のサービス。アドレスは「詳細設定」に入力します。</value></data>
   <data name="SettingsApiKey" xml:space="preserve"><value>API キー</value></data>
   <data name="SettingsTest" xml:space="preserve"><value>テスト(_T)</value></data>
   <data name="SettingsTesting" xml:space="preserve"><value>テスト中…</value></data>
-  <data name="SettingsApiKeyHint" xml:space="preserve"><value>必須 — OpenAI キー（platform.openai.com）またはお使いのエンドポイントのキー</value></data>
+  <data name="SettingsApiKeyHint" xml:space="preserve"><value>必須 — プロバイダーのキーを貼り付けてください。</value></data>
   <data name="SettingsApiKeyEnvVar" xml:space="preserve"><value>OPENAI_API_KEY 環境変数を使用中</value></data>
   <data name="SettingsBaseUrlEnvVar" xml:space="preserve"><value>CLARIFY_BASE_URL 環境変数を使用中</value></data>
   <data name="SettingsModel" xml:space="preserve"><value>モデル</value></data>
   <data name="SettingsApiBaseUrl" xml:space="preserve"><value>API ベース URL</value></data>
-  <data name="SettingsBaseUrlHint" xml:space="preserve"><value>任意。OpenAI 互換のエンドポイント。/v1 を含めてください。</value></data>
+  <data name="SettingsBaseUrlHint" xml:space="preserve"><value>空欄にするとプロバイダーのアドレスを使います。カスタムの場合は OpenAI 互換のエンドポイント。/v1 を含めてください。</value></data>
   <data name="SettingsApiKeyValid" xml:space="preserve"><value>有効</value></data>
   <data name="SettingsApiKeyInvalid" xml:space="preserve"><value>キーが無効</value></data>
   <data name="SettingsApiError" xml:space="preserve"><value>API エラー（{0}）</value></data>
