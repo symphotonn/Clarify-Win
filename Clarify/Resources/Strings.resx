@@ -351,6 +351,9 @@ Open Settings now?</value></data>
   <data name="OverlayRecent" xml:space="preserve">
     <value>Recent</value>
   </data>
+  <data name="OverlayPassageName" xml:space="preserve"><value>Looked-up passage</value></data>
+  <data name="OverlayPassageShowAll" xml:space="preserve"><value>Show all of the passage</value></data>
+  <data name="OverlayPassageShowLess" xml:space="preserve"><value>Show less of the passage</value></data>
   <data name="OverlayShowPassage" xml:space="preserve">
     <value>Show passage</value>
   </data>

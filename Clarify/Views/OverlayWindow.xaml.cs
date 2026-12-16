@@ -84,13 +84,14 @@ public partial class OverlayWindow : Window
         LookupBox.TextChanged += (_, _) => OnLookupBoxTextChanged();
         AddHandler(PreviewMouseLeftButtonDownEvent, new MouseButtonEventHandler(OnAnyPreviewMouseDown), true);
 
-        // A passage opens in the lookup field.
+        // A passage shows above the answer, in the same scroll area.
         ResultSource.ExpandedChanged += (_, _) => SyncPassage();
-        LookupTextArea.SizeChanged += (_, e) =>
+        PassageText.SizeChanged += (_, e) =>
         {
-            if (e.WidthChanged) UpdateLookupClamp();
+            if (e.WidthChanged) UpdatePassageClamp();
         };
         ExplanationBlock.SizeChanged += (_, _) => UpdateAnswerAreaSize();
+        PassageFrame.SizeChanged += (_, _) => UpdateAnswerAreaSize();
         SizeChanged += OnOverlaySizeChanged;
         ActionRow.SizeChanged += (_, e) =>
         {
@@ -137,8 +138,7 @@ public partial class OverlayWindow : Window
     {
         if (LookupBox.IsKeyboardFocused || !CanTypeLookup) return;
         // The speaker and the chevron inside the field are buttons, not a way into the text.
-        if (e.OriginalSource is DependencyObject source &&
-            (PassageToggle.IsAncestorOf(source) || SpeakSelectionButton.IsAncestorOf(source)))
+        if (e.OriginalSource is DependencyObject source && SpeakSelectionButton.IsAncestorOf(source))
             return;
         BeginLookupEdit();
         e.Handled = true;
@@ -149,7 +149,7 @@ public partial class OverlayWindow : Window
         LookupBox.Opacity = 1;
         LookupDisplay.Visibility = Visibility.Collapsed;
         LookupField.SetResourceReference(Border.BorderBrushProperty, "ClarifyButton");
-        SyncPassage(); // the chevron steps aside while typing
+        LookupPlaceholder.Visibility = LookupBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void OnLookupBoxLostFocus(object sender, KeyboardFocusChangedEventArgs e)
@@ -219,12 +219,16 @@ public partial class OverlayWindow : Window
             : System.Text.RegularExpressions.Regex.Replace(_viewModel.SelectedFullText ?? string.Empty, @"\s+", " ").Trim();
         LookupBox.IsReadOnly = !_viewModel.CanTypeLookup;
         LookupField.Cursor = LookupBox.IsReadOnly ? Cursors.Arrow : Cursors.IBeam;
-        LookupPlaceholder.Visibility = text.Length == 0 && !LookupBox.IsKeyboardFocused ? Visibility.Visible : Visibility.Collapsed;
-        SyncPassage(); // also sets the field's tooltip
+        LookupField.ToolTip = LookupBox.IsReadOnly ? null : Strings.OverlayLookupTip;
+        // A passage shows below, so the field doesn't repeat it: it offers a new lookup instead
+        // (and holds the passage, selected, once clicked, to edit it).
+        var display = SourceTextView.IsPassage(text) ? string.Empty : text;
+        LookupPlaceholder.Visibility = display.Length == 0 && !LookupBox.IsKeyboardFocused ? Visibility.Visible : Visibility.Collapsed;
+        SyncSpeakers();
 
         if (LookupBox.IsKeyboardFocused) return;
         LookupBox.Text = text;
-        LookupDisplay.Text = text;
+        LookupDisplay.Text = display;
         LookupBox.Opacity = 0;
         LookupDisplay.Visibility = Visibility.Visible;
     }
@@ -290,10 +294,14 @@ public partial class OverlayWindow : Window
         }
 
         var line = AnswerLineHeight;
-        var reserved = ReservedLines * line;
+        // A passage comes first; the reserve is for the answer under it.
+        var passage = PassageFrame.Visibility == Visibility.Visible
+            ? PassageFrame.ActualHeight + PassageFrame.Margin.Top + PassageFrame.Margin.Bottom
+            : 0;
+        var reserved = passage + ReservedLines * line;
         var step = GrowLines * line;
         // The empty box has a height of its own; only real text counts.
-        var content = string.IsNullOrEmpty(_viewModel.ExplanationText) ? 0 : AnswerContent.ActualHeight;
+        var content = string.IsNullOrEmpty(_viewModel.ExplanationText) ? passage : AnswerContent.ActualHeight;
         var target = content <= reserved ? reserved : reserved + Math.Ceiling((content - reserved) / step) * step;
 
         // Never past the maximum height, or the bottom of the answer would be cut off.
@@ -386,103 +394,103 @@ public partial class OverlayWindow : Window
             HearButtonText.Visibility = Visibility.Collapsed;
     }
 
-    /// <summary>How many lines an open passage takes in the lookup field; all of it is on hover.</summary>
-    private const int PassageFieldLines = 4;
-    private bool _lookupExpanded;
+    /// <summary>Lines of a passage shown before the chevron shows the rest.</summary>
+    private const int PassagePreviewLines = 3;
 
-    /// <summary>A passage (too long for one line) is shown once, in the lookup field: the chevron
-    /// there opens it over a few lines, and closes it back to one. Only while showing an answer;
-    /// the chat shows the passage in its own header.</summary>
+    /// <summary>A looked-up passage: shown once, above the answer and scrolling with it, as text
+    /// that can be selected (selecting words offers to ask about them). Its first lines show,
+    /// fading out, until the chevron opens all of it (or it starts open, per Settings).</summary>
     private void SyncPassage()
     {
         if (_viewModel is null) return;
 
         var showsAnswer = _viewModel.Phase is OverlayPhase.Result or OverlayPhase.LoadingPreToken or OverlayPhase.LoadingStreaming;
         var isPassage = showsAnswer && SourceTextView.IsPassage(ResultSource.Text);
-        var expanded = isPassage && ResultSource.IsPassageOpen;
+        var wasShown = PassageFrame.Visibility == Visibility.Visible;
+        PassageFrame.Visibility = isPassage ? Visibility.Visible : Visibility.Collapsed;
+        if (!isPassage)
+            return;
 
-        PassageToggle.Visibility = isPassage && !LookupBox.IsKeyboardFocused ? Visibility.Visible : Visibility.Collapsed;
-        PassageToggleGlyph.Text = expanded ? "\uE70E" : "\uE70D"; // chevron up / down
-        var toggleName = expanded ? Strings.OverlayHidePassage : Strings.OverlayShowPassage;
-        System.Windows.Automation.AutomationProperties.SetName(PassageToggle, toggleName);
-        PassageToggle.ToolTip = toggleName;
-
-        if (expanded != _lookupExpanded)
+        if (PassageText.Text != ResultSource.Text)
         {
-            _lookupExpanded = expanded;
-            // One line reads as a title (semibold); several read as a quote (regular).
-            var weight = expanded ? FontWeights.Normal : FontWeights.SemiBold;
-            LookupDisplay.FontWeight = weight;
-            LookupBox.FontWeight = weight;
-            LookupDisplay.TextWrapping = expanded ? TextWrapping.Wrap : TextWrapping.NoWrap;
-            LookupDisplay.TextTrimming = expanded ? TextTrimming.WordEllipsis : TextTrimming.CharacterEllipsis;
-            LookupBox.TextWrapping = expanded ? TextWrapping.Wrap : TextWrapping.NoWrap;
-            var align = expanded ? VerticalAlignment.Top : VerticalAlignment.Center;
-            foreach (var element in LookupFieldEdgeItems)
-                element.VerticalAlignment = align;
-            LookupTextArea.VerticalAlignment = align;
-            if (LookupBox.IsKeyboardFocused)
-                LookupBox.ScrollToHome();
+            PassageText.Text = ResultSource.Text;
+            PassageText.ScrollToHome();
         }
-
-        UpdateLookupClamp();
+        UpdatePassageClamp();
+        if (!wasShown)
+            ExplanationScroller.ScrollToTop();
     }
 
-    private FrameworkElement[] LookupFieldEdgeItems => [LookupIcon, SpeakSelectionButton, PassageToggle];
-
-    /// <summary>Lays out the open passage: at most <see cref="PassageFieldLines"/> lines, the first
-    /// where the single line sat, and the icon and buttons level with it (so they don't move when
-    /// it opens); when there is more, all of it is on hover.</summary>
-    private void UpdateLookupClamp()
+    /// <summary>Folded, the passage shows <see cref="PassagePreviewLines"/> lines with the last one
+    /// fading out, and the chevron appears; open, all of it shows. Short passages just show.</summary>
+    private void UpdatePassageClamp()
     {
-        var defaultTip = LookupBox.IsReadOnly ? null : Strings.OverlayLookupTip;
-        if (!_lookupExpanded)
-        {
-            LookupDisplay.ClearValue(MaxHeightProperty);
-            LookupBox.ClearValue(MaxHeightProperty);
-            LookupTextArea.Margin = new Thickness(0, 0, 4, 0);
-            foreach (var element in LookupFieldEdgeItems)
-                element.Margin = new Thickness(element.Margin.Left, 0, element.Margin.Right, 0);
-            LookupField.ToolTip = defaultTip;
+        if (PassageFrame.Visibility != Visibility.Visible)
             return;
-        }
 
-        var line = LookupDisplay.FontSize * LookupDisplay.FontFamily.LineSpacing;
-        var clamp = PassageFieldLines * line + 1;
-        LookupDisplay.MaxHeight = clamp;
-        LookupBox.MaxHeight = clamp;
-
-        var inner = Math.Max(LookupField.MinHeight - LookupField.BorderThickness.Top - LookupField.BorderThickness.Bottom, line);
-        var textTop = Math.Max(0, (inner - line) / 2);
-        LookupTextArea.Margin = new Thickness(0, textTop, 4, textTop);
-        foreach (var element in LookupFieldEdgeItems)
-        {
-            var height = element.ActualHeight > 0 ? element.ActualHeight : element.DesiredSize.Height;
-            element.Margin = new Thickness(element.Margin.Left, Math.Max(0, (inner - height) / 2), element.Margin.Right, 0);
-        }
-
+        var line = PassageText.FontSize * PassageText.FontFamily.LineSpacing;
+        var clamp = PassagePreviewLines * line;
         var overflows = false;
-        if (LookupDisplay.ActualWidth > 0)
+        if (PassageText.ActualWidth > 0)
         {
             var probe = new TextBlock
             {
-                Text = LookupDisplay.Text,
+                Text = PassageText.Text,
                 TextWrapping = TextWrapping.Wrap,
-                FontFamily = LookupDisplay.FontFamily,
-                FontSize = LookupDisplay.FontSize,
-                FontWeight = LookupDisplay.FontWeight,
+                FontFamily = PassageText.FontFamily,
+                FontSize = PassageText.FontSize,
             };
-            probe.Measure(new Size(LookupDisplay.ActualWidth, double.PositiveInfinity));
-            overflows = probe.DesiredSize.Height > clamp;
+            probe.Measure(new Size(PassageText.ActualWidth, double.PositiveInfinity));
+            overflows = probe.DesiredSize.Height > clamp + 1;
         }
 
-        LookupField.ToolTip = overflows
-            ? new ToolTip { Content = new TextBlock { Text = ResultSource.Text, TextWrapping = TextWrapping.Wrap, MaxWidth = 420 } }
-            : defaultTip;
-        ToolTipService.SetShowDuration(LookupField, 60000);
+        var open = ResultSource.IsPassageOpen;
+        var folded = overflows && !open;
+        if (folded)
+        {
+            PassageText.MaxHeight = clamp;
+            var fadeFrom = Math.Max(0, 1 - line / clamp);
+            PassageText.OpacityMask = new System.Windows.Media.LinearGradientBrush(
+                [new System.Windows.Media.GradientStop(System.Windows.Media.Colors.Black, 0),
+                 new System.Windows.Media.GradientStop(System.Windows.Media.Colors.Black, fadeFrom),
+                 new System.Windows.Media.GradientStop(System.Windows.Media.Color.FromArgb(40, 0, 0, 0), 1)],
+                new Point(0, 0), new Point(0, 1));
+        }
+        else
+        {
+            PassageText.ClearValue(MaxHeightProperty);
+            PassageText.OpacityMask = null;
+        }
+
+        PassageToggle.Visibility = overflows ? Visibility.Visible : Visibility.Collapsed;
+        PassageToggleGlyph.Text = open ? "\uE70E" : "\uE70D"; // chevron up / down
+        var toggleName = open ? Strings.OverlayPassageShowLess : Strings.OverlayPassageShowAll;
+        System.Windows.Automation.AutomationProperties.SetName(PassageToggle, toggleName);
+        PassageToggle.ToolTip = toggleName;
     }
 
     private void OnPassageToggleClick(object sender, RoutedEventArgs e) => ResultSource.TogglePassage();
+
+    /// <summary>The speaker that reads the looked-up text sits beside it: in the field for a word
+    /// or phrase, beside the passage for a passage. "Read answer" reads the answer.</summary>
+    private void SyncSpeakers()
+    {
+        if (_viewModel is null) return;
+
+        var isPassage = SourceTextView.IsPassage(_viewModel.SelectedFullText);
+        SpeakSelectionButton.Visibility = _viewModel.CanSpeakSelection && !isPassage ? Visibility.Visible : Visibility.Collapsed;
+        PassageSpeakButton.Visibility = _viewModel.CanSpeakSelection && isPassage ? Visibility.Visible : Visibility.Collapsed;
+
+        var glyphBrush = (System.Windows.Media.Brush)FindResource(_viewModel.IsSpeakingSelection ? "ClarifyButton" : "ClarifyTertiary");
+        SpeakSelectionGlyph.Foreground = glyphBrush;
+        PassageSpeakGlyph.Foreground = glyphBrush;
+        var speakName = _viewModel.IsSpeakingSelection ? Strings.OverlayStopReading : Strings.OverlaySpeakSelectionName;
+        foreach (var button in new[] { SpeakSelectionButton, PassageSpeakButton })
+        {
+            System.Windows.Automation.AutomationProperties.SetName(button, speakName);
+            button.ToolTip = speakName;
+        }
+    }
 
     public event EventHandler? ManualPlacementCommitted;
 
@@ -1483,14 +1491,7 @@ public partial class OverlayWindow : Window
         System.Windows.Automation.AutomationProperties.SetName(HearButton, hearName);
         HearButton.ToolTip = hearName;
 
-        SpeakSelectionButton.Visibility = _viewModel.CanSpeakSelection ? Visibility.Visible : Visibility.Collapsed;
-        SpeakSelectionGlyph.Foreground = _viewModel.IsSpeakingSelection
-            ? (System.Windows.Media.Brush)FindResource("ClarifyButton")
-            : (System.Windows.Media.Brush)FindResource("ClarifyTertiary");
-        // The speaker sits beside the quoted text, so it reads that; "Read answer" reads the answer.
-        var speakName = _viewModel.IsSpeakingSelection ? Strings.OverlayStopReading : Strings.OverlaySpeakSelectionName;
-        System.Windows.Automation.AutomationProperties.SetName(SpeakSelectionButton, speakName);
-        SpeakSelectionButton.ToolTip = speakName;
+        SyncSpeakers();
 
         RebuildModeTabsIfNeeded();
         // A lone tab is just noise — only show the strip when there's an actual choice to make.
@@ -1675,6 +1676,7 @@ public partial class OverlayWindow : Window
         // Each collapses itself when it has nothing to show.
         ResultSource.OpenPassageByDefault = _viewModel.ShowPassageOpen;
         ResultSource.SetText(text, _pronunciation, _viewModel.ConfidenceHintLabel, _viewModel.ConfidenceHint);
+        SyncPassage();
         ChatSource.SetText(text, _pronunciation);
         SyncLookupField();
     }
@@ -1721,7 +1723,7 @@ public partial class OverlayWindow : Window
     {
         Resources["OverlayReadingSize"] = Math.Round(ReadingFontSize * _textScale, 1);
         Resources["OverlayBodySize"] = Math.Round(BodyFontSize * _textScale, 1);
-        Dispatcher.BeginInvoke(UpdateLookupClamp, DispatcherPriority.Loaded); // lines got taller or shorter
+        Dispatcher.BeginInvoke(UpdatePassageClamp, DispatcherPriority.Loaded); // lines got taller or shorter
     }
 
     // ---- Resizing: drag any edge or corner ----

@@ -72,6 +72,9 @@ public static class Strings
     public static string OverlaySearchName => Get(nameof(OverlaySearchName));
     public static string OverlayLookupTip => Get(nameof(OverlayLookupTip));
     public static string OverlayRecent => Get(nameof(OverlayRecent));
+    public static string OverlayPassageName => Get(nameof(OverlayPassageName));
+    public static string OverlayPassageShowAll => Get(nameof(OverlayPassageShowAll));
+    public static string OverlayPassageShowLess => Get(nameof(OverlayPassageShowLess));
     public static string OverlayShowPassage => Get(nameof(OverlayShowPassage));
     public static string OverlayHidePassage => Get(nameof(OverlayHidePassage));
     public static string OverlaySearchPlaceholder => Get(nameof(OverlaySearchPlaceholder));

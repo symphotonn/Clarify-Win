@@ -347,6 +347,9 @@
   <data name="OverlayRecent" xml:space="preserve">
     <value>最近</value>
   </data>
+  <data name="OverlayPassageName" xml:space="preserve"><value>查询的段落</value></data>
+  <data name="OverlayPassageShowAll" xml:space="preserve"><value>显示整段</value></data>
+  <data name="OverlayPassageShowLess" xml:space="preserve"><value>收起段落</value></data>
   <data name="OverlayShowPassage" xml:space="preserve">
     <value>显示全文</value>
   </data>

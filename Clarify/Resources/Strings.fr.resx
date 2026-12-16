@@ -347,6 +347,9 @@ Ouvrir les paramètres maintenant ?</value></data>
   <data name="OverlayRecent" xml:space="preserve">
     <value>Récents</value>
   </data>
+  <data name="OverlayPassageName" xml:space="preserve"><value>Passage recherché</value></data>
+  <data name="OverlayPassageShowAll" xml:space="preserve"><value>Afficher tout le passage</value></data>
+  <data name="OverlayPassageShowLess" xml:space="preserve"><value>Afficher moins du passage</value></data>
   <data name="OverlayShowPassage" xml:space="preserve">
     <value>Afficher le passage</value>
   </data>
