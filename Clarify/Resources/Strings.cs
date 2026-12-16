@@ -234,10 +234,6 @@ public static class Strings
 
     // Onboarding
     public static string OnboardingBody => Get(nameof(OnboardingBody));
-    public static string OnboardingHotkeyLabel => Get(nameof(OnboardingHotkeyLabel));
-    public static string OnboardingNext => Get(nameof(OnboardingNext));
-    public static string OnboardingGetStarted => Get(nameof(OnboardingGetStarted));
-    public static string OnboardingGetStartedName => Get(nameof(OnboardingGetStartedName));
 
     // History
     public static string HistoryLoading => Get(nameof(HistoryLoading));
@@ -343,4 +339,21 @@ public static class Strings
     public static string SettingsResetEllipsis => Get(nameof(SettingsResetEllipsis));
     public static string SettingsResetAllConfirm => Get(nameof(SettingsResetAllConfirm));
     public static string OverlayNoSelectionPlain => Get(nameof(OverlayNoSelectionPlain));
+    public static string OnboardingStep1Title => Get(nameof(OnboardingStep1Title));
+    public static string OnboardingStep1Body => Get(nameof(OnboardingStep1Body));
+    public static string OnboardingSetUp => Get(nameof(OnboardingSetUp));
+    public static string OnboardingConnected => Get(nameof(OnboardingConnected));
+    public static string OnboardingStep2Title => Get(nameof(OnboardingStep2Title));
+    public static string OnboardingStep2Body => Get(nameof(OnboardingStep2Body));
+    public static string OnboardingStep3Title => Get(nameof(OnboardingStep3Title));
+    public static string OnboardingQuickSearch => Get(nameof(OnboardingQuickSearch));
+    public static string OnboardingScreenshot => Get(nameof(OnboardingScreenshot));
+    public static string OnboardingClipboard => Get(nameof(OnboardingClipboard));
+    public static string OnboardingInAnswer => Get(nameof(OnboardingInAnswer));
+    public static string OnboardingTray => Get(nameof(OnboardingTray));
+    public static string OnboardingGotIt => Get(nameof(OnboardingGotIt));
+    public static string OnboardingLater => Get(nameof(OnboardingLater));
+    public static string TrayHowTo => Get(nameof(TrayHowTo));
+    public static string SettingsHowToHint => Get(nameof(SettingsHowToHint));
+    public static string SettingsShowGuide => Get(nameof(SettingsShowGuide));
 }

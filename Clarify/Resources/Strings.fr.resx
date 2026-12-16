@@ -253,11 +253,7 @@ Ouvrir les paramètres maintenant ?</value></data>
   <data name="AboutHotkey" xml:space="preserve"><value>Raccourci :  {0}</value></data>
 
   <!-- ===== Onboarding ===== -->
-  <data name="OnboardingBody" xml:space="preserve"><value>Sélectionnez du texte n'importe où, appuyez sur votre raccourci, et obtenez aussitôt une explication, une simplification ou un résumé dans un panneau flottant.</value></data>
-  <data name="OnboardingHotkeyLabel" xml:space="preserve"><value>Votre raccourci :</value></data>
-  <data name="OnboardingNext" xml:space="preserve"><value>Ensuite, choisissez un fournisseur d'IA dans les paramètres et collez sa clé. Google Gemini propose un niveau gratuit.</value></data>
-  <data name="OnboardingGetStarted" xml:space="preserve"><value>_Commencer</value></data>
-  <data name="OnboardingGetStartedName" xml:space="preserve"><value>Commencer et ouvrir les Paramètres</value></data>
+  <data name="OnboardingBody" xml:space="preserve"><value>Comprenez n'importe quel mot ou passage sans quitter votre lecture.</value></data>
 
   <!-- ===== History ===== -->
   <data name="HistoryLoading" xml:space="preserve"><value>Chargement…</value></data>
@@ -418,4 +414,21 @@ Ouvrir les paramètres maintenant ?</value></data>
   <data name="SettingsResetEllipsis" xml:space="preserve"><value>Réinitialiser…</value></data>
   <data name="SettingsResetAllConfirm" xml:space="preserve"><value>Remettre tous les réglages par défaut ? Votre service d'IA et vos clés d'API sont conservés.</value></data>
   <data name="OverlayNoSelectionPlain" xml:space="preserve"><value>Aucun texte sélectionné. Sélectionnez du texte et appuyez à nouveau sur le raccourci, ou tapez-le ci-dessus.</value></data>
+  <data name="OnboardingStep1Title" xml:space="preserve"><value>Connectez une IA</value></data>
+  <data name="OnboardingStep1Body" xml:space="preserve"><value>Choisissez un service et collez sa clé. Google Gemini propose une offre gratuite.</value></data>
+  <data name="OnboardingSetUp" xml:space="preserve"><value>Configurer</value></data>
+  <data name="OnboardingConnected" xml:space="preserve"><value>✓ Connecté</value></data>
+  <data name="OnboardingStep2Title" xml:space="preserve"><value>Sélectionnez du texte, puis appuyez sur</value></data>
+  <data name="OnboardingStep2Body" xml:space="preserve"><value>Fonctionne dans toutes les applications : navigateurs, PDF, Word, Zotero, terminaux. L'explication apparaît à côté du texte.</value></data>
+  <data name="OnboardingStep3Title" xml:space="preserve"><value>D'autres façons de chercher</value></data>
+  <data name="OnboardingQuickSearch" xml:space="preserve"><value>Taper un mot ou une expression</value></data>
+  <data name="OnboardingScreenshot" xml:space="preserve"><value>Expliquer une partie de l'écran (graphiques, formules, images)</value></data>
+  <data name="OnboardingClipboard" xml:space="preserve"><value>Expliquer le texte copié, dans n'importe quelle application</value></data>
+  <data name="OnboardingInAnswer" xml:space="preserve"><value>Dans la réponse : 1–9 pour passer d'Expliquer à Simplifier ou Résumer, Entrée pour poser une question, Échap pour fermer.</value></data>
+  <data name="OnboardingTray" xml:space="preserve"><value>Clarify tourne dans la zone de notification, près de l'horloge. Clic droit sur son icône pour les réglages, l'historique et ce guide.</value></data>
+  <data name="OnboardingGotIt" xml:space="preserve"><value>Compris</value></data>
+  <data name="OnboardingLater" xml:space="preserve"><value>Plus tard</value></data>
+  <data name="TrayHowTo" xml:space="preserve"><value>Comment utiliser Clarify</value></data>
+  <data name="SettingsHowToHint" xml:space="preserve"><value>Un guide d'une page sur les raccourcis.</value></data>
+  <data name="SettingsShowGuide" xml:space="preserve"><value>Afficher</value></data>
 </root>

@@ -257,11 +257,7 @@ Open Settings now?</value></data>
   <data name="AboutHotkey" xml:space="preserve"><value>Hotkey:  {0}</value></data>
 
   <!-- ===== Onboarding ===== -->
-  <data name="OnboardingBody" xml:space="preserve"><value>Select text anywhere, press your hotkey, and get an instant explanation, simplification, or summary in a floating panel.</value></data>
-  <data name="OnboardingHotkeyLabel" xml:space="preserve"><value>Your hotkey:</value></data>
-  <data name="OnboardingNext" xml:space="preserve"><value>Next, choose an AI provider in Settings and paste its key. Google Gemini has a free tier.</value></data>
-  <data name="OnboardingGetStarted" xml:space="preserve"><value>_Get Started</value></data>
-  <data name="OnboardingGetStartedName" xml:space="preserve"><value>Get started and open Settings</value></data>
+  <data name="OnboardingBody" xml:space="preserve"><value>Understand any word or passage without leaving what you're reading.</value></data>
 
   <!-- ===== History ===== -->
   <data name="HistoryLoading" xml:space="preserve"><value>Loading...</value></data>
@@ -422,4 +418,21 @@ Open Settings now?</value></data>
   <data name="SettingsResetEllipsis" xml:space="preserve"><value>Reset…</value></data>
   <data name="SettingsResetAllConfirm" xml:space="preserve"><value>Reset all settings to their defaults? Your AI provider and API keys are kept.</value></data>
   <data name="OverlayNoSelectionPlain" xml:space="preserve"><value>No selected text found. Select some text and press the shortcut again, or type it above.</value></data>
+  <data name="OnboardingStep1Title" xml:space="preserve"><value>Connect an AI</value></data>
+  <data name="OnboardingStep1Body" xml:space="preserve"><value>Choose a provider and paste its key. Google Gemini has a free tier.</value></data>
+  <data name="OnboardingSetUp" xml:space="preserve"><value>Set up</value></data>
+  <data name="OnboardingConnected" xml:space="preserve"><value>✓ Connected</value></data>
+  <data name="OnboardingStep2Title" xml:space="preserve"><value>Select text, then press</value></data>
+  <data name="OnboardingStep2Body" xml:space="preserve"><value>Works in any app: browsers, PDFs, Word, Zotero, terminals. The explanation appears next to your text.</value></data>
+  <data name="OnboardingStep3Title" xml:space="preserve"><value>More ways to look things up</value></data>
+  <data name="OnboardingQuickSearch" xml:space="preserve"><value>Type a word or phrase to look up</value></data>
+  <data name="OnboardingScreenshot" xml:space="preserve"><value>Explain part of the screen (charts, formulas, images)</value></data>
+  <data name="OnboardingClipboard" xml:space="preserve"><value>Explain text you copied, in any app</value></data>
+  <data name="OnboardingInAnswer" xml:space="preserve"><value>In the answer: press 1–9 to switch between Explain, Simplify and Summarize, Enter to ask a follow-up, Esc to close.</value></data>
+  <data name="OnboardingTray" xml:space="preserve"><value>Clarify runs in the tray, near the clock. Right-click its icon for Settings, History and this guide.</value></data>
+  <data name="OnboardingGotIt" xml:space="preserve"><value>Got it</value></data>
+  <data name="OnboardingLater" xml:space="preserve"><value>Later</value></data>
+  <data name="TrayHowTo" xml:space="preserve"><value>How to use Clarify</value></data>
+  <data name="SettingsHowToHint" xml:space="preserve"><value>A one-page guide to the shortcuts.</value></data>
+  <data name="SettingsShowGuide" xml:space="preserve"><value>Show</value></data>
 </root>

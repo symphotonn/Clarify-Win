@@ -28,6 +28,7 @@ public partial class App : Application
     private UpdateChecker? _updateChecker;
     private AvailableUpdate? _availableUpdate;
     private System.Windows.Controls.MenuItem? _updateMenuItem;
+    private OnboardingWindow? _tutorialWindow;
     private System.Windows.Threading.DispatcherTimer? _updateTimer;
     private DateTime _lastUpdateCheckUtc = DateTime.MinValue;
     private string? _unavailableHotkey;
@@ -134,13 +135,9 @@ public partial class App : Application
                 ShowHotkeyConflict();
             }
 
-            // First-run: welcome the user, then open Settings to add an API key.
+            // First run: the short guide, whose first step opens Settings to add an API key.
             if (string.IsNullOrWhiteSpace(_settingsManager.ApiKey))
-            {
-                ShowOnboarding();
-                OpenSettings();
-                _settingsWindow?.ShowAiPage();
-            }
+                ShowTutorial();
 
             // Warm the API connection now so the first explanation skips the TLS handshake.
             _streamingClient.BaseUrl = _settingsManager.BaseUrl;
@@ -305,6 +302,7 @@ public partial class App : Application
             _updateMenuItem.Header = string.Format(Strings.TrayUpdateAvailable, _availableUpdate.Tag);
 
         Item(Strings.TrayAbout, (_, _) => ShowAbout());
+        Item(Strings.TrayHowTo, (_, _) => ShowTutorial());
         Item(Strings.TraySettings, (_, _) => OpenSettings());
         Item(Strings.TrayHistory, (_, _) => OpenHistory());
         Item(Strings.TrayQuickSearch, (_, _) => _ = _viewModel?.OpenQuickSearchAsync());
@@ -440,6 +438,7 @@ public partial class App : Application
             ResetWindow: ResetOverlayAsync,
             ApplyTextScale: scale => _overlayWindow?.SetTextScale(scale),
             CheckForUpdates: CheckForUpdateNowAsync,
+            ShowTutorial: ShowTutorial,
             Version: RunningVersion().ToString(3)));
         _settingsWindow.Closed += (_, _) => _settingsWindow = null;
         _settingsWindow.Show();
@@ -625,11 +624,25 @@ public partial class App : Application
         about.ShowDialog();
     }
 
-    private void ShowOnboarding()
+    /// <summary>"How to use Clarify": on first run, from the tray menu and from Settings → About.
+    /// "Set up" in it opens Settings on the AI page.</summary>
+    private void ShowTutorial()
     {
-        var hotkey = _settingsManager?.Hotkey.DisplayText ?? string.Empty;
-        var onboarding = new OnboardingWindow(hotkey);
-        onboarding.ShowDialog();
+        if (_settingsManager is null) return;
+        if (_tutorialWindow is { IsVisible: true })
+        {
+            _tutorialWindow.Activate();
+            return;
+        }
+
+        _tutorialWindow = new OnboardingWindow(_settingsManager.Hotkeys, !string.IsNullOrWhiteSpace(_settingsManager.ApiKey));
+        var setUp = _tutorialWindow.ShowDialog() == true;
+        _tutorialWindow = null;
+        if (setUp)
+        {
+            OpenSettings();
+            _settingsWindow?.ShowAiPage();
+        }
     }
 
     private async Task ClearHistoryAsync()

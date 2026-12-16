@@ -3,55 +3,140 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:res="clr-namespace:Clarify.Windows.Resources"
         Title="{x:Static res:Strings.OnboardingTitle}"
-        Width="440" Height="380"
+        Width="500"
+        SizeToContent="Height"
         WindowStartupLocation="CenterScreen"
         ResizeMode="NoResize"
-        Background="{DynamicResource ClarifyBackground}">
+        Background="{DynamicResource ClarifyPage}">
 
-    <StackPanel Margin="28" VerticalAlignment="Center">
+    <!-- A short guide: connect an AI, the main shortcut, the other ways in, and where Clarify
+         lives. Shown on first run, and from the tray menu or Settings → About any time. -->
+    <Window.Resources>
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource ClarifyCard}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ClarifyHairline}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="16,14" />
+            <Setter Property="Margin" Value="0,0,0,10" />
+        </Style>
+
+        <!-- The step number, in a small accent circle. -->
+        <Style x:Key="StepNumber" TargetType="Border">
+            <Setter Property="Width" Value="24" />
+            <Setter Property="Height" Value="24" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="Background" Value="{DynamicResource ClarifyButton}" />
+            <Setter Property="VerticalAlignment" Value="Top" />
+            <Setter Property="Margin" Value="0,0,14,0" />
+        </Style>
+
+        <Style x:Key="StepNumberText" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource ClarifyButtonText}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <Style x:Key="StepTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="{StaticResource FontReading}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource ClarifyHeadline}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+
+        <Style x:Key="StepBody" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="{StaticResource FontBody}" />
+            <Setter Property="Foreground" Value="{DynamicResource ClarifyTertiary}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="0,3,0,0" />
+        </Style>
+
+        <Style x:Key="KeyCap" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource ClarifySurface}" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Padding" Value="8,3" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+    </Window.Resources>
+
+    <StackPanel Margin="28,26,28,24">
         <TextBlock Text="{x:Static res:Strings.OnboardingTitle}"
-                   FontSize="{StaticResource FontDisplay}"
-                   FontWeight="Bold"
+                   FontSize="{StaticResource FontDisplay}" FontWeight="SemiBold"
                    Foreground="{DynamicResource ClarifyHeadline}" />
-
         <TextBlock Text="{x:Static res:Strings.OnboardingBody}"
-                   FontSize="{StaticResource FontReading}"
-                   Foreground="{DynamicResource ClarifyBody}"
-                   TextWrapping="Wrap"
-                   Margin="0,12,0,0" />
+                   FontSize="{StaticResource FontReading}" Foreground="{DynamicResource ClarifyBody}"
+                   TextWrapping="Wrap" Margin="0,6,0,20" />
 
-        <!-- Hotkey hint card -->
-        <Border Style="{StaticResource CardBorder}" Margin="0,20,0,0">
-            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <TextBlock Text="{x:Static res:Strings.OnboardingHotkeyLabel}"
-                           Foreground="{DynamicResource ClarifyTertiary}"
-                           VerticalAlignment="Center" />
-                <Border Background="{DynamicResource ClarifyBackground}"
-                        CornerRadius="4"
-                        Padding="10,4"
-                        Margin="10,0,0,0">
-                    <TextBlock x:Name="HotkeyText"
-                               Foreground="{DynamicResource ClarifyHeadline}"
-                               FontFamily="Consolas"
-                               FontWeight="SemiBold"
-                               VerticalAlignment="Center" />
-                </Border>
-            </StackPanel>
+        <!-- 1. Connect an AI -->
+        <Border Style="{StaticResource Card}">
+            <DockPanel>
+                <Border Style="{StaticResource StepNumber}"><TextBlock Style="{StaticResource StepNumberText}" Text="1" /></Border>
+                <Button x:Name="SetUpButton" DockPanel.Dock="Right" Style="{StaticResource CapsulePrimaryButton}"
+                        VerticalAlignment="Center" Margin="12,0,0,0"
+                        Content="{x:Static res:Strings.OnboardingSetUp}" Click="OnSetUpClick" />
+                <TextBlock x:Name="ConnectedText" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,0,0"
+                           Foreground="{DynamicResource ClarifySuccess}" FontSize="{StaticResource FontBody}"
+                           Text="{x:Static res:Strings.OnboardingConnected}" Visibility="Collapsed" />
+                <StackPanel>
+                    <TextBlock Style="{StaticResource StepTitle}" Text="{x:Static res:Strings.OnboardingStep1Title}" />
+                    <TextBlock Style="{StaticResource StepBody}" Text="{x:Static res:Strings.OnboardingStep1Body}" />
+                </StackPanel>
+            </DockPanel>
         </Border>
 
-        <TextBlock Text="{x:Static res:Strings.OnboardingNext}"
-                   FontSize="{StaticResource FontCaption}"
-                   Foreground="{DynamicResource ClarifyTertiary}"
-                   TextWrapping="Wrap"
-                   Margin="0,16,0,0" />
+        <!-- 2. The main shortcut -->
+        <Border Style="{StaticResource Card}">
+            <DockPanel>
+                <Border Style="{StaticResource StepNumber}"><TextBlock Style="{StaticResource StepNumberText}" Text="2" /></Border>
+                <StackPanel>
+                    <WrapPanel>
+                        <TextBlock Style="{StaticResource StepTitle}" VerticalAlignment="Center" Margin="0,0,8,0"
+                                   Text="{x:Static res:Strings.OnboardingStep2Title}" />
+                        <Border Style="{StaticResource KeyCap}">
+                            <TextBlock x:Name="HotkeyText" Foreground="{DynamicResource ClarifyHeadline}" FontWeight="SemiBold" />
+                        </Border>
+                    </WrapPanel>
+                    <TextBlock Style="{StaticResource StepBody}" Text="{x:Static res:Strings.OnboardingStep2Body}" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
 
-        <Button Content="{x:Static res:Strings.OnboardingGetStarted}"
-                Style="{StaticResource PrimaryButton}"
-                Padding="16,8"
-                HorizontalAlignment="Left"
-                Margin="0,20,0,0"
-                AutomationProperties.Name="{x:Static res:Strings.OnboardingGetStartedName}"
-                IsDefault="True"
-                Click="OnGetStartedClick" />
+        <!-- 3. The other ways in (only the shortcuts that are on) -->
+        <Border x:Name="MoreCard" Style="{StaticResource Card}">
+            <DockPanel>
+                <Border Style="{StaticResource StepNumber}"><TextBlock Style="{StaticResource StepNumberText}" Text="3" /></Border>
+                <StackPanel>
+                    <TextBlock Style="{StaticResource StepTitle}" Text="{x:Static res:Strings.OnboardingStep3Title}" />
+                    <Grid x:Name="MoreShortcuts" Margin="0,8,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                    </Grid>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- Using the answer, and where Clarify lives -->
+        <StackPanel Margin="4,6,4,0">
+            <DockPanel Margin="0,0,0,8">
+                <TextBlock DockPanel.Dock="Left" Text="&#xE8BD;" FontFamily="Segoe MDL2 Assets" FontSize="13" Width="22"
+                           Margin="0,2,8,0" Foreground="{DynamicResource ClarifyTertiary}" />
+                <TextBlock Style="{StaticResource StepBody}" Margin="0" Text="{x:Static res:Strings.OnboardingInAnswer}" />
+            </DockPanel>
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Left" Text="&#xE713;" FontFamily="Segoe MDL2 Assets" FontSize="13" Width="22"
+                           Margin="0,2,8,0" Foreground="{DynamicResource ClarifyTertiary}" />
+                <TextBlock Style="{StaticResource StepBody}" Margin="0" Text="{x:Static res:Strings.OnboardingTray}" />
+            </DockPanel>
+        </StackPanel>
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,22,0,0">
+            <Button x:Name="DoneButton" Style="{StaticResource CapsuleButton}" MinWidth="90"
+                    Content="{x:Static res:Strings.OnboardingGotIt}" IsCancel="True" Click="OnDoneClick" />
+        </StackPanel>
     </StackPanel>
 </Window>

@@ -19,6 +19,7 @@ public sealed record SettingsActions(
     Func<Task>? ResetWindow = null,
     Action<double>? ApplyTextScale = null,
     Func<Task<UpdateCheckResult>>? CheckForUpdates = null,
+    Action? ShowTutorial = null,
     string? Version = null);
 
 /// <summary>Settings. Changes apply as they are made, with no Save button: switches, lists, sliders
@@ -765,6 +766,8 @@ public partial class SettingsWindow : Window
     }
 
     private void OnOpenProjectClick(object sender, RoutedEventArgs e) => OpenUrl(ProjectUrl);
+
+    private void OnShowTutorialClick(object sender, RoutedEventArgs e) => _actions.ShowTutorial?.Invoke();
 
     private static void OpenUrl(string target)
     {

@@ -253,11 +253,7 @@
   <data name="AboutHotkey" xml:space="preserve"><value>快捷键：  {0}</value></data>
 
   <!-- ===== Onboarding ===== -->
-  <data name="OnboardingBody" xml:space="preserve"><value>在任何地方选中文本，按下快捷键，即可在浮动面板中立即获得解释、简化或摘要。</value></data>
-  <data name="OnboardingHotkeyLabel" xml:space="preserve"><value>你的快捷键：</value></data>
-  <data name="OnboardingNext" xml:space="preserve"><value>接下来，在设置中选择 AI 服务商并粘贴其密钥。Google Gemini 提供免费额度。</value></data>
-  <data name="OnboardingGetStarted" xml:space="preserve"><value>开始使用(_G)</value></data>
-  <data name="OnboardingGetStartedName" xml:space="preserve"><value>开始使用并打开设置</value></data>
+  <data name="OnboardingBody" xml:space="preserve"><value>不离开正在阅读的内容，就能读懂任何单词或段落。</value></data>
 
   <!-- ===== History ===== -->
   <data name="HistoryLoading" xml:space="preserve"><value>加载中…</value></data>
@@ -418,4 +414,21 @@
   <data name="SettingsResetEllipsis" xml:space="preserve"><value>重置…</value></data>
   <data name="SettingsResetAllConfirm" xml:space="preserve"><value>将所有设置恢复为默认值？AI 服务和 API 密钥会保留。</value></data>
   <data name="OverlayNoSelectionPlain" xml:space="preserve"><value>未找到选中的文字。请选中文字后再按快捷键，或在上方输入。</value></data>
+  <data name="OnboardingStep1Title" xml:space="preserve"><value>连接 AI</value></data>
+  <data name="OnboardingStep1Body" xml:space="preserve"><value>选择服务并粘贴密钥。Google Gemini 有免费额度。</value></data>
+  <data name="OnboardingSetUp" xml:space="preserve"><value>设置</value></data>
+  <data name="OnboardingConnected" xml:space="preserve"><value>✓ 已连接</value></data>
+  <data name="OnboardingStep2Title" xml:space="preserve"><value>选中文字，然后按</value></data>
+  <data name="OnboardingStep2Body" xml:space="preserve"><value>适用于任何应用：浏览器、PDF、Word、Zotero、终端。解释会显示在文字旁边。</value></data>
+  <data name="OnboardingStep3Title" xml:space="preserve"><value>更多查询方式</value></data>
+  <data name="OnboardingQuickSearch" xml:space="preserve"><value>输入单词或短语查询</value></data>
+  <data name="OnboardingScreenshot" xml:space="preserve"><value>解释屏幕的一部分（图表、公式、图片）</value></data>
+  <data name="OnboardingClipboard" xml:space="preserve"><value>解释在任何应用中复制的文字</value></data>
+  <data name="OnboardingInAnswer" xml:space="preserve"><value>在回答中：按 1–9 切换“解释”“简化”“总结”，按 Enter 继续提问，按 Esc 关闭。</value></data>
+  <data name="OnboardingTray" xml:space="preserve"><value>Clarify 在时钟旁的托盘中运行。右键点击图标可打开设置、历史记录和本指南。</value></data>
+  <data name="OnboardingGotIt" xml:space="preserve"><value>知道了</value></data>
+  <data name="OnboardingLater" xml:space="preserve"><value>稍后</value></data>
+  <data name="TrayHowTo" xml:space="preserve"><value>如何使用 Clarify</value></data>
+  <data name="SettingsHowToHint" xml:space="preserve"><value>一页的快捷键指南。</value></data>
+  <data name="SettingsShowGuide" xml:space="preserve"><value>显示</value></data>
 </root>

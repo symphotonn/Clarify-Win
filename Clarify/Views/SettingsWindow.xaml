@@ -804,6 +804,16 @@
                             <Grid Style="{StaticResource Row}">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                 <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Style="{StaticResource RowLabel}" Text="{x:Static res:Strings.TrayHowTo}" />
+                                    <TextBlock Style="{StaticResource RowHint}" Text="{x:Static res:Strings.SettingsHowToHint}" />
+                                </StackPanel>
+                                <Button Grid.Column="1" Style="{StaticResource CapsuleButton}" VerticalAlignment="Center"
+                                        Content="{x:Static res:Strings.SettingsShowGuide}" Click="OnShowTutorialClick" />
+                            </Grid>
+                            <Border Style="{StaticResource RowDivider}" />
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center">
                                     <TextBlock Style="{StaticResource RowLabel}" Text="Clarify" FontWeight="SemiBold" />
                                     <TextBlock x:Name="VersionText" Style="{StaticResource RowHint}" />
                                     <TextBlock x:Name="UpdateResultText" Style="{StaticResource RowHint}" Visibility="Collapsed"
