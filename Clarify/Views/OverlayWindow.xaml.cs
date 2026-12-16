@@ -80,6 +80,7 @@ public partial class OverlayWindow : Window
         AddHandler(PreviewMouseLeftButtonUpEvent, new MouseButtonEventHandler(OnAnswerMouseUp), true);
         AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler(OnAnyScrollChanged));
         ChatInputBox.GotKeyboardFocus += (_, _) => HideAskButton(); // moved on to typing
+        ChatInputBox.TextChanged += (_, _) => SyncSendButton();
         LookupBox.TextChanged += (_, _) => OnLookupBoxTextChanged();
         // Words selected in an open passage light up the search button (it explains just those).
         LookupBox.SelectionChanged += (_, _) => SyncSearchButton();
@@ -155,7 +156,7 @@ public partial class OverlayWindow : Window
 
     private void OnLookupBoxLostFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
-        LookupField.SetResourceReference(Border.BorderBrushProperty, "ClarifyDivider");
+        LookupField.BorderBrush = Brushes.Transparent; // a filled field, outlined only while typing
         Dispatcher.BeginInvoke(SyncSearchButton, DispatcherPriority.Input);
         if (_editingPassage)
         {
@@ -793,7 +794,10 @@ public partial class OverlayWindow : Window
         Dispatcher.Invoke(() =>
         {
             if (e.PropertyName == nameof(AppViewModel.QuotedText))
+            {
                 UpdateQuoteChip();
+                SyncSendButton();
+            }
 
             if (e.PropertyName == nameof(AppViewModel.ExplanationText))
                 UpdateDisplayText();
@@ -984,17 +988,32 @@ public partial class OverlayWindow : Window
             }
 
             case Key.Enter when _viewModel.Phase == OverlayPhase.Chat:
-                // A pending quote can be sent on its own ("explain this part").
-                if (!string.IsNullOrWhiteSpace(ChatInputBox.Text) || _viewModel.QuotedText is not null)
-                {
-                    _viewModel.ChatInput = ChatInputBox.Text;
-                    ChatInputBox.Text = string.Empty;
-                    _ = _viewModel.SendChatMessageAsync();
-                }
+                SendChatMessage();
                 e.Handled = true;
                 break;
         }
     }
+
+    /// <summary>Sends what is in the message box (a pending quote can be sent on its own: "explain
+    /// this part").</summary>
+    private void SendChatMessage()
+    {
+        if (_viewModel is null) return;
+        if (string.IsNullOrWhiteSpace(ChatInputBox.Text) && _viewModel.QuotedText is null) return;
+        _viewModel.ChatInput = ChatInputBox.Text;
+        ChatInputBox.Text = string.Empty;
+        _ = _viewModel.SendChatMessageAsync();
+    }
+
+    private void OnSendClick(object sender, RoutedEventArgs e)
+    {
+        SendChatMessage();
+        ChatInputBox.Focus();
+    }
+
+    /// <summary>The send button is live when there is something to send.</summary>
+    private void SyncSendButton() =>
+        SendButton.IsEnabled = !string.IsNullOrWhiteSpace(ChatInputBox.Text) || _viewModel?.QuotedText is not null;
 
     // Clicking another window no longer closes the chat: the user can check the page they are
     // reading and come back. Esc (in the overlay) or × closes it.
@@ -1525,7 +1544,7 @@ public partial class OverlayWindow : Window
                 Content = mode.Name,
                 DataContext = mode,
                 ToolTip = string.Format(Strings.OverlayModeTabTooltip, mode.Name, i + 1),
-                Margin = i == 0 ? new Thickness(0) : new Thickness(20, 0, 0, 0)
+                Margin = i == 0 ? new Thickness(0) : new Thickness(2, 0, 0, 0)
             };
             System.Windows.Automation.AutomationProperties.SetName(button, mode.Name);
             System.Windows.Automation.AutomationProperties.SetHelpText(button, string.Format(Strings.OverlayModeTabHelp, mode.Name, i + 1));
@@ -1538,7 +1557,7 @@ public partial class OverlayWindow : Window
         {
             Style = (Style)FindResource("TabButton"),
             Content = Strings.OverlayMore,
-            Margin = new Thickness(20, 0, 0, 0),
+            Margin = new Thickness(2, 0, 0, 0),
             Visibility = Visibility.Collapsed,
             ContextMenu = new ContextMenu { Style = (Style)FindResource("ThemedContextMenu") }
         };

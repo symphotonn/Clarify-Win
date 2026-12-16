@@ -32,16 +32,17 @@
     </Window.Resources>
 
     <Grid>
+    <!-- The window: a hairline edge and a soft shadow, rather than an outline. -->
     <Border x:Name="OuterBorder"
-            CornerRadius="{StaticResource RadiusLg}"
+            CornerRadius="14"
             Margin="8"
             Padding="{StaticResource PadLg}"
             Background="{DynamicResource ClarifyBackground}"
-            BorderBrush="{DynamicResource ClarifyDivider}"
+            BorderBrush="{DynamicResource ClarifyHairline}"
             BorderThickness="1"
             RenderTransformOrigin="0.5,0.5">
         <Border.Effect>
-            <DropShadowEffect BlurRadius="16" ShadowDepth="4" Opacity="0.4" Color="Black" />
+            <DropShadowEffect BlurRadius="18" ShadowDepth="3" Direction="270" Opacity="0.22" Color="Black" />
         </Border.Effect>
         <Border.RenderTransform>
             <ScaleTransform x:Name="BorderScale" ScaleX="1" ScaleY="1" />
@@ -102,9 +103,9 @@
                         <TextBlock Text="&#xE72B;" FontFamily="Segoe MDL2 Assets" FontSize="12" />
                     </Button>
                     <Border x:Name="LookupField"
-                            CornerRadius="7"
+                            CornerRadius="9"
                             BorderThickness="1"
-                            BorderBrush="{DynamicResource ClarifyDivider}"
+                            BorderBrush="Transparent"
                             Background="{DynamicResource ClarifySurface}"
                             Padding="9,0,4,0"
                             Margin="0,0,8,0"
@@ -207,8 +208,14 @@
 
                 <DockPanel x:Name="ResultPanel" Visibility="Collapsed">
                     <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
-                        <!-- Underline tabs, built from the user's enabled modes (see RebuildModeTabs). -->
-                        <StackPanel x:Name="ModeTabsPanel" Orientation="Horizontal" />
+                        <!-- A segmented control, built from the user's enabled modes (see
+                             RebuildModeTabs): the track, with the active mode raised on it. -->
+                        <Border HorizontalAlignment="Left"
+                                Background="{DynamicResource ClarifySurface}"
+                                CornerRadius="8"
+                                Padding="2">
+                            <StackPanel x:Name="ModeTabsPanel" Orientation="Horizontal" />
+                        </Border>
 
                         <!-- Details line: the pronunciation and notes (the passage itself opens in
                              the lookup field). Collapses when there are none. -->
@@ -224,34 +231,35 @@
                     <DockPanel x:Name="ActionRow"
                                DockPanel.Dock="Bottom"
                                LastChildFill="False"
-                               Margin="0,12,0,0"
+                               Margin="0,14,0,0"
                                Visibility="Collapsed">
                         <Button x:Name="ChatButton"
                                 DockPanel.Dock="Left"
-                                Style="{StaticResource PrimaryButton}"
+                                Style="{StaticResource CapsulePrimaryButton}"
                                 AutomationProperties.Name="{x:Static res:Strings.OverlayChatName}"
                                 AutomationProperties.HelpText="{x:Static res:Strings.OverlayChatHelp}"
                                 Click="OnChatClick">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="{x:Static res:Strings.OverlayChat}" VerticalAlignment="Center" />
-                                <Border Style="{StaticResource KeyCapOnAccent}" Margin="8,0,0,0">
-                                    <TextBlock Text="Enter"
-                                               FontSize="{StaticResource FontCaption}"
+                                <Border Style="{StaticResource KeyCapOnAccent}" Margin="7,0,0,0">
+                                    <TextBlock Text="&#x21B5;"
+                                               FontWeight="Normal"
                                                Foreground="{DynamicResource ClarifyButtonText}" />
                                 </Border>
                             </StackPanel>
                         </Button>
                         <Button x:Name="CopyButton"
                                 DockPanel.Dock="Left"
-                                Style="{StaticResource SecondaryButton}"
+                                Style="{StaticResource CapsuleButton}"
                                 Margin="8,0,0,0"
                                 AutomationProperties.Name="{x:Static res:Strings.OverlayCopyName}"
                                 AutomationProperties.HelpText="{x:Static res:Strings.OverlayCopyHelp}"
                                 Click="OnCopyClick">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock x:Name="CopyButtonText" Text="{x:Static res:Strings.OverlayCopy}" VerticalAlignment="Center" />
-                                <Border Style="{StaticResource KeyCapOnSurface}" Margin="8,0,0,0">
+                                <Border Style="{StaticResource KeyCapOnSurface}" Margin="7,0,0,0">
                                     <TextBlock Text="Ctrl+C"
+                                               FontWeight="Normal"
                                                FontSize="{StaticResource FontCaption}"
                                                Foreground="{DynamicResource ClarifyTertiary}" />
                                 </Border>
@@ -261,7 +269,7 @@
                              is too narrow for its label (see FitActionRow). -->
                         <Button x:Name="HearButton"
                                 DockPanel.Dock="Left"
-                                Style="{StaticResource SecondaryButton}"
+                                Style="{StaticResource CapsuleButton}"
                                 Margin="8,0,0,0"
                                 AutomationProperties.Name="{x:Static res:Strings.OverlayHearName}"
                                 Click="OnHearClick"
@@ -273,17 +281,11 @@
                                            VerticalAlignment="Center" />
                                 <TextBlock x:Name="HearButtonText"
                                            Text="{x:Static res:Strings.OverlayHear}"
-                                           Margin="8,0,0,0"
+                                           Margin="6,0,0,0"
                                            VerticalAlignment="Center" />
                             </StackPanel>
                         </Button>
                     </DockPanel>
-
-                    <Border DockPanel.Dock="Bottom"
-                            Height="1"
-                            Background="{DynamicResource ClarifyDivider}"
-                            Margin="-16,12,-16,0"
-                            Visibility="{Binding Visibility, ElementName=ActionRow}" />
 
                     <!-- The answer area, scrolling once the window reaches its maximum height. The
                          shimmer stands in for the answer until the first words arrive. -->
@@ -304,11 +306,12 @@
                 </DockPanel>
 
                 <DockPanel x:Name="ChatPanel" Visibility="Collapsed">
+                    <!-- The message box: a capsule with a send button. -->
                     <Border DockPanel.Dock="Bottom"
                             Background="{DynamicResource ClarifySurface}"
-                            CornerRadius="8"
-                            Padding="8"
-                            Margin="0,8,0,0">
+                            CornerRadius="18"
+                            Padding="14,5,5,5"
+                            Margin="0,10,0,0">
                         <StackPanel>
                         <!-- Pending quote from "Ask about this": sent with the next question, × removes it. -->
                         <DockPanel x:Name="QuoteChip" Margin="0,0,0,8" Visibility="Collapsed">
@@ -334,7 +337,42 @@
                                            FontSize="{StaticResource FontCaption}" />
                             </Border>
                         </DockPanel>
-                        <Grid>
+                        <DockPanel>
+                            <Button x:Name="SendButton"
+                                    DockPanel.Dock="Right"
+                                    Width="26"
+                                    Height="26"
+                                    Margin="8,0,0,0"
+                                    VerticalAlignment="Bottom"
+                                    Focusable="False"
+                                    Cursor="Hand"
+                                    IsEnabled="False"
+                                    AutomationProperties.Name="{x:Static res:Strings.OverlaySendName}"
+                                    ToolTip="{x:Static res:Strings.OverlaySendName}"
+                                    Click="OnSendClick">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border x:Name="Circle" CornerRadius="13" Background="{DynamicResource ClarifyButton}">
+                                            <TextBlock Text="&#xE74A;"
+                                                       FontFamily="Segoe MDL2 Assets"
+                                                       FontSize="12"
+                                                       FontWeight="Bold"
+                                                       HorizontalAlignment="Center"
+                                                       VerticalAlignment="Center"
+                                                       Foreground="{DynamicResource ClarifyButtonText}" />
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Circle" Property="Opacity" Value="0.88" />
+                                            </Trigger>
+                                            <Trigger Property="IsEnabled" Value="False">
+                                                <Setter TargetName="Circle" Property="Opacity" Value="0.3" />
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Button.Template>
+                            </Button>
+                        <Grid VerticalAlignment="Center">
                             <TextBox x:Name="ChatInputBox"
                                      Background="Transparent"
                                      BorderThickness="0"
@@ -364,6 +402,7 @@
                                 </TextBlock.Style>
                             </TextBlock>
                         </Grid>
+                        </DockPanel>
                         </StackPanel>
                     </Border>
 
@@ -371,19 +410,21 @@
                         <ItemsControl x:Name="ChatMessages">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate DataType="{x:Type models:ConversationMessage}">
+                                    <!-- Replies are plain text on the window; the user's own messages
+                                         are rounded bubbles on the right, like a chat app. -->
                                     <Border x:Name="Bubble"
-                                            Padding="10"
-                                            CornerRadius="8">
+                                            CornerRadius="16">
                                         <Border.Style>
                                             <Style TargetType="Border">
-                                                <Setter Property="Margin" Value="0,0,0,6" />
-                                                <Setter Property="Background" Value="{DynamicResource ClarifyAssistantBubble}" />
+                                                <Setter Property="Margin" Value="0,0,0,14" />
+                                                <Setter Property="Padding" Value="1,0,1,0" />
+                                                <Setter Property="Background" Value="Transparent" />
                                                 <Style.Triggers>
-                                                    <!-- The user's own messages sit to the right, like a chat app. -->
                                                     <DataTrigger Binding="{Binding Role}" Value="{x:Static models:ConversationRole.User}">
                                                         <Setter Property="Background" Value="{DynamicResource ClarifyUserBubble}" />
                                                         <Setter Property="HorizontalAlignment" Value="Right" />
-                                                        <Setter Property="Margin" Value="48,0,0,6" />
+                                                        <Setter Property="Margin" Value="56,0,0,14" />
+                                                        <Setter Property="Padding" Value="13,8,13,9" />
                                                     </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>
@@ -420,10 +461,10 @@
                                         <!-- Copy this reply: appears in the corner while the pointer is over a reply. -->
                                         <Button HorizontalAlignment="Right"
                                                 VerticalAlignment="Top"
-                                                Margin="0,-7,-7,0"
+                                                Margin="0,-4,-2,0"
                                                 Padding="5,3"
                                                 Focusable="False"
-                                                Background="{DynamicResource ClarifyAssistantBubble}"
+                                                Background="{DynamicResource ClarifyBackground}"
                                                 AutomationProperties.Name="{x:Static res:Strings.OverlayCopyReplyName}"
                                                 ToolTip="{x:Static res:Strings.OverlayCopyReplyName}"
                                                 Click="OnCopyReplyClick">

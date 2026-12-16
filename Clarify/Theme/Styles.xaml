@@ -283,45 +283,47 @@
         </Setter>
     </Style>
 
-    <!-- Underline tab (Explain / Simplify / Summarize). No box/track: plain text,
-         with a 2px accent underline + accent text on the active tab. Active state is
-         driven from code via the button's Tag = "active". -->
+    <!-- Mode tab (Explain / Simplify / Summarize): one segment of a segmented control. The
+         track is the panel around the tabs; the active segment is raised on it (a lighter fill
+         with a soft shadow). Active state is driven from code via the button's Tag = "active". -->
     <Style x:Key="TabButton" TargetType="Button">
         <Setter Property="FontFamily" Value="{DynamicResource AppFontFamily}" />
-        <Setter Property="FontSize" Value="{DynamicResource FontReading}" />
-        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="FontSize" Value="{DynamicResource FontBody}" />
+        <Setter Property="FontWeight" Value="Normal" />
         <Setter Property="Foreground" Value="{DynamicResource ClarifyTertiary}" />
         <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Padding" Value="12,3,12,4" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Grid Background="Transparent">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                        </Grid.RowDefinitions>
-                        <ContentPresenter Grid.Row="0" HorizontalAlignment="Center" />
-                        <Border x:Name="Underline"
-                                Grid.Row="1"
-                                Height="2"
-                                CornerRadius="1"
-                                Margin="0,5,0,0"
-                                Background="{DynamicResource ClarifyButton}"
-                                Visibility="Hidden" />
-                    </Grid>
+                    <Border x:Name="Thumb"
+                            Background="Transparent"
+                            CornerRadius="6"
+                            BorderThickness="1"
+                            BorderBrush="Transparent"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter Property="Foreground" Value="{DynamicResource ClarifyBody}" />
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter Property="Foreground" Value="{DynamicResource ClarifyBody}" />
+                            <Setter TargetName="Thumb" Property="BorderBrush" Value="{DynamicResource ClarifyButton}" />
                         </Trigger>
-                        <!-- Active wins over hover/focus (declared last). -->
+                        <!-- Active wins over hover (declared last). -->
                         <Trigger Property="Tag" Value="active">
-                            <Setter Property="Foreground" Value="{DynamicResource ClarifyButton}" />
-                            <Setter TargetName="Underline" Property="Visibility" Value="Visible" />
+                            <Setter Property="Foreground" Value="{DynamicResource ClarifyBody}" />
+                            <Setter Property="FontWeight" Value="SemiBold" />
+                            <Setter TargetName="Thumb" Property="Background" Value="{DynamicResource ClarifySegmentThumb}" />
+                            <Setter TargetName="Thumb" Property="Effect">
+                                <Setter.Value>
+                                    <DropShadowEffect BlurRadius="4" ShadowDepth="1" Direction="270" Opacity="0.12" Color="Black" />
+                                </Setter.Value>
+                            </Setter>
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter Property="Opacity" Value="0.45" />
@@ -330,6 +332,69 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+    </Style>
+
+    <!-- Capsule buttons for the overlay's actions: compact, fully rounded. -->
+    <Style x:Key="CapsuleButtonBase" TargetType="Button">
+        <Setter Property="FontFamily" Value="{DynamicResource AppFontFamily}" />
+        <Setter Property="FontSize" Value="{DynamicResource FontBody}" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Padding" Value="14,0" />
+        <Setter Property="Height" Value="30" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="SnapsToDevicePixels" Value="True" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <!-- Corner radius half the height: a true capsule (a larger radius turns into an oval). -->
+                    <Grid>
+                        <Border x:Name="Root"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="15"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                              RecognizesAccessKey="True" />
+                        </Border>
+                        <Border x:Name="FocusRing"
+                                CornerRadius="17"
+                                Margin="-2"
+                                BorderThickness="2"
+                                BorderBrush="{DynamicResource ClarifyButton}"
+                                Opacity="0.5"
+                                Visibility="Collapsed" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Root" Property="Opacity" Value="0.88" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Root" Property="Opacity" Value="0.75" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="FocusRing" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Root" Property="Opacity" Value="0.45" />
+                            <Setter Property="Cursor" Value="Arrow" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="CapsulePrimaryButton" TargetType="Button" BasedOn="{StaticResource CapsuleButtonBase}">
+        <Setter Property="Background" Value="{DynamicResource ClarifyButton}" />
+        <Setter Property="Foreground" Value="{DynamicResource ClarifyButtonText}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <Style x:Key="CapsuleButton" TargetType="Button" BasedOn="{StaticResource CapsuleButtonBase}">
+        <Setter Property="Background" Value="{DynamicResource ClarifySurface}" />
+        <Setter Property="Foreground" Value="{DynamicResource ClarifyBody}" />
     </Style>
 
     <!-- ====================== Context menu ======================
@@ -439,30 +504,20 @@
         <Setter Property="Padding" Value="{DynamicResource PadMd}" />
     </Style>
 
-    <!-- ====================== Key-cap badges ======================
-         Small chips that render a keyboard shortcut as a deliberate
-         affordance. Two variants keep contrast correct on either a fixed
-         accent button or a neutral surface. The inner TextBlock sets its own
-         foreground (see usage). -->
+    <!-- ====================== Shortcut hints ======================
+         The key for a button's action, set quietly after its label (no box): the inner
+         TextBlock sets its own foreground. -->
 
-    <!-- For use on accent (filled) buttons, e.g. Chat. -->
+    <!-- On accent (filled) buttons, e.g. Chat. -->
     <Style x:Key="KeyCapOnAccent" TargetType="Border">
-        <Setter Property="Background" Value="#33FFFFFF" />
-        <Setter Property="CornerRadius" Value="{DynamicResource RadiusSm}" />
-        <Setter Property="Padding" Value="5,1" />
+        <Setter Property="Opacity" Value="0.7" />
         <Setter Property="VerticalAlignment" Value="Center" />
-        <Setter Property="SnapsToDevicePixels" Value="True" />
     </Style>
 
-    <!-- For use on neutral surfaces, e.g. Copy / Hear. -->
+    <!-- On neutral surfaces, e.g. Copy. -->
     <Style x:Key="KeyCapOnSurface" TargetType="Border">
-        <Setter Property="Background" Value="Transparent" />
-        <Setter Property="BorderBrush" Value="{DynamicResource ClarifyDivider}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="{DynamicResource RadiusSm}" />
-        <Setter Property="Padding" Value="5,1" />
+        <Setter Property="Opacity" Value="0.85" />
         <Setter Property="VerticalAlignment" Value="Center" />
-        <Setter Property="SnapsToDevicePixels" Value="True" />
     </Style>
 
 </ResourceDictionary>

@@ -348,6 +348,7 @@
   <data name="OverlayBackName" xml:space="preserve"><value>回答に戻る</value></data>
   <data name="OverlayExplainPartHelp" xml:space="preserve"><value>この語句だけを文脈に沿って説明します（Enter）</value></data>
   <data name="OverlayPassageTip" xml:space="preserve"><value>クリックして語句を選ぶと、その部分だけを説明します。</value></data>
+  <data name="OverlaySendName" xml:space="preserve"><value>送信</value></data>
   <data name="OverlayShowPassage" xml:space="preserve">
     <value>全文を表示</value>
   </data>

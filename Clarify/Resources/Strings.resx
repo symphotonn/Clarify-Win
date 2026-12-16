@@ -352,6 +352,7 @@ Open Settings now?</value></data>
   <data name="OverlayBackName" xml:space="preserve"><value>Back to the answer</value></data>
   <data name="OverlayExplainPartHelp" xml:space="preserve"><value>Explain just these words, in the context of the passage (Enter)</value></data>
   <data name="OverlayPassageTip" xml:space="preserve"><value>Click, then select words to explain just those.</value></data>
+  <data name="OverlaySendName" xml:space="preserve"><value>Send</value></data>
   <data name="OverlayShowPassage" xml:space="preserve">
     <value>Show passage</value>
   </data>

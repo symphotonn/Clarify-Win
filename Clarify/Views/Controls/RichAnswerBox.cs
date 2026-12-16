@@ -33,6 +33,16 @@ public sealed class RichAnswerBox : RichTextBox
         document.SetBinding(FlowDocument.FontSizeProperty, new Binding(nameof(FontSize)) { Source = this });
         document.SetBinding(FlowDocument.ForegroundProperty, new Binding(nameof(Foreground)) { Source = this });
         Document = document;
+        // The text box puts 5px of padding back on its document; the text should line up with the
+        // rest of the window.
+        System.ComponentModel.DependencyPropertyDescriptor
+            .FromProperty(FlowDocument.PagePaddingProperty, typeof(FlowDocument))
+            .AddValueChanged(document, (_, _) =>
+            {
+                if (document.PagePadding != new Thickness(0))
+                    document.PagePadding = new Thickness(0);
+            });
+        document.PagePadding = new Thickness(0);
     }
 
     /// <summary>Raw answer text; formatted on every change. Bind this for chat bubbles.</summary>

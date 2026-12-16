@@ -19,18 +19,27 @@ public sealed class ClarifyTheme
     public required Color Success { get; init; }
     public required Color Info { get; init; }
 
-    public Color UserBubble => Color.FromArgb(56, Button.R, Button.G, Button.B); // ~22% opacity
+    public Color UserBubble => Color.FromArgb(IsDark ? (byte)72 : (byte)40, Button.R, Button.G, Button.B); // a soft tint of the accent
     public Color AssistantBubble => Surface;
     public Color Divider => Color.FromArgb(77, Tertiary.R, Tertiary.G, Tertiary.B); // ~30% opacity
+
+    /// <summary>Whether the background is dark (light text on it).</summary>
+    public bool IsDark => 0.2126 * Background.R + 0.7152 * Background.G + 0.0722 * Background.B < 128;
+
+    /// <summary>The selected segment of a segmented control: raised above the track.</summary>
+    public Color SegmentThumb => IsDark ? Color.FromArgb(0x52, 0xFF, 0xFF, 0xFF) : Colors.White;
+
+    /// <summary>The window's edge: a hairline that only just separates it from what's behind.</summary>
+    public Color Hairline => IsDark ? Color.FromArgb(0x29, 0xFF, 0xFF, 0xFF) : Color.FromArgb(0x1A, 0x00, 0x00, 0x00);
 
     public static readonly ClarifyTheme System = new()
     {
         Name = "System",
-        Background = Color.FromRgb(0x1C, 0x1C, 0x1C),
-        Surface = Color.FromArgb(0x14, 0xFF, 0xFF, 0xFF),
+        Background = Color.FromRgb(0x1E, 0x1E, 0x20),
+        Surface = Color.FromArgb(0x3D, 0x76, 0x76, 0x80),    // neutral grey fill, 24%
         Headline = Colors.White,
-        Body = Color.FromArgb(0xE6, 0xFF, 0xFF, 0xFF),
-        Tertiary = Color.FromArgb(0x99, 0xFF, 0xFF, 0xFF),
+        Body = Color.FromArgb(0xEB, 0xFF, 0xFF, 0xFF),       // 92%
+        Tertiary = Color.FromArgb(0x99, 0xEB, 0xEB, 0xF5),   // 60%, slightly cool
         Button = Color.FromRgb(0x00, 0x78, 0xD4), // Windows accent blue
         ButtonText = Colors.White,
         Shimmer = Colors.White,
@@ -74,11 +83,11 @@ public sealed class ClarifyTheme
     public static readonly ClarifyTheme Light = new()
     {
         Name = "Light",
-        Background = Color.FromRgb(0xF5, 0xF5, 0xF7),
-        Surface = Color.FromArgb(0x0F, 0x00, 0x00, 0x00),    // 6% black
+        Background = Color.FromRgb(0xFB, 0xFB, 0xFC),
+        Surface = Color.FromArgb(0x1F, 0x76, 0x76, 0x80),    // neutral grey fill, 12%
         Headline = Color.FromRgb(0x1A, 0x1A, 0x1A),
-        Body = Color.FromArgb(0xE6, 0x00, 0x00, 0x00),       // 90%
-        Tertiary = Color.FromArgb(0x99, 0x00, 0x00, 0x00),   // 60%
+        Body = Color.FromArgb(0xE0, 0x00, 0x00, 0x00),       // 88%
+        Tertiary = Color.FromArgb(0x99, 0x3C, 0x3C, 0x43),   // 60%, slightly cool
         Button = Color.FromRgb(0x00, 0x78, 0xD4),            // Windows accent blue
         ButtonText = Colors.White,
         Shimmer = Color.FromArgb(0x33, 0x00, 0x00, 0x00),    // 20% black
@@ -148,6 +157,8 @@ public static class ThemeManager
         AddBrush("ClarifyUserBubble", theme.UserBubble);
         AddBrush("ClarifyAssistantBubble", theme.AssistantBubble);
         AddBrush("ClarifyDivider", theme.Divider);
+        AddBrush("ClarifySegmentThumb", theme.SegmentThumb);
+        AddBrush("ClarifyHairline", theme.Hairline);
 
         return dict;
     }
