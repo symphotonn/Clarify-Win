@@ -345,7 +345,6 @@ Ouvrir les paramètres maintenant ?</value></data>
   <data name="OverlayRecent" xml:space="preserve">
     <value>Récents</value>
   </data>
-  <data name="OverlayLookupPartHint" xml:space="preserve"><value>Sélectionnez des mots et appuyez sur Entrée pour n'expliquer qu'eux</value></data>
   <data name="OverlayBackName" xml:space="preserve"><value>Retour à la réponse</value></data>
   <data name="OverlayShowPassage" xml:space="preserve">
     <value>Afficher le passage</value>

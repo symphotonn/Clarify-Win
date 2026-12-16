@@ -349,7 +349,6 @@ Open Settings now?</value></data>
   <data name="OverlayRecent" xml:space="preserve">
     <value>Recent</value>
   </data>
-  <data name="OverlayLookupPartHint" xml:space="preserve"><value>Select words and press Enter to explain just those</value></data>
   <data name="OverlayBackName" xml:space="preserve"><value>Back to the answer</value></data>
   <data name="OverlayShowPassage" xml:space="preserve">
     <value>Show passage</value>

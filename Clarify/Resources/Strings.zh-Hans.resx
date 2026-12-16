@@ -345,7 +345,6 @@
   <data name="OverlayRecent" xml:space="preserve">
     <value>最近</value>
   </data>
-  <data name="OverlayLookupPartHint" xml:space="preserve"><value>选中词语后按 Enter，只解释所选部分</value></data>
   <data name="OverlayBackName" xml:space="preserve"><value>返回回答</value></data>
   <data name="OverlayShowPassage" xml:space="preserve">
     <value>显示全文</value>

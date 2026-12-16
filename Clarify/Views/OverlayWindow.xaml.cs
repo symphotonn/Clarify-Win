@@ -130,8 +130,9 @@ public partial class OverlayWindow : Window
     private void OnLookupFieldMouseDown(object sender, MouseButtonEventArgs e)
     {
         if (LookupBox.IsKeyboardFocused || !CanTypeLookup) return;
-        // The speaker and the chevron inside the field are buttons, not a way into the text.
-        if (e.OriginalSource is DependencyObject source && SpeakSelectionButton.IsAncestorOf(source))
+        // The search button and the speaker inside the field are buttons, not a way into the text.
+        if (e.OriginalSource is DependencyObject source &&
+            (SpeakSelectionButton.IsAncestorOf(source) || LookupIcon.IsAncestorOf(source)))
             return;
         BeginLookupEdit();
         e.Handled = true;
@@ -179,34 +180,9 @@ public partial class OverlayWindow : Window
         switch (e.Key)
         {
             case Key.Enter:
-            {
-                var text = LookupBox.Text.Trim();
-                if (text.Length == 0) break;
-                // Words selected in the (unedited) passage: explain just those, in its context.
-                if (_editingPassage && LookupBox.Text == _lookupShownText &&
-                    LookupBox.SelectionLength > 0 && LookupBox.SelectionLength < LookupBox.Text.Length)
-                {
-                    var passage = LookupBox.Text;
-                    var (start, length) = WordSnap.Expand(passage, LookupBox.SelectionStart, LookupBox.SelectionLength);
-                    LeaveLookupField(); // first, so the field closes before the new lookup sizes the window
-                    _ = _viewModel.ExplainPartOfPassageAsync(passage, start, length);
+                if (SubmitLookup())
                     e.Handled = true;
-                    break;
-                }
-                // An open passage closes first (as above); otherwise look up, then leave, as before.
-                if (_editingPassage)
-                {
-                    LeaveLookupField();
-                    _ = _viewModel.LookUpTypedAsync(text);
-                }
-                else
-                {
-                    _ = _viewModel.LookUpTypedAsync(text);
-                    LeaveLookupField();
-                }
-                e.Handled = true;
                 break;
-            }
             case Key.Escape:
                 // Nothing looked up yet (quick search): Esc closes. Otherwise it undoes the edit.
                 if (_viewModel.Phase is OverlayPhase.Search or OverlayPhase.Error)
@@ -220,6 +196,47 @@ public partial class OverlayWindow : Window
                 e.Handled = true;
                 break;
         }
+    }
+
+    /// <summary>Looks up what is in the field: words selected in an unedited passage on their own,
+    /// in its context; otherwise the field's text. False when the field is empty.</summary>
+    private bool SubmitLookup()
+    {
+        if (_viewModel is null) return false;
+        var text = LookupBox.Text.Trim();
+        if (text.Length == 0) return false;
+
+        if (_editingPassage && LookupBox.Text == _lookupShownText &&
+            LookupBox.SelectionLength > 0 && LookupBox.SelectionLength < LookupBox.Text.Length)
+        {
+            var passage = LookupBox.Text;
+            var (start, length) = WordSnap.Expand(passage, LookupBox.SelectionStart, LookupBox.SelectionLength);
+            LeaveLookupField(); // first, so the field closes before the new lookup sizes the window
+            _ = _viewModel.ExplainPartOfPassageAsync(passage, start, length);
+            return true;
+        }
+
+        // An open passage closes first (as above); otherwise look up, then leave.
+        if (_editingPassage)
+        {
+            LeaveLookupField();
+            _ = _viewModel.LookUpTypedAsync(text);
+        }
+        else
+        {
+            _ = _viewModel.LookUpTypedAsync(text);
+            LeaveLookupField();
+        }
+        return true;
+    }
+
+    /// <summary>The search button: looks up while the field is being edited, else opens it.</summary>
+    private void OnLookupSearchClick(object sender, RoutedEventArgs e)
+    {
+        if (LookupBox.IsKeyboardFocused)
+            SubmitLookup();
+        else
+            BeginLookupEdit();
     }
 
     private void LeaveLookupField()
@@ -433,7 +450,7 @@ public partial class OverlayWindow : Window
 
     /// <summary>The lookup field is one line, except while a passage is being edited: then it
     /// opens to show the passage (up to <see cref="LookupEditLines"/> lines, scrolling past that),
-    /// with a hint that selected words can be explained on their own. The icon and speaker stay
+    /// where words can be selected and explained on their own. The search button and speaker stay
     /// level with the first line.</summary>
     private void ApplyLookupLayout()
     {
@@ -445,12 +462,12 @@ public partial class OverlayWindow : Window
             LookupBox.MaxHeight = LookupEditLines * line + 2;
         else
             LookupBox.ClearValue(MaxHeightProperty);
-        LookupPartHint.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
 
         var inner = Math.Max(LookupField.MinHeight - LookupField.BorderThickness.Top - LookupField.BorderThickness.Bottom, line);
         var align = open ? VerticalAlignment.Top : VerticalAlignment.Center;
         LookupTextArea.VerticalAlignment = align;
-        LookupTextArea.Margin = open ? new Thickness(0, Math.Max(0, (inner - line) / 2), 4, 0) : new Thickness(0, 0, 4, 0);
+        var textTop = Math.Max(0, (inner - line) / 2);
+        LookupTextArea.Margin = open ? new Thickness(0, textTop, 4, textTop) : new Thickness(0, 0, 4, 0);
         foreach (FrameworkElement element in new FrameworkElement[] { LookupIcon, SpeakSelectionButton })
         {
             element.VerticalAlignment = align;

@@ -85,8 +85,8 @@
 
                     <!-- The lookup field: shows what is being looked up, on one line (all of a
                          passage on hover), and works like a browser's address bar: click selects it
-                         all, type to replace, Enter looks it up. Clicked, a passage opens in full,
-                         and words selected in it can be explained on their own. The speaker reads
+                         all, type to replace, Enter (or the search button) looks it up. Clicked, a
+                         passage opens in full, and words selected in it can be explained on their own. The speaker reads
                          the looked-up text. Hidden in chat, which has a back arrow instead. -->
                     <Button x:Name="BackButton"
                             DockPanel.Dock="Left"
@@ -113,14 +113,24 @@
                             ToolTip="{x:Static res:Strings.OverlayLookupTip}"
                             PreviewMouseLeftButtonDown="OnLookupFieldMouseDown">
                         <DockPanel>
-                            <TextBlock x:Name="LookupIcon"
-                                       DockPanel.Dock="Left"
-                                       Text="&#xE721;"
-                                       FontFamily="Segoe MDL2 Assets"
-                                       FontSize="12"
-                                       Foreground="{DynamicResource ClarifyTertiary}"
-                                       VerticalAlignment="Center"
-                                       Margin="0,0,8,0" />
+                            <!-- Search: looks up what is in the field (as Enter does), or opens the
+                                 field when it isn't being edited. -->
+                            <Button x:Name="LookupIcon"
+                                    DockPanel.Dock="Left"
+                                    Style="{StaticResource SubtleButton}"
+                                    Padding="4,3"
+                                    Margin="-5,0,3,0"
+                                    VerticalAlignment="Center"
+                                    Focusable="False"
+                                    Cursor="Hand"
+                                    AutomationProperties.Name="{x:Static res:Strings.OverlaySearchName}"
+                                    ToolTip="{x:Static res:Strings.OverlaySearchName}"
+                                    Click="OnLookupSearchClick">
+                                <TextBlock Text="&#xE721;"
+                                           FontFamily="Segoe MDL2 Assets"
+                                           FontSize="12"
+                                           Foreground="{DynamicResource ClarifyTertiary}" />
+                            </Button>
                             <Button x:Name="SpeakSelectionButton"
                                     DockPanel.Dock="Right"
                                     Style="{StaticResource SubtleButton}"
@@ -137,14 +147,6 @@
                                            FontSize="{StaticResource FontCaption}"
                                            VerticalAlignment="Center" />
                             </Button>
-                            <TextBlock x:Name="LookupPartHint"
-                                       DockPanel.Dock="Bottom"
-                                       Text="{x:Static res:Strings.OverlayLookupPartHint}"
-                                       Margin="2,4,0,7"
-                                       TextWrapping="Wrap"
-                                       Foreground="{DynamicResource ClarifyTertiary}"
-                                       FontSize="{StaticResource FontCaption}"
-                                       Visibility="Collapsed" />
                             <Grid x:Name="LookupTextArea" VerticalAlignment="Center" Margin="0,0,4,0">
                                 <TextBox x:Name="LookupBox"
                                          VerticalScrollBarVisibility="Hidden"
