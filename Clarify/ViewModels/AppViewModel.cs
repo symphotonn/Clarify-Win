@@ -176,6 +176,22 @@ public sealed class AppViewModel : ObservableObject
     public bool IsOverlayVisible => Phase != OverlayPhase.Empty;
 
     public event EventHandler? OverlayShowRequested;
+
+    /// <summary>Raised just before the selection is captured from the app in front: the overlay
+    /// must not be that app (it gives focus back to the app the user came from).</summary>
+    public event EventHandler? CaptureStarting;
+
+    /// <summary>True while the selection is being read from the app in front. The overlay shows
+    /// meanwhile but takes keyboard focus only afterwards: the copy keystroke and UI Automation go
+    /// to whichever window is in front.</summary>
+    public bool IsCapturing { get; private set; }
+
+    private void SetCapturing(bool value)
+    {
+        if (IsCapturing == value) return;
+        IsCapturing = value;
+        RaisePropertyChanged(nameof(IsCapturing));
+    }
     public event EventHandler? OverlayDismissRequested;
     public event EventHandler? ChatModeEntered;
     public event EventHandler? ChatModeExited;
@@ -200,6 +216,8 @@ public sealed class AppViewModel : ObservableObject
         RaisePropertyChanged(nameof(CanSpeakSelection));
         RaisePropertyChanged(nameof(SelectedPreview));
 
+        SetCapturing(true);
+        CaptureStarting?.Invoke(this, EventArgs.Empty);
         PrepareForRequest(OverlayPhase.LoadingPreToken);
         OverlayShowRequested?.Invoke(this, EventArgs.Empty);
         Logger.Info("Hotkey pressed, capturing text");
@@ -802,7 +820,14 @@ public sealed class AppViewModel : ObservableObject
             // Off the UI thread: UI Automation calls into the other app can take a second or more
             // (Zotero, for example), and on this thread they would freeze the overlay mid-fade-in,
             // leaving a faint shade on screen until the capture finished.
-            _currentContext = await Task.Run(() => _captureService.CaptureAsync(cancellationToken), cancellationToken);
+            try
+            {
+                _currentContext = await Task.Run(() => _captureService.CaptureAsync(cancellationToken), cancellationToken);
+            }
+            finally
+            {
+                SetCapturing(false);
+            }
             UpdateContextMetadata(_currentContext);
             RaisePropertyChanged(nameof(SelectedPreview));
             RaisePropertyChanged(nameof(CanSpeakSelection));

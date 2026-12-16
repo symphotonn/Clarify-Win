@@ -533,12 +533,14 @@ public partial class OverlayWindow : Window
         if (_viewModel is not null)
         {
             _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
+            _viewModel.CaptureStarting -= OnCaptureStarting;
             _viewModel.Messages.CollectionChanged -= OnChatMessagesChanged;
         }
 
         _viewModel = viewModel;
         _viewModel.PropertyChanged += OnViewModelPropertyChanged;
         ChatMessages.ItemsSource = _viewModel.Messages;
+        _viewModel.CaptureStarting += OnCaptureStarting;
         _viewModel.Messages.CollectionChanged += OnChatMessagesChanged;
         SyncMetadata();
         UpdateActionButtons();
@@ -642,8 +644,8 @@ public partial class OverlayWindow : Window
             SyncLookupField();
             BeginLookupEdit(selectAll: false);
         }
-        else if (!_isPinned)
-            TakeKeyboardFocus();
+        else if (!_isPinned && _viewModel?.IsCapturing != true)
+            TakeKeyboardFocus(); // (while capturing, once the selection has been read)
     }
 
     /// <summary>The saved width, and as tall as the content needs up to the maximum height (both
@@ -660,6 +662,18 @@ public partial class OverlayWindow : Window
             ClearValue(HeightProperty);
             SizeToContent = SizeToContent.Height;
         }
+    }
+
+    /// <summary>A new capture is starting. If the overlay is in front (the user pressed the
+    /// shortcut, or Retry, with it focused), the app they came from goes back in front: the
+    /// selection is read from whichever window is in front.</summary>
+    private void OnCaptureStarting(object? sender, EventArgs e)
+    {
+        var self = new WindowInteropHelper(this).Handle;
+        if (self == IntPtr.Zero || NativeMethods.GetForegroundWindow() != self || _originForegroundWindow == IntPtr.Zero)
+            return;
+        ApplyNonActivating(true);
+        NativeMethods.SetForegroundWindow(_originForegroundWindow);
     }
 
     /// <summary>Makes the overlay the active window, with the keyboard on the window itself (its
@@ -786,7 +800,8 @@ public partial class OverlayWindow : Window
             or nameof(AppViewModel.IsSpeakingSelection)
             or nameof(AppViewModel.CanSpeakExplanation)
             or nameof(AppViewModel.IsSpeakingExplanation)
-            or nameof(AppViewModel.QuotedText)))
+            or nameof(AppViewModel.QuotedText)
+            or nameof(AppViewModel.IsCapturing)))
             return;
 
         if (_viewModel is null) return;
@@ -798,6 +813,12 @@ public partial class OverlayWindow : Window
                 UpdateQuoteChip();
                 SyncSendButton();
             }
+
+            // The selection has been read: now the overlay can take the keyboard.
+            if (e.PropertyName == nameof(AppViewModel.IsCapturing) && !_viewModel.IsCapturing &&
+                IsVisible && !_isPinned && !_isDismissing &&
+                _viewModel.Phase is not (OverlayPhase.Empty or OverlayPhase.Chat or OverlayPhase.Search))
+                TakeKeyboardFocus();
 
             if (e.PropertyName == nameof(AppViewModel.ExplanationText))
                 UpdateDisplayText();
@@ -1040,6 +1061,7 @@ public partial class OverlayWindow : Window
         if (_viewModel is not null)
         {
             _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
+            _viewModel.CaptureStarting -= OnCaptureStarting;
             _viewModel.Messages.CollectionChanged -= OnChatMessagesChanged;
         }
 

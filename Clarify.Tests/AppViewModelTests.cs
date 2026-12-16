@@ -242,6 +242,19 @@ public sealed class AppViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task Hotkey_SignalsTheCapture_AndEndsIt()
+    {
+        var (viewModel, _, _, _) = await CreateAsync(Captured("serendipity", "a", "b"));
+        var startedWhileCapturing = false;
+        viewModel.CaptureStarting += (_, _) => startedWhileCapturing = viewModel.IsCapturing;
+
+        await viewModel.HandleHotkeyAsync();
+
+        Assert.True(startedWhileCapturing);
+        Assert.False(viewModel.IsCapturing);
+    }
+
+    [Fact]
     public void PartOfAPassage_IsExplainedWithTheRestAsContext()
     {
         var passage = "Most growth stocks seldom trade at a low P/E ratio before they advance.";
