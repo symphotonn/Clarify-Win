@@ -40,10 +40,6 @@ public sealed class AppSettings
     /// context. When false, the selection is explained on its own (dictionary-style).</summary>
     public bool UseContext { get; set; } = true;
 
-    /// <summary>When true, a looked-up passage opens in full under the lookup field (up to four
-    /// lines, scrolling); when false (default) it stays folded behind "Show passage".</summary>
-    public bool ShowPassageOpen { get; set; }
-
     /// <summary>Language explanations and chat answers are written in. "Auto" (default) keeps the
     /// original behaviour: answer in the same language as the selected text. Any other value (see
     /// <see cref="ResponseLanguages"/>) forces the response into that language. The cloud voice

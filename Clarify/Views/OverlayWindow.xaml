@@ -83,10 +83,24 @@
                         <TextBlock x:Name="PinGlyph" Text="&#xE718;" FontFamily="Segoe MDL2 Assets" FontSize="11" />
                     </Button>
 
-                    <!-- The lookup field: shows the word or phrase being looked up (a passage shows
-                         below instead, as selectable text), and works like a browser's address bar:
-                         click selects it all, type to replace, Enter looks it up. The speaker
-                         pronounces the word. -->
+                    <!-- The lookup field: shows what is being looked up, on one line (all of a
+                         passage on hover), and works like a browser's address bar: click selects it
+                         all, type to replace, Enter looks it up. Clicked, a passage opens in full,
+                         and words selected in it can be explained on their own. The speaker reads
+                         the looked-up text. Hidden in chat, which has a back arrow instead. -->
+                    <Button x:Name="BackButton"
+                            DockPanel.Dock="Left"
+                            Style="{StaticResource SubtleButton}"
+                            Padding="6,3"
+                            Margin="-4,6,0,0"
+                            VerticalAlignment="Top"
+                            Focusable="False"
+                            AutomationProperties.Name="{x:Static res:Strings.OverlayBackName}"
+                            ToolTip="{x:Static res:Strings.OverlayBackName}"
+                            Click="OnBackClick"
+                            Visibility="Collapsed">
+                        <TextBlock Text="&#xE72B;" FontFamily="Segoe MDL2 Assets" FontSize="12" />
+                    </Button>
                     <Border x:Name="LookupField"
                             CornerRadius="7"
                             BorderThickness="1"
@@ -123,6 +137,14 @@
                                            FontSize="{StaticResource FontCaption}"
                                            VerticalAlignment="Center" />
                             </Button>
+                            <TextBlock x:Name="LookupPartHint"
+                                       DockPanel.Dock="Bottom"
+                                       Text="{x:Static res:Strings.OverlayLookupPartHint}"
+                                       Margin="2,4,0,7"
+                                       TextWrapping="Wrap"
+                                       Foreground="{DynamicResource ClarifyTertiary}"
+                                       FontSize="{StaticResource FontCaption}"
+                                       Visibility="Collapsed" />
                             <Grid x:Name="LookupTextArea" VerticalAlignment="Center" Margin="0,0,4,0">
                                 <TextBox x:Name="LookupBox"
                                          VerticalScrollBarVisibility="Hidden"
@@ -260,58 +282,11 @@
                             Margin="-16,12,-16,0"
                             Visibility="{Binding Visibility, ElementName=ActionRow}" />
 
-                    <!-- The answer area: a looked-up passage (set off by a quote rule), then the
-                         answer, scrolling together under one scroll bar once the window reaches its
-                         maximum height. The shimmer stands in for the answer until the first words
-                         arrive. -->
+                    <!-- The answer area, scrolling once the window reaches its maximum height. The
+                         shimmer stands in for the answer until the first words arrive. -->
                     <Grid x:Name="AnswerArea">
                         <ScrollViewer x:Name="ExplanationScroller" VerticalScrollBarVisibility="Auto">
                             <StackPanel x:Name="AnswerContent">
-                                <!-- The passage: selectable (select words to ask about them), its
-                                     first lines fading out until the chevron shows all of it. The
-                                     speaker reads it aloud. -->
-                                <Border x:Name="PassageFrame"
-                                        Margin="1,0,0,14"
-                                        Padding="10,0,0,0"
-                                        BorderBrush="{DynamicResource ClarifyDivider}"
-                                        BorderThickness="2,0,0,0"
-                                        Visibility="Collapsed">
-                                    <DockPanel>
-                                        <StackPanel DockPanel.Dock="Right" Margin="6,-2,0,0">
-                                            <Button x:Name="PassageSpeakButton"
-                                                    Style="{StaticResource SubtleButton}"
-                                                    Padding="5,3"
-                                                    Focusable="False"
-                                                    Cursor="Arrow"
-                                                    AutomationProperties.Name="{x:Static res:Strings.OverlaySpeakSelectionName}"
-                                                    Click="OnSpeakSelectionClick">
-                                                <TextBlock x:Name="PassageSpeakGlyph"
-                                                           Text="&#xE767;"
-                                                           FontFamily="Segoe MDL2 Assets"
-                                                           FontSize="{StaticResource FontCaption}"
-                                                           VerticalAlignment="Center" />
-                                            </Button>
-                                            <Button x:Name="PassageToggle"
-                                                    Style="{StaticResource SubtleButton}"
-                                                    Padding="5,3"
-                                                    Margin="0,2,0,0"
-                                                    Focusable="False"
-                                                    Cursor="Arrow"
-                                                    Click="OnPassageToggleClick"
-                                                    Visibility="Collapsed">
-                                                <TextBlock x:Name="PassageToggleGlyph"
-                                                           Text="&#xE70D;"
-                                                           FontFamily="Segoe MDL2 Assets"
-                                                           FontSize="10"
-                                                           VerticalAlignment="Center" />
-                                            </Button>
-                                        </StackPanel>
-                                        <TextBox x:Name="PassageText"
-                                                 Style="{StaticResource SelectableText}"
-                                                 FontSize="{DynamicResource OverlayBodySize}"
-                                                 AutomationProperties.Name="{x:Static res:Strings.OverlayPassageName}" />
-                                    </DockPanel>
-                                </Border>
                                 <controls:ShimmerControl x:Name="AnswerShimmer"
                                                          Margin="0,4,0,4"
                                                          Visibility="Collapsed" />
@@ -326,11 +301,6 @@
                 </DockPanel>
 
                 <DockPanel x:Name="ChatPanel" Visibility="Collapsed">
-                    <!-- The text the user originally captured, so the conversation keeps its subject. -->
-                    <controls:SourceTextView x:Name="ChatSource"
-                                             DockPanel.Dock="Top"
-                                             Margin="0,0,0,10"
-                                             Visibility="Collapsed" />
                     <Border DockPanel.Dock="Bottom"
                             Background="{DynamicResource ClarifySurface}"
                             CornerRadius="8"

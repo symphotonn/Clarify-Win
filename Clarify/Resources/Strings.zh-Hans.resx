@@ -164,8 +164,6 @@
   <data name="SettingsSaveHistoryHint" xml:space="preserve"><value>仅在此设备上保存最近 20 条记录。</value></data>
   <data name="SettingsUseContext" xml:space="preserve"><value>使用周围的上下文</value></data>
   <data name="SettingsUseContextHint" xml:space="preserve"><value>利用附近的文本来解释所选内容。关闭后将单独解释。</value></data>
-  <data name="SettingsShowPassageOpen" xml:space="preserve"><value>默认显示全文</value></data>
-  <data name="SettingsShowPassageOpenHint" xml:space="preserve"><value>查询一段文字时，在解释上方显示全文（最多 4 行）。关闭后需点击“显示全文”查看。</value></data>
   <data name="SettingsResponseLanguage" xml:space="preserve"><value>回复语言</value></data>
   <data name="SettingsResponseLanguageHint" xml:space="preserve"><value>解释和回答所用的语言。“自动”会使用与所选文本相同的语言回复。云端语音会朗读所用的语言。</value></data>
 
@@ -347,9 +345,8 @@
   <data name="OverlayRecent" xml:space="preserve">
     <value>最近</value>
   </data>
-  <data name="OverlayPassageName" xml:space="preserve"><value>查询的段落</value></data>
-  <data name="OverlayPassageShowAll" xml:space="preserve"><value>显示整段</value></data>
-  <data name="OverlayPassageShowLess" xml:space="preserve"><value>收起段落</value></data>
+  <data name="OverlayLookupPartHint" xml:space="preserve"><value>选中词语后按 Enter，只解释所选部分</value></data>
+  <data name="OverlayBackName" xml:space="preserve"><value>返回回答</value></data>
   <data name="OverlayShowPassage" xml:space="preserve">
     <value>显示全文</value>
   </data>

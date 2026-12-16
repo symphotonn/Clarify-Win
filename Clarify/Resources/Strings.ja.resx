@@ -164,8 +164,6 @@
   <data name="SettingsSaveHistoryHint" xml:space="preserve"><value>この端末にのみ直近 20 件を保存します。</value></data>
   <data name="SettingsUseContext" xml:space="preserve"><value>周囲の文脈を使用</value></data>
   <data name="SettingsUseContextHint" xml:space="preserve"><value>近くのテキストを使って選択箇所を説明します。オフにすると単独で解釈します。</value></data>
-  <data name="SettingsShowPassageOpen" xml:space="preserve"><value>全文を最初から表示</value></data>
-  <data name="SettingsShowPassageOpenHint" xml:space="preserve"><value>長い文章を調べたとき、回答の上に全文を表示します（最大4行）。オフにすると「全文を表示」で開きます。</value></data>
   <data name="SettingsResponseLanguage" xml:space="preserve"><value>応答の言語</value></data>
   <data name="SettingsResponseLanguageHint" xml:space="preserve"><value>説明や回答に使う言語です。「自動」は選択したテキストと同じ言語で応答します。クラウド音声は使用された言語を読み上げます。</value></data>
 
@@ -347,9 +345,8 @@
   <data name="OverlayRecent" xml:space="preserve">
     <value>最近</value>
   </data>
-  <data name="OverlayPassageName" xml:space="preserve"><value>調べた文章</value></data>
-  <data name="OverlayPassageShowAll" xml:space="preserve"><value>文章をすべて表示</value></data>
-  <data name="OverlayPassageShowLess" xml:space="preserve"><value>文章を折りたたむ</value></data>
+  <data name="OverlayLookupPartHint" xml:space="preserve"><value>語句を選んで Enter を押すと、その部分だけを説明します</value></data>
+  <data name="OverlayBackName" xml:space="preserve"><value>回答に戻る</value></data>
   <data name="OverlayShowPassage" xml:space="preserve">
     <value>全文を表示</value>
   </data>

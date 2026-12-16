@@ -72,9 +72,8 @@ public static class Strings
     public static string OverlaySearchName => Get(nameof(OverlaySearchName));
     public static string OverlayLookupTip => Get(nameof(OverlayLookupTip));
     public static string OverlayRecent => Get(nameof(OverlayRecent));
-    public static string OverlayPassageName => Get(nameof(OverlayPassageName));
-    public static string OverlayPassageShowAll => Get(nameof(OverlayPassageShowAll));
-    public static string OverlayPassageShowLess => Get(nameof(OverlayPassageShowLess));
+    public static string OverlayLookupPartHint => Get(nameof(OverlayLookupPartHint));
+    public static string OverlayBackName => Get(nameof(OverlayBackName));
     public static string OverlayShowPassage => Get(nameof(OverlayShowPassage));
     public static string OverlayHidePassage => Get(nameof(OverlayHidePassage));
     public static string OverlaySearchPlaceholder => Get(nameof(OverlaySearchPlaceholder));
@@ -143,8 +142,6 @@ public static class Strings
     public static string SettingsSaveHistoryHint => Get(nameof(SettingsSaveHistoryHint));
     public static string SettingsUseContext => Get(nameof(SettingsUseContext));
     public static string SettingsUseContextHint => Get(nameof(SettingsUseContextHint));
-    public static string SettingsShowPassageOpen => Get(nameof(SettingsShowPassageOpen));
-    public static string SettingsShowPassageOpenHint => Get(nameof(SettingsShowPassageOpenHint));
     public static string SettingsResponseLanguage => Get(nameof(SettingsResponseLanguage));
     public static string SettingsResponseLanguageHint => Get(nameof(SettingsResponseLanguageHint));
 

@@ -242,6 +242,38 @@ public sealed class AppViewModelTests : IDisposable
     }
 
     [Fact]
+    public void PartOfAPassage_IsExplainedWithTheRestAsContext()
+    {
+        var passage = "Most growth stocks seldom trade at a low P/E ratio before they advance.";
+        var context = new ContextInfo(CaptureKind.TextSelection, passage, "chrome", "Article", "Chapter 3.", "Next paragraph.",
+            CaptureMethod.UiAutomation, ContextConfidence.SelectionOnly, 0, 0);
+        var start = passage.IndexOf("P/E ratio", StringComparison.Ordinal);
+
+        var part = AppViewModel.WithPartSelected(context, passage, start, "P/E ratio".Length)!;
+
+        Assert.Equal("P/E ratio", part.SelectedText);
+        Assert.Equal("Chapter 3. Most growth stocks seldom trade at a low", part.SurroundingTextBefore);
+        Assert.Equal("before they advance. Next paragraph.", part.SurroundingTextAfter);
+        Assert.Equal(ContextConfidence.Full, part.ContextConfidence);
+        Assert.Null(AppViewModel.WithPartSelected(context, passage, 3, 0));
+        Assert.Null(AppViewModel.WithPartSelected(context, passage, passage.Length - 1, 5));
+    }
+
+    [Fact]
+    public async Task ExplainPartOfPassage_SendsThePartWithItsContext()
+    {
+        var passage = "Most growth stocks seldom trade at a low P/E ratio before they advance in price.";
+        var (viewModel, client, _, _) = await CreateAsync(Captured(passage, "", ""));
+        await viewModel.HandleHotkeyAsync();
+
+        await viewModel.ExplainPartOfPassageAsync(passage, passage.IndexOf("P/E", StringComparison.Ordinal), 3);
+
+        Assert.Equal(2, client.Requests.Count);
+        Assert.Equal("P/E", viewModel.SelectedFullText);
+        Assert.Contains("before they advance", client.Requests[1].Input);
+    }
+
+    [Fact]
     public async Task Retry_AfterNothingCopied_ReadsTheClipboardAgain_WithoutCapturing()
     {
         var (viewModel, client, capture, _) = await CreateAsync(Captured("selected", "some", "page text"));
@@ -562,7 +594,7 @@ public sealed class AppViewModelTests : IDisposable
         viewModel.ChatInput = "what kind?";
         await viewModel.SendChatMessageAsync();
 
-        var user = viewModel.Messages.Single(m => m.Role == ConversationRole.User);
+        var user = viewModel.Messages.Single(m => m.Role == ConversationRole.User && m.Quote is not null);
         Assert.Equal("challenging situations", user.Quote);
         Assert.Equal("what kind?", user.Content);
         var sent = client.LastChatRequest[^2];
@@ -579,7 +611,7 @@ public sealed class AppViewModelTests : IDisposable
         viewModel.QuotedText = "hardship";
         await viewModel.SendChatMessageAsync();
 
-        var user = viewModel.Messages.Single(m => m.Role == ConversationRole.User);
+        var user = viewModel.Messages.Single(m => m.Role == ConversationRole.User && m.Quote is not null);
         Assert.Equal("hardship", user.Quote);
         Assert.False(string.IsNullOrWhiteSpace(user.Content));
         Assert.Contains("hardship", client.LastChatRequest[^2]);
@@ -593,7 +625,17 @@ public sealed class AppViewModelTests : IDisposable
         await viewModel.SendChatMessageAsync();
 
         Assert.Empty(client.LastChatRequest);
-        Assert.DoesNotContain(viewModel.Messages, m => m.Role == ConversationRole.User);
+        Assert.Single(viewModel.Messages, m => m.Role == ConversationRole.User); // just the looked-up text
+    }
+
+    [Fact]
+    public async Task EnterChatMode_ShowsTheLookedUpTextAsTheFirstMessage()
+    {
+        var (viewModel, _) = await StartChatAsync();
+
+        Assert.Equal(ConversationRole.User, viewModel.Messages[0].Role);
+        Assert.Equal(viewModel.SelectedFullText.Trim(), viewModel.Messages[0].Content);
+        Assert.Equal(ConversationRole.Assistant, viewModel.Messages[1].Role);
     }
 
     [Fact]

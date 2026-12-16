@@ -143,9 +143,6 @@ public sealed class AppViewModel : ObservableObject
 
     public string SelectedPreview => BuildSelectionPreview(_currentContext?.PreviewText);
 
-    /// <summary>Whether a looked-up passage starts open (a setting).</summary>
-    public bool ShowPassageOpen => _settingsManager.ShowPassageOpen;
-
     public string PreviewLabel => _currentContext?.PreviewLabel ?? "Selection";
 
     public bool SupportsReaderActionSwitching => _currentContext?.CaptureKind != CaptureKind.Screenshot;
@@ -484,6 +481,54 @@ public sealed class AppViewModel : ObservableObject
         await _activeRequest;
     }
 
+    /// <summary>Explains part of the looked-up passage (words the user selected in it), in the
+    /// context of the passage: what came before and after the part becomes its surrounding text.
+    /// <paramref name="passage"/> is the passage as shown in the field.</summary>
+    public async Task ExplainPartOfPassageAsync(string passage, int start, int length)
+    {
+        if (_currentContext is null || _currentContext.CaptureKind == CaptureKind.Screenshot)
+            return;
+        var context = WithPartSelected(_currentContext, passage, start, length);
+        if (context is null)
+            return;
+
+        await CancelAndDrainActiveRequestAsync();
+        _requestCts = new CancellationTokenSource();
+        _currentContext = context;
+        UpdateContextMetadata(_currentContext);
+        RaisePropertyChanged(nameof(SelectedPreview));
+        RaisePropertyChanged(nameof(CanSpeakSelection));
+        PrepareForRequest(OverlayPhase.LoadingStreaming, preserveText: false);
+
+        _activeRequest = RunPromptAsync(_currentContext, CurrentMode, _requestCts.Token);
+        await _activeRequest;
+    }
+
+    /// <summary>The context for a part of the passage: the part is the selection, and the rest of
+    /// the passage (with any text that already surrounded it) is its context. Null for an empty part.</summary>
+    public static ContextInfo? WithPartSelected(ContextInfo context, string passage, int start, int length)
+    {
+        if (start < 0 || length <= 0 || start + length > passage.Length)
+            return null;
+        var part = passage.Substring(start, length).Trim();
+        if (part.Length == 0)
+            return null;
+
+        static string? Join(string? a, string? b)
+        {
+            var joined = string.Join(" ", new[] { a?.Trim(), b?.Trim() }.Where(t => !string.IsNullOrEmpty(t)));
+            return joined.Length == 0 ? null : joined;
+        }
+
+        return context with
+        {
+            SelectedText = part,
+            SurroundingTextBefore = Join(context.SurroundingTextBefore, passage[..start]),
+            SurroundingTextAfter = Join(passage[(start + length)..], context.SurroundingTextAfter),
+            ContextConfidence = ContextConfidence.Full
+        };
+    }
+
     /// <summary>Applies an edit to the looked-up text. If the edit still appears in the captured
     /// passage (fixing or narrowing the selection, e.g. "insulated" → "insulate"), the passage is
     /// kept, split around that spot. Otherwise the edit is a new lookup and the passage, which is
@@ -667,6 +712,10 @@ public sealed class AppViewModel : ObservableObject
         });
 
         Messages.Clear();
+        // Shown like a normal chat: the looked-up text as the user's first message (only shown; the
+        // model has it in the system message), then the answer.
+        if (_currentContext.CaptureKind != CaptureKind.Screenshot && !string.IsNullOrWhiteSpace(SelectedFullText))
+            Messages.Add(new ConversationMessage { Role = ConversationRole.User, Content = SelectedFullText.Trim() });
         Messages.Add(_chatSession.Messages[1]);
         Phase = OverlayPhase.Chat;
         ChatModeEntered?.Invoke(this, EventArgs.Empty);

@@ -168,8 +168,6 @@ Open Settings now?</value></data>
   <data name="SettingsSaveHistoryHint" xml:space="preserve"><value>Stores the last 20 captures on this device only.</value></data>
   <data name="SettingsUseContext" xml:space="preserve"><value>Use surrounding context</value></data>
   <data name="SettingsUseContextHint" xml:space="preserve"><value>Explains the selection using nearby text. Turn off to define it on its own.</value></data>
-  <data name="SettingsShowPassageOpen" xml:space="preserve"><value>Show passages open</value></data>
-  <data name="SettingsShowPassageOpenHint" xml:space="preserve"><value>When you look up a passage, show it in full above the answer (up to 4 lines). Turn off to keep it behind “Show passage”.</value></data>
   <data name="SettingsResponseLanguage" xml:space="preserve"><value>Response language</value></data>
   <data name="SettingsResponseLanguageHint" xml:space="preserve"><value>Language for explanations and answers. “Auto” replies in the same language as the selected text. The cloud voice reads whichever language is used.</value></data>
 
@@ -351,9 +349,8 @@ Open Settings now?</value></data>
   <data name="OverlayRecent" xml:space="preserve">
     <value>Recent</value>
   </data>
-  <data name="OverlayPassageName" xml:space="preserve"><value>Looked-up passage</value></data>
-  <data name="OverlayPassageShowAll" xml:space="preserve"><value>Show all of the passage</value></data>
-  <data name="OverlayPassageShowLess" xml:space="preserve"><value>Show less of the passage</value></data>
+  <data name="OverlayLookupPartHint" xml:space="preserve"><value>Select words and press Enter to explain just those</value></data>
+  <data name="OverlayBackName" xml:space="preserve"><value>Back to the answer</value></data>
   <data name="OverlayShowPassage" xml:space="preserve">
     <value>Show passage</value>
   </data>
