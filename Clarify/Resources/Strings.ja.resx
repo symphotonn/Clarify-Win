@@ -418,4 +418,6 @@
   <data name="SettingsResetEllipsis" xml:space="preserve"><value>リセット…</value></data>
   <data name="SettingsResetAllConfirm" xml:space="preserve"><value>すべての設定を既定に戻しますか？AI サービスと API キーは残ります。</value></data>
   <data name="OverlayNoSelectionPlain" xml:space="preserve"><value>選択された文字が見つかりません。文字を選んでもう一度ショートカットを押すか、上に入力してください。</value></data>
+  <data name="OverlayHintTitleOnlyLabel" xml:space="preserve"><value>タイトルから推測</value></data>
+  <data name="OverlayHintTitleOnly" xml:space="preserve"><value>選択した部分の前後の文を読み取れなかったため、文書のタイトルから意味を推測しています。</value></data>
 </root>

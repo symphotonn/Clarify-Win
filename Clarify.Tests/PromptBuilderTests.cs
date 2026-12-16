@@ -67,10 +67,17 @@ public sealed class PromptBuilderTests
             ContextConfidence = ContextConfidence.SelectionOnly
         };
 
-        var without = PromptBuilder.Build(bare, Mode(ReaderModeDefaults.ExplainId));
+        var titleOnly = PromptBuilder.Build(bare, Mode(ReaderModeDefaults.ExplainId));
+        var nothing = PromptBuilder.Build(bare with { WindowTitle = "msedge" }, Mode(ReaderModeDefaults.ExplainId));
         var with = PromptBuilder.Build(Context with { SelectedText = "sported" }, Mode(ReaderModeDefaults.ExplainId));
 
-        Assert.Contains("Never say \"in this context\"", without.Instructions);
+        // Only the title: the field it suggests, but not a claim to have seen the sentence.
+        Assert.Contains("only the source's title is known", titleOnly.Instructions);
+        Assert.Contains("Never say \"in this context\"", titleOnly.Instructions);
+        Assert.DoesNotContain("selected occurrence available", titleOnly.Input);
+        Assert.DoesNotContain("Surrounding context", titleOnly.Input);
+        // Not even a title: the common meaning.
+        Assert.Contains("Give its most common meaning", nothing.Instructions);
         Assert.DoesNotContain("Never say \"in this context\"", with.Instructions);
     }
 

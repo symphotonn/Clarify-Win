@@ -418,4 +418,6 @@ Ouvrir les paramètres maintenant ?</value></data>
   <data name="SettingsResetEllipsis" xml:space="preserve"><value>Réinitialiser…</value></data>
   <data name="SettingsResetAllConfirm" xml:space="preserve"><value>Remettre tous les réglages par défaut ? Votre service d'IA et vos clés d'API sont conservés.</value></data>
   <data name="OverlayNoSelectionPlain" xml:space="preserve"><value>Aucun texte sélectionné. Sélectionnez du texte et appuyez à nouveau sur le raccourci, ou tapez-le ci-dessus.</value></data>
+  <data name="OverlayHintTitleOnlyLabel" xml:space="preserve"><value>d'après le titre</value></data>
+  <data name="OverlayHintTitleOnly" xml:space="preserve"><value>Impossible de lire la phrase autour de votre sélection : ce sens est déduit du titre du document.</value></data>
 </root>

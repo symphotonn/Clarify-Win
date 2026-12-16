@@ -1105,6 +1105,8 @@ public sealed class AppViewModel : ObservableObject
         {
             ContextConfidence.Full => (null, null),
             ContextConfidence.Partial => (Strings.OverlayHintPartialContextLabel, Strings.OverlayHintPartialContext),
+            // The sentence wasn't read, but the document's title was: the answer fits the document.
+            _ when PromptBuilder.HasSourceTitle(context) => (Strings.OverlayHintTitleOnlyLabel, Strings.OverlayHintTitleOnly),
             _ => (Strings.OverlayHintNoContextLabel, Strings.OverlayHintNoContext)
         };
     }

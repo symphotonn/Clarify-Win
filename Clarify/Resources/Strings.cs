@@ -343,4 +343,6 @@ public static class Strings
     public static string SettingsResetEllipsis => Get(nameof(SettingsResetEllipsis));
     public static string SettingsResetAllConfirm => Get(nameof(SettingsResetAllConfirm));
     public static string OverlayNoSelectionPlain => Get(nameof(OverlayNoSelectionPlain));
+    public static string OverlayHintTitleOnlyLabel => Get(nameof(OverlayHintTitleOnlyLabel));
+    public static string OverlayHintTitleOnly => Get(nameof(OverlayHintTitleOnly));
 }

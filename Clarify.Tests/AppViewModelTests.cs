@@ -55,6 +55,7 @@ public sealed class AppViewModelTests : IDisposable
     [InlineData("The committee postponed the vote until every member had read the full report.", true, null)]
     [InlineData("entropy", false, null)]
     [InlineData("entropy", true, "no-context")]
+    [InlineData("entropy", true, "title-only")]
     public async Task ConfidenceHint_ShowsOnlyForShortSelections_WithContextOn(string selected, bool useContext, string? expected)
     {
         Directory.CreateDirectory(_tempDirectory);
@@ -62,7 +63,8 @@ public sealed class AppViewModelTests : IDisposable
             CaptureKind: CaptureKind.TextSelection,
             SelectedText: selected,
             AppName: "Edge",
-            WindowTitle: "Article",
+            // A document's title says what kind of text it is; the app's name alone doesn't.
+            WindowTitle: expected == "title-only" ? "Article" : "Edge",
             SurroundingTextBefore: null,
             SurroundingTextAfter: null,
             CaptureMethod: CaptureMethod.Clipboard,
@@ -81,8 +83,14 @@ public sealed class AppViewModelTests : IDisposable
 
         await viewModel.HandleHotkeyAsync();
 
-        Assert.Equal(expected is null ? null : Strings.OverlayHintNoContext, viewModel.ConfidenceHint);
-        Assert.Equal(expected is null ? null : Strings.OverlayHintNoContextLabel, viewModel.ConfidenceHintLabel);
+        var (label, detail) = expected switch
+        {
+            null => ((string?)null, (string?)null),
+            "title-only" => (Strings.OverlayHintTitleOnlyLabel, Strings.OverlayHintTitleOnly),
+            _ => (Strings.OverlayHintNoContextLabel, Strings.OverlayHintNoContext)
+        };
+        Assert.Equal(detail, viewModel.ConfidenceHint);
+        Assert.Equal(label, viewModel.ConfidenceHintLabel);
     }
 
     private static ContextInfo Captured(string selected, string? before, string? after) => new(
@@ -405,7 +413,7 @@ public sealed class AppViewModelTests : IDisposable
 
         await viewModel.HandleHotkeyAsync();
 
-        Assert.Equal(Strings.OverlayHintNoContext, viewModel.ConfidenceHint);
+        Assert.Equal(Strings.OverlayHintTitleOnly, viewModel.ConfidenceHint);
         Assert.Contains("Edge", viewModel.SourceBadge);
         Assert.True(viewModel.CanSpeakSelection);
     }
