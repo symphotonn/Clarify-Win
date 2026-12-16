@@ -178,6 +178,11 @@
   <data name="SettingsProviderNoteGemini" xml:space="preserve"><value>無料枠があります。無料枠のリクエストは Google の製品改善に使われることがあります。</value></data>
   <data name="SettingsProviderNoteOpenRouter" xml:space="preserve"><value>1 つのキーで多くの企業のモデルを使えます。従量課金です。</value></data>
   <data name="SettingsProviderNoteCustom" xml:space="preserve"><value>Ollama や LM Studio など、OpenAI 互換のサービス。アドレスは「詳細設定」に入力します。</value></data>
+  <data name="SettingsCheckForUpdates" xml:space="preserve"><value>新しいバージョンが出たら知らせる</value></data>
+  <data name="SettingsCheckForUpdatesHint" xml:space="preserve"><value>1 日 1 回、GitHub に最新リリースを問い合わせます。あなたや検索内容に関する情報は送信されません。</value></data>
+  <data name="TrayUpdateAvailable" xml:space="preserve"><value>アップデートがあります：{0}</value></data>
+  <data name="NotifyUpdateTitle" xml:space="preserve"><value>Clarify {0} が利用できます</value></data>
+  <data name="NotifyUpdateBody" xml:space="preserve"><value>クリックするとダウンロードページを開きます。</value></data>
   <data name="SettingsApiKey" xml:space="preserve"><value>API キー</value></data>
   <data name="SettingsTest" xml:space="preserve"><value>テスト(_T)</value></data>
   <data name="SettingsTesting" xml:space="preserve"><value>テスト中…</value></data>

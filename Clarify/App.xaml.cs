@@ -25,6 +25,11 @@ public partial class App : Application
 
     private Mutex? _instanceMutex;
     private TaskbarIcon? _trayIcon;
+    private UpdateChecker? _updateChecker;
+    private AvailableUpdate? _availableUpdate;
+    private System.Windows.Controls.MenuItem? _updateMenuItem;
+    private System.Windows.Threading.DispatcherTimer? _updateTimer;
+    private DateTime _lastUpdateCheckUtc = DateTime.MinValue;
     private string? _unavailableHotkey;
     private HotkeyManager? _hotkeyManager;
     private ClipboardWatcher? _clipboardWatcher;
@@ -141,6 +146,8 @@ public partial class App : Application
             _streamingClient.BaseUrl = _settingsManager.BaseUrl;
             _ = _streamingClient.WarmupAsync(_settingsManager.ApiKey);
 
+            StartUpdateChecks();
+
             Logger.Info("Clarify started successfully");
         }
         catch (Exception ex)
@@ -164,6 +171,66 @@ public partial class App : Application
         };
         _trayIcon.ForceCreate();
         _trayIcon.TrayMouseDoubleClick += (_, _) => OpenSettings();
+        _trayIcon.TrayBalloonTipClicked += (_, _) => OpenUpdatePage();
+    }
+
+    /// <summary>Checks for a newer release 20 s after startup (not to slow it down), then once a
+    /// day while Clarify runs, if the setting is on.</summary>
+    private void StartUpdateChecks()
+    {
+        _updateChecker = new UpdateChecker(new HttpClient { Timeout = TimeSpan.FromSeconds(15) });
+        _updateTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(20) };
+        _updateTimer.Tick += async (_, _) =>
+        {
+            _updateTimer.Interval = TimeSpan.FromHours(1);
+            await CheckForUpdateAsync();
+        };
+        _updateTimer.Start();
+    }
+
+    private async Task CheckForUpdateAsync()
+    {
+        if (_updateChecker is null || _settingsManager is null || !_settingsManager.Settings.CheckForUpdates ||
+            DateTime.UtcNow - _lastUpdateCheckUtc < TimeSpan.FromHours(23))
+            return;
+        _lastUpdateCheckUtc = DateTime.UtcNow;
+
+        var update = await _updateChecker.CheckAsync(RunningVersion());
+        if (update is null)
+            return;
+
+        _availableUpdate = update;
+        if (_updateMenuItem is not null)
+        {
+            _updateMenuItem.Header = string.Format(Strings.TrayUpdateAvailable, update.Tag);
+            _updateMenuItem.Visibility = Visibility.Visible;
+        }
+
+        // A notification once per release; the tray menu item stays until Clarify is updated.
+        if (_settingsManager.Settings.LastNotifiedUpdate != update.Tag)
+        {
+            _trayIcon?.ShowNotification(string.Format(Strings.NotifyUpdateTitle, update.Tag), Strings.NotifyUpdateBody);
+            await _settingsManager.UpdateAsync(s => s.LastNotifiedUpdate = update.Tag);
+        }
+    }
+
+    /// <summary>The running version. CLARIFY_PRETEND_VERSION overrides it, to try the update notice.</summary>
+    private static Version RunningVersion() =>
+        Version.TryParse(Environment.GetEnvironmentVariable("CLARIFY_PRETEND_VERSION"), out var pretend)
+            ? pretend
+            : System.Reflection.Assembly.GetExecutingAssembly().GetName().Version ?? new Version(0, 0, 0);
+
+    private void OpenUpdatePage()
+    {
+        var url = _availableUpdate?.Url ?? UpdateChecker.ReleasesPage;
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            Logger.Warn($"Could not open {url}: {ex.Message}");
+        }
     }
 
     private static string CreateTrayIconFile()
@@ -230,6 +297,12 @@ public partial class App : Application
             menu.Items.Add(item);
             return item;
         }
+
+        _updateMenuItem = Item(string.Empty, (_, _) => OpenUpdatePage());
+        _updateMenuItem.FontWeight = FontWeights.SemiBold;
+        _updateMenuItem.Visibility = _availableUpdate is null ? Visibility.Collapsed : Visibility.Visible;
+        if (_availableUpdate is not null)
+            _updateMenuItem.Header = string.Format(Strings.TrayUpdateAvailable, _availableUpdate.Tag);
 
         Item(Strings.TrayAbout, (_, _) => ShowAbout());
         Item(Strings.TraySettings, (_, _) => OpenSettings());

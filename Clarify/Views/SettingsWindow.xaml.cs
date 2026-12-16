@@ -112,6 +112,7 @@ public partial class SettingsWindow : Window
         HistoryEnabledCheck.IsChecked = settings.HistoryEnabled;
         UseContextCheck.IsChecked = settings.UseContext;
         ShowPassageOpenCheck.IsChecked = settings.ShowPassageOpen;
+        CheckForUpdatesCheck.IsChecked = settings.CheckForUpdates;
 
         ResponseLanguageCombo.ItemsSource = ResponseLanguages.All;
         ResponseLanguageCombo.SelectedItem = ResponseLanguages.Resolve(settings.ResponseLanguage);
@@ -422,6 +423,7 @@ public partial class SettingsWindow : Window
             s.HistoryEnabled = HistoryEnabledCheck.IsChecked != false;
             s.UseContext = UseContextCheck.IsChecked != false;
             s.ShowPassageOpen = ShowPassageOpenCheck.IsChecked == true;
+            s.CheckForUpdates = CheckForUpdatesCheck.IsChecked != false;
             s.ResponseLanguage = (ResponseLanguageCombo.SelectedItem as LanguageOption)?.Id ?? ResponseLanguages.Auto;
             s.DisplayLanguage = (DisplayLanguageCombo.SelectedItem as DisplayLanguageOption)?.Code ?? LocalizationManager.Auto;
             ApplyVoiceControlsTo(s);
@@ -622,6 +624,7 @@ public partial class SettingsWindow : Window
         HistoryEnabledCheck.IsChecked = true;
         UseContextCheck.IsChecked = true;
         ShowPassageOpenCheck.IsChecked = false;
+        CheckForUpdatesCheck.IsChecked = true;
         ResponseLanguageCombo.SelectedItem = ResponseLanguages.Resolve(ResponseLanguages.Auto);
         DisplayLanguageCombo.SelectedItem = ((IReadOnlyList<DisplayLanguageOption>)DisplayLanguageCombo.ItemsSource)
             .FirstOrDefault(o => o.Code == LocalizationManager.Auto);

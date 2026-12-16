@@ -178,6 +178,11 @@ Ouvrir les paramètres maintenant ?</value></data>
   <data name="SettingsProviderNoteGemini" xml:space="preserve"><value>Offre un niveau gratuit. Google peut utiliser les requêtes gratuites pour améliorer ses produits.</value></data>
   <data name="SettingsProviderNoteOpenRouter" xml:space="preserve"><value>Une seule clé pour les modèles de nombreuses entreprises. Paiement à l'usage.</value></data>
   <data name="SettingsProviderNoteCustom" xml:space="preserve"><value>Tout service compatible OpenAI, comme Ollama ou LM Studio. Saisissez son adresse sous Avancé.</value></data>
+  <data name="SettingsCheckForUpdates" xml:space="preserve"><value>Me prévenir quand une nouvelle version sort</value></data>
+  <data name="SettingsCheckForUpdatesHint" xml:space="preserve"><value>Une fois par jour, demande à GitHub la dernière version. Rien sur vous ni sur vos recherches n'est envoyé.</value></data>
+  <data name="TrayUpdateAvailable" xml:space="preserve"><value>Mise à jour disponible : {0}</value></data>
+  <data name="NotifyUpdateTitle" xml:space="preserve"><value>Clarify {0} est disponible</value></data>
+  <data name="NotifyUpdateBody" xml:space="preserve"><value>Cliquez pour ouvrir la page de téléchargement.</value></data>
   <data name="SettingsApiKey" xml:space="preserve"><value>Clé API</value></data>
   <data name="SettingsTest" xml:space="preserve"><value>_Tester</value></data>
   <data name="SettingsTesting" xml:space="preserve"><value>Test en cours…</value></data>

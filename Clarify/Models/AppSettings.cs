@@ -30,6 +30,12 @@ public sealed class AppSettings
     public bool QuickSearchAtTopCenter { get; set; }
     public bool HistoryEnabled { get; set; } = true;
 
+    /// <summary>Once a day, ask GitHub whether a newer release is out, and say so in the tray.</summary>
+    public bool CheckForUpdates { get; set; } = true;
+
+    /// <summary>The release last announced with a notification, so each one is announced once.</summary>
+    public string LastNotifiedUpdate { get; set; } = string.Empty;
+
     /// <summary>When true, explanations use the surrounding text to interpret the selection in
     /// context. When false, the selection is explained on its own (dictionary-style).</summary>
     public bool UseContext { get; set; } = true;

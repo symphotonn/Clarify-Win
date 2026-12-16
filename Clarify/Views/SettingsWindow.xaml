@@ -124,6 +124,14 @@
                                   FontSize="{StaticResource FontBody}"
                                   Checked="OnAutoStartChanged"
                                   Unchecked="OnAutoStartChanged" />
+                        <CheckBox x:Name="CheckForUpdatesCheck"
+                                  Content="{x:Static res:Strings.SettingsCheckForUpdates}"
+                                  Foreground="{DynamicResource ClarifyBody}"
+                                  FontSize="{StaticResource FontBody}"
+                                  Margin="0,16,0,0" />
+                        <TextBlock Text="{x:Static res:Strings.SettingsCheckForUpdatesHint}"
+                                   Style="{StaticResource FieldHint}"
+                                   Margin="24,4,0,0" />
                         <CheckBox x:Name="HistoryEnabledCheck"
                                   Content="{x:Static res:Strings.SettingsSaveHistory}"
                                   Foreground="{DynamicResource ClarifyBody}"

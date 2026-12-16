@@ -70,8 +70,9 @@ Reading aloud with a device voice is free; cloud voices are billed by your provi
 - When you press the shortcut, Clarify sends the selected text to the API you configured. With
   **Use context** on (the default), it also sends some of the surrounding text and the app name
   and window title, so the answer fits how the text is used.
-- It connects only to the API set in Settings, plus the cloud voice service if you choose one.
-  There are no analytics or telemetry.
+- It connects only to the API set in Settings, plus the cloud voice service if you choose one,
+  and once a day to GitHub to see whether a newer version is out (it asks for the latest release
+  and sends nothing about you; turn it off in Settings). There are no analytics or telemetry.
 - Settings, history (the last 20 lookups; can be turned off) and logs stay on your PC in
   `%LOCALAPPDATA%\Clarify\`. Your API keys are stored there encrypted with Windows (DPAPI), so
   only your Windows account on this PC can read them; copied to another PC, the settings ask for

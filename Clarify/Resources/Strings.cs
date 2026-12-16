@@ -157,6 +157,11 @@ public static class Strings
     public static string SettingsProviderNoteGemini => Get(nameof(SettingsProviderNoteGemini));
     public static string SettingsProviderNoteOpenRouter => Get(nameof(SettingsProviderNoteOpenRouter));
     public static string SettingsProviderNoteCustom => Get(nameof(SettingsProviderNoteCustom));
+    public static string SettingsCheckForUpdates => Get(nameof(SettingsCheckForUpdates));
+    public static string SettingsCheckForUpdatesHint => Get(nameof(SettingsCheckForUpdatesHint));
+    public static string TrayUpdateAvailable => Get(nameof(TrayUpdateAvailable));
+    public static string NotifyUpdateTitle => Get(nameof(NotifyUpdateTitle));
+    public static string NotifyUpdateBody => Get(nameof(NotifyUpdateBody));
     public static string SettingsApiKeyHint => Get(nameof(SettingsApiKeyHint));
     public static string SettingsApiKeyEnvVar => Get(nameof(SettingsApiKeyEnvVar));
     public static string SettingsBaseUrlEnvVar => Get(nameof(SettingsBaseUrlEnvVar));
