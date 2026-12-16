@@ -11,7 +11,8 @@
                        VerticalAlignment="Center"
                        Margin="0,0,10,0"
                        Foreground="{DynamicResource ClarifyTertiary}"
-                       FontSize="{StaticResource FontCaption}" />
+                       FontFamily="{DynamicResource AppFontFamily}"
+                       FontSize="{DynamicResource OverlayDetailSize}" />
             <Button x:Name="ToggleButton"
                     Style="{StaticResource SubtleButton}"
                     Padding="0"

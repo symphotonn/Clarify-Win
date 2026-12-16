@@ -20,6 +20,7 @@
         <!-- Answer text sizes; scaled by Ctrl + mouse wheel (see ApplyTextScale). -->
         <sys:Double x:Key="OverlayReadingSize">14</sys:Double>
         <sys:Double x:Key="OverlayBodySize">13</sys:Double>
+        <sys:Double x:Key="OverlayDetailSize">12</sys:Double>
 
         <!-- The overlay signals focus with colored rings (button templates); the default
              dotted Win32 focus rectangle on scrollers/lists is never wanted. -->
@@ -32,6 +33,10 @@
     </Window.Resources>
 
     <Grid>
+    <!-- Where the keyboard rests when nothing in particular should have it: the window's keys
+         (1-9, Enter, Ctrl+C, Esc) work from here, and no control shows a focus outline. -->
+    <Border x:Name="FocusSink" Focusable="True" FocusVisualStyle="{x:Null}" Width="0" Height="0"
+            HorizontalAlignment="Left" VerticalAlignment="Top" KeyboardNavigation.IsTabStop="False" />
     <!-- The window: a hairline edge and a soft shadow, rather than an outline. -->
     <Border x:Name="OuterBorder"
             CornerRadius="14"

@@ -32,6 +32,7 @@ public partial class OverlayWindow : Window
     private const double TextScaleStep = 0.1;
     private const double ReadingFontSize = 14;
     private const double BodyFontSize = 13;
+    private const double DetailFontSize = 12;
 
     private double _userWidth = PreferredWidth;
     /// <summary>The maximum height: the overlay fits its content up to this, then scrolls.</summary>
@@ -238,8 +239,8 @@ public partial class OverlayWindow : Window
     {
         if (!LookupBox.IsKeyboardFocused) return;
 
-        // Somewhere harmless (the field's LostKeyboardFocus restores its text): the window itself.
-        Focus();
+        // Somewhere harmless (the field's LostKeyboardFocus restores its text).
+        ParkKeyboardFocus();
         if (LookupBox.IsKeyboardFocused)
             Keyboard.ClearFocus();
     }
@@ -682,11 +683,18 @@ public partial class OverlayWindow : Window
         Dispatcher.BeginInvoke(new Action(() =>
         {
             if (!IsVisible || LookupBox.IsKeyboardFocused || ChatInputBox.IsKeyboardFocused) return;
-            // The window itself, not a control: a focused tab would show its focus ring and
-            // tooltip. The overlay's keys (1-9, Enter, Ctrl+C, Esc) work from the window.
-            if (!IsKeyboardFocusWithin)
-                Focus();
+            // Not a control: a focused tab or button (say ✕, clicked last time and restored by
+            // Windows) would show its focus outline and tooltip. The overlay's keys (1-9, Enter,
+            // Ctrl+C, Esc) work from anywhere in the window.
+            ParkKeyboardFocus();
         }), DispatcherPriority.Input);
+    }
+
+    /// <summary>Gives the keyboard to an invisible spot in the window, so no control is outlined.</summary>
+    private void ParkKeyboardFocus()
+    {
+        if (!FocusSink.Focus())
+            Focus();
     }
 
     public void ActivateForChat()
@@ -1741,6 +1749,7 @@ public partial class OverlayWindow : Window
     {
         Resources["OverlayReadingSize"] = Math.Round(ReadingFontSize * _textScale, 1);
         Resources["OverlayBodySize"] = Math.Round(BodyFontSize * _textScale, 1);
+        Resources["OverlayDetailSize"] = Math.Round(DetailFontSize * _textScale, 1); // the pronunciation line
         Dispatcher.BeginInvoke(ApplyLookupLayout, DispatcherPriority.Loaded); // lines got taller or shorter
     }
 
