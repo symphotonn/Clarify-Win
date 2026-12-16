@@ -126,7 +126,8 @@
                                     AutomationProperties.Name="{x:Static res:Strings.OverlaySearchName}"
                                     ToolTip="{x:Static res:Strings.OverlaySearchName}"
                                     Click="OnLookupSearchClick">
-                                <TextBlock Text="&#xE721;"
+                                <TextBlock x:Name="LookupIconGlyph"
+                                           Text="&#xE721;"
                                            FontFamily="Segoe MDL2 Assets"
                                            FontSize="12"
                                            Foreground="{DynamicResource ClarifyTertiary}" />
@@ -479,30 +480,6 @@
         <!-- Floats over the content: a small "Ask" chip appears just above text the user selects
              in an answer and quotes it into the follow-up box (see ShowAskButton). -->
         <Canvas x:Name="SelectionLayer">
-            <!-- The same kind of chip over words selected in a passage open in the lookup field:
-                 explains just those words, in the passage's context (as Enter does). -->
-            <Button x:Name="ExplainPartButton"
-                    Style="{StaticResource PrimaryPillButton}"
-                    Padding="8,1"
-                    FontSize="{StaticResource FontCaption}"
-                    Visibility="Collapsed"
-                    Focusable="False"
-                    AutomationProperties.Name="{x:Static res:Strings.OverlayExplainPart}"
-                    AutomationProperties.HelpText="{x:Static res:Strings.OverlayExplainPartHelp}"
-                    ToolTip="{x:Static res:Strings.OverlayExplainPartHelp}"
-                    Click="OnExplainPartClick">
-                <Button.Effect>
-                    <DropShadowEffect BlurRadius="6" ShadowDepth="1" Opacity="0.2" Color="Black" />
-                </Button.Effect>
-                <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="&#xE721;"
-                               FontFamily="Segoe MDL2 Assets"
-                               FontSize="10"
-                               VerticalAlignment="Center"
-                               Margin="0,1,5,0" />
-                    <TextBlock Text="{x:Static res:Strings.OverlayExplainPart}" VerticalAlignment="Center" />
-                </StackPanel>
-            </Button>
             <Button x:Name="AskButton"
                     Style="{StaticResource PrimaryPillButton}"
                     Padding="8,1"

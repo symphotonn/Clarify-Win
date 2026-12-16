@@ -346,7 +346,6 @@
     <value>最近</value>
   </data>
   <data name="OverlayBackName" xml:space="preserve"><value>返回回答</value></data>
-  <data name="OverlayExplainPart" xml:space="preserve"><value>解释</value></data>
   <data name="OverlayExplainPartHelp" xml:space="preserve"><value>只解释这些词语，结合上下文（Enter）</value></data>
   <data name="OverlayPassageTip" xml:space="preserve"><value>点击后选中词语，即可只解释所选部分。</value></data>
   <data name="OverlayShowPassage" xml:space="preserve">

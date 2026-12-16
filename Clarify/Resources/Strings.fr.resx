@@ -346,7 +346,6 @@ Ouvrir les paramètres maintenant ?</value></data>
     <value>Récents</value>
   </data>
   <data name="OverlayBackName" xml:space="preserve"><value>Retour à la réponse</value></data>
-  <data name="OverlayExplainPart" xml:space="preserve"><value>Expliquer</value></data>
   <data name="OverlayExplainPartHelp" xml:space="preserve"><value>N'expliquer que ces mots, dans le contexte du passage (Entrée)</value></data>
   <data name="OverlayPassageTip" xml:space="preserve"><value>Cliquez, puis sélectionnez des mots pour n'expliquer qu'eux.</value></data>
   <data name="OverlayShowPassage" xml:space="preserve">

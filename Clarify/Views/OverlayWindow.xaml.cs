@@ -52,7 +52,6 @@ public partial class OverlayWindow : Window
 
     private AppViewModel? _viewModel;
     private bool _isNonActivating = true;
-    private KeyboardHook? _keyboardHook;
     private DispatcherTimer? _cursorBlinkTimer;
     private DispatcherTimer? _copyFeedbackTimer;
     private bool _cursorVisible;
@@ -82,16 +81,8 @@ public partial class OverlayWindow : Window
         AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler(OnAnyScrollChanged));
         ChatInputBox.GotKeyboardFocus += (_, _) => HideAskButton(); // moved on to typing
         LookupBox.TextChanged += (_, _) => OnLookupBoxTextChanged();
-        // Words selected in an open passage offer "Explain" (just those words).
-        LookupBox.SelectionChanged += (_, _) =>
-        {
-            if (Mouse.LeftButton == MouseButtonState.Pressed)
-                HideExplainPartButton(); // mid-drag: wait for the mouse-up
-            else
-                ShowExplainPartButton();
-        };
-        LookupBox.AddHandler(PreviewMouseLeftButtonUpEvent, new MouseButtonEventHandler((_, _) =>
-            Dispatcher.BeginInvoke(ShowExplainPartButton, DispatcherPriority.Input)), true);
+        // Words selected in an open passage light up the search button (it explains just those).
+        LookupBox.SelectionChanged += (_, _) => SyncSearchButton();
         AddHandler(PreviewMouseLeftButtonDownEvent, new MouseButtonEventHandler(OnAnyPreviewMouseDown), true);
 
         ExplanationBlock.SizeChanged += (_, _) => UpdateAnswerAreaSize();
@@ -120,7 +111,6 @@ public partial class OverlayWindow : Window
     {
         if (!CanTypeLookup) return;
 
-        UninstallKeyboardHook();
         HideAskButton();
         ApplyNonActivating(false);
         Activate();
@@ -165,8 +155,8 @@ public partial class OverlayWindow : Window
 
     private void OnLookupBoxLostFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
-        HideExplainPartButton();
         LookupField.SetResourceReference(Border.BorderBrushProperty, "ClarifyDivider");
+        Dispatcher.BeginInvoke(SyncSearchButton, DispatcherPriority.Input);
         if (_editingPassage)
         {
             _editingPassage = false;
@@ -175,14 +165,6 @@ public partial class OverlayWindow : Window
         }
         ApplyLookupLayout();
         SyncLookupField(); // back to the text being looked up (an unsent edit is dropped)
-
-        Dispatcher.BeginInvoke(new Action(() =>
-        {
-            // Back to the global shortcuts (Enter for chat, Esc to close) that typing turned off.
-            if (!_isPinned && IsVisible && !LookupBox.IsKeyboardFocused &&
-                _viewModel?.Phase is not (null or OverlayPhase.Empty or OverlayPhase.Chat or OverlayPhase.Search))
-                InstallKeyboardHook();
-        }), DispatcherPriority.Background);
     }
 
     private void OnLookupBoxPreviewKeyDown(object sender, KeyEventArgs e)
@@ -596,8 +578,7 @@ public partial class OverlayWindow : Window
 
     public void ShowAtPlacement(OverlayPlacementResult placement)
     {
-        // Remember the app the user triggered from. The overlay is non-activating, so this stays the
-        // foreground window; we use it to ignore global shortcuts once the user moves to another window.
+        // Remember the app the user triggered from, to give it focus back when the overlay closes.
         _isDismissing = false;
 
         // (Not when the overlay itself has focus, as after a quick search: keep the app from before.)
@@ -650,17 +631,18 @@ public partial class OverlayWindow : Window
                 Top = bottom - ActualHeight;
         }, DispatcherPriority.Loaded);
 
-        // Pinned, the overlay stays open alongside other work, so it leaves the keyboard alone:
-        // its shortcuts work once it is clicked.
-        // Quick search types into the overlay, so unlike a lookup it takes keyboard focus (given
-        // back to the previous app when it closes).
+        // The overlay takes keyboard focus, so its keys (Enter for chat, Esc to close, Ctrl+C,
+        // 1-9) work right away; focus goes back to the app the user came from when it closes.
+        // Clarify never watches the keyboard elsewhere: once the user clicks back into their app,
+        // keys go there. Pinned, it stays open alongside other work and leaves focus alone.
+        // Quick search types into the field.
         if (_viewModel?.Phase == OverlayPhase.Search)
         {
             SyncLookupField();
             BeginLookupEdit(selectAll: false);
         }
         else if (!_isPinned)
-            InstallKeyboardHook();
+            TakeKeyboardFocus();
     }
 
     /// <summary>The saved width, and as tall as the content needs up to the maximum height (both
@@ -679,9 +661,24 @@ public partial class OverlayWindow : Window
         }
     }
 
+    /// <summary>Makes the overlay the active window, with the keyboard on the window itself (its
+    /// key handling, <see cref="OnPreviewKeyDown"/>, then sees every key).</summary>
+    private void TakeKeyboardFocus()
+    {
+        ApplyNonActivating(false);
+        Activate();
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            if (!IsVisible || LookupBox.IsKeyboardFocused || ChatInputBox.IsKeyboardFocused) return;
+            if (_viewModel?.Phase == OverlayPhase.Result)
+                FocusActiveModeChip();
+            if (!IsKeyboardFocusWithin)
+                Focus();
+        }), DispatcherPriority.Input);
+    }
+
     public void ActivateForChat()
     {
-        UninstallKeyboardHook();
         ApplyNonActivating(false);
         Activate();
         // Defer until the chat panel has laid out, otherwise focus falls back to the
@@ -689,11 +686,12 @@ public partial class OverlayWindow : Window
         Dispatcher.BeginInvoke(new Action(() => ChatInputBox.Focus()), DispatcherPriority.Input);
     }
 
+    /// <summary>Back from chat to the answer: the keyboard stays with the overlay (off the chat
+    /// box, which is hidden now).</summary>
     public void DeactivateFromChat()
     {
-        ApplyNonActivating(true);
-        if (!_isPinned)
-            InstallKeyboardHook();
+        if (IsActive)
+            TakeKeyboardFocus();
     }
 
     public void DismissOverlay()
@@ -701,7 +699,6 @@ public partial class OverlayWindow : Window
         if (!IsVisible || _isDismissing) return;
         _isDismissing = true;
 
-        UninstallKeyboardHook();
         StopCursorBlink();
         HideAskButton();
 
@@ -720,75 +717,6 @@ public partial class OverlayWindow : Window
                 NativeMethods.SetForegroundWindow(_originForegroundWindow);
             _viewModel?.Dismiss();
         });
-    }
-
-    private void InstallKeyboardHook()
-    {
-        if (_keyboardHook is not null) return;
-        _keyboardHook = new KeyboardHook();
-        _keyboardHook.KeyPressed += OnGlobalKeyPressed;
-        _keyboardHook.Install();
-    }
-
-    private void UninstallKeyboardHook()
-    {
-        if (_keyboardHook is null) return;
-        _keyboardHook.KeyPressed -= OnGlobalKeyPressed;
-        _keyboardHook.Dispose();
-        _keyboardHook = null;
-    }
-
-    private void OnGlobalKeyPressed(int vkCode, bool ctrlDown)
-    {
-        var phase = _viewModel?.Phase;
-        if (phase is null or OverlayPhase.Empty or OverlayPhase.Chat or OverlayPhase.Search)
-            return;
-
-        // Esc dismisses from anywhere (harmless). The action keys (Enter/Ctrl+C/digits) would otherwise
-        // hijack normal typing in other apps, so only honor them while the user is still in the window
-        // they triggered from (or has focused the overlay itself).
-        if (vkCode != 0x1B && !ForegroundIsOriginOrOverlay())
-            return;
-
-        Dispatcher.BeginInvoke(() =>
-        {
-            switch (vkCode)
-            {
-                case 0x1B:
-                    DismissOverlay();
-                    break;
-                case 0x0D when phase == OverlayPhase.Result:
-                    _viewModel!.EnterChatMode();
-                    ActivateForChat();
-                    break;
-                case 0x43 when ctrlDown && phase == OverlayPhase.Result:
-                    // Copy what the user selected in the explanation, or all of it when nothing is.
-                    if (ExplanationBlock.HasSelection)
-                        CopyTextToClipboard(ExplanationBlock.Selection.Text);
-                    else
-                        _viewModel!.CopyToClipboard();
-                    ShowCopyFeedback();
-                    break;
-                case >= 0x31 and <= 0x39 when phase == OverlayPhase.Result:
-                {
-                    var index = vkCode - 0x31; // '1' -> 0
-                    var modes = _viewModel!.EnabledModes;
-                    if (index < modes.Count)
-                        _ = _viewModel!.SwitchModeAsync(modes[index]);
-                    break;
-                }
-            }
-        });
-    }
-
-    /// <summary>True when the user is still focused on the window they triggered from (the overlay is
-    /// non-activating, so that window stays foreground) or has clicked into the overlay itself.</summary>
-    private bool ForegroundIsOriginOrOverlay()
-    {
-        var foreground = NativeMethods.GetForegroundWindow();
-        if (foreground == _originForegroundWindow && foreground != IntPtr.Zero)
-            return true;
-        return foreground == new WindowInteropHelper(this).Handle;
     }
 
     private void StartCursorBlink()
@@ -961,7 +889,6 @@ public partial class OverlayWindow : Window
 
         if (phase == OverlayPhase.Empty && IsVisible)
         {
-            UninstallKeyboardHook();
             StopCursorBlink();
             if (!_isNonActivating)
                 ApplyNonActivating(true);
@@ -1030,6 +957,32 @@ public partial class OverlayWindow : Window
                 e.Handled = true;
                 break;
 
+            case Key.Enter when _viewModel.Phase == OverlayPhase.Result && Keyboard.Modifiers == ModifierKeys.None:
+                _viewModel.EnterChatMode();
+                ActivateForChat();
+                e.Handled = true;
+                break;
+
+            case Key.C when _viewModel.Phase == OverlayPhase.Result && Keyboard.Modifiers == ModifierKeys.Control:
+                // What the user selected in the explanation, or all of it when nothing is.
+                if (ExplanationBlock.HasSelection)
+                    CopyTextToClipboard(ExplanationBlock.Selection.Text);
+                else
+                    _viewModel.CopyToClipboard();
+                ShowCopyFeedback();
+                e.Handled = true;
+                break;
+
+            case >= Key.D1 and <= Key.D9 when _viewModel.Phase == OverlayPhase.Result && Keyboard.Modifiers == ModifierKeys.None:
+            {
+                var index = e.Key - Key.D1;
+                var modes = _viewModel.EnabledModes;
+                if (index < modes.Count)
+                    _ = _viewModel.SwitchModeAsync(modes[index]);
+                e.Handled = true;
+                break;
+            }
+
             case Key.Enter when _viewModel.Phase == OverlayPhase.Chat:
                 // A pending quote can be sent on its own ("explain this part").
                 if (!string.IsNullOrWhiteSpace(ChatInputBox.Text) || _viewModel.QuotedText is not null)
@@ -1062,7 +1015,6 @@ public partial class OverlayWindow : Window
 
     protected override void OnClosed(EventArgs e)
     {
-        UninstallKeyboardHook();
         StopCursorBlink();
         _copyFeedbackTimer?.Stop();
 
@@ -1117,10 +1069,9 @@ public partial class OverlayWindow : Window
             _ = _viewModel.SwitchModeAsync(mode);
     }
 
-    /// <summary>The overlay opens without taking focus, so the app being read keeps it. Selecting
-    /// text needs focus, so the first click into any answer or quoted text makes the overlay a
-    /// normal, focusable window; <see cref="ShowAtPlacement"/> restores the non-activating style
-    /// next time.</summary>
+    /// <summary>A pinned overlay doesn't take focus when it opens. Selecting text needs focus, so
+    /// the first click into any answer or quoted text makes the overlay a normal, focusable window;
+    /// <see cref="ShowAtPlacement"/> sets the style again next time.</summary>
     private void OnAnyPreviewMouseDown(object sender, MouseButtonEventArgs e)
     {
         if (!_isNonActivating || FindAncestor<TextBoxBase>(e.OriginalSource as DependencyObject) is not { IsReadOnly: true })
@@ -1188,10 +1139,7 @@ public partial class OverlayWindow : Window
     private void OnAnyScrollChanged(object sender, ScrollChangedEventArgs e)
     {
         if (e.VerticalChange != 0 || e.HorizontalChange != 0)
-        {
             HideAskButton();
-            HideExplainPartButton();
-        }
     }
 
     /// <summary>Words (not all) selected in the unedited passage open in the lookup field.</summary>
@@ -1200,50 +1148,13 @@ public partial class OverlayWindow : Window
         LookupBox.SelectionLength > 0 && LookupBox.SelectionLength < LookupBox.Text.Length &&
         !string.IsNullOrWhiteSpace(LookupBox.SelectedText);
 
-    /// <summary>Shows the "Explain" chip for the words selected in an open passage: it hangs from
-    /// the field's bottom edge, under the selection, so it never covers the passage's text.</summary>
-    private void ShowExplainPartButton()
+    /// <summary>The search button turns accent-coloured while words of an open passage are
+    /// selected, as it (and Enter) then explains just those.</summary>
+    private void SyncSearchButton()
     {
-        if (!HasPartOfPassageSelected)
-        {
-            HideExplainPartButton();
-            return;
-        }
-
-        var start = LookupBox.SelectionStart;
-        var first = LookupBox.GetRectFromCharacterIndex(start);
-        var last = LookupBox.GetRectFromCharacterIndex(start + LookupBox.SelectionLength - 1, trailingEdge: true);
-        if (first.IsEmpty || last.IsEmpty)
-        {
-            HideExplainPartButton();
-            return;
-        }
-
-        var toLayer = LookupBox.TransformToVisual(SelectionLayer);
-        var top = toLayer.TransformBounds(first);
-        var bottom = toLayer.TransformBounds(last);
-        var field = LookupField.TransformToVisual(SelectionLayer).TransformBounds(new Rect(LookupField.RenderSize));
-
-        ExplainPartButton.Visibility = Visibility.Visible;
-        ExplainPartButton.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-        var size = ExplainPartButton.DesiredSize;
-        // Under the selection's last line (all of it when that line holds the whole selection).
-        var oneLine = Math.Abs(top.Top - bottom.Top) < 1;
-        var centreX = oneLine ? (top.Left + bottom.Right) / 2 : bottom.Right - size.Width / 2;
-        var x = Math.Clamp(centreX - size.Width / 2, field.Left + 8, Math.Max(field.Left + 8, field.Right - size.Width - 8));
-        var y = field.Bottom - size.Height * 0.4; // mostly below the edge, clear of the last line
-
-        Canvas.SetLeft(ExplainPartButton, Math.Clamp(x, 0, Math.Max(0, SelectionLayer.ActualWidth - size.Width)));
-        Canvas.SetTop(ExplainPartButton, Math.Clamp(y, 0, Math.Max(0, SelectionLayer.ActualHeight - size.Height)));
-    }
-
-    private void HideExplainPartButton() => ExplainPartButton.Visibility = Visibility.Collapsed;
-
-    private void OnExplainPartClick(object sender, RoutedEventArgs e)
-    {
-        HideExplainPartButton();
-        if (HasPartOfPassageSelected)
-            SubmitLookup();
+        var part = HasPartOfPassageSelected;
+        LookupIconGlyph.SetResourceReference(TextBlock.ForegroundProperty, part ? "ClarifyButton" : "ClarifyTertiary");
+        LookupIcon.ToolTip = part ? Strings.OverlayExplainPartHelp : Strings.OverlaySearchName;
     }
 
     /// <summary>Shows the "Ask" chip just above the selection, centred on it when it sits on one
@@ -1775,11 +1686,6 @@ public partial class OverlayWindow : Window
     {
         _isPinned = !_isPinned;
         UpdatePinVisual();
-
-        if (_isPinned)
-            UninstallKeyboardHook();
-        else if (IsVisible && _viewModel?.Phase is not (null or OverlayPhase.Empty or OverlayPhase.Chat))
-            InstallKeyboardHook();
     }
 
     private void UpdatePinVisual()
