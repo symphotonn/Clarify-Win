@@ -469,6 +469,9 @@ public partial class SettingsWindow : Window
         _savedTimer.Start();
     }
 
+    /// <summary>Opens on the AI page (provider and key): where a first run starts.</summary>
+    public void ShowAiPage() => SettingsTabs.SelectedIndex = 1;
+
     /// <summary>Selects a provider in the list and shows what goes with it: its default model and
     /// address as placeholders, its key page, and a line on what it costs.</summary>
     private void ShowProvider(ApiProvider provider)

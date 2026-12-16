@@ -134,6 +134,7 @@ public partial class App : Application
             {
                 ShowOnboarding();
                 OpenSettings();
+                _settingsWindow?.ShowAiPage();
             }
 
             // Warm the API connection now so the first explanation skips the TLS handshake.

@@ -112,7 +112,7 @@
         </StackPanel>
 
         <!-- Categorized settings -->
-        <TabControl Style="{StaticResource SettingsTabs}" Background="Transparent" BorderThickness="0">
+        <TabControl x:Name="SettingsTabs" Style="{StaticResource SettingsTabs}" Background="Transparent" BorderThickness="0">
 
             <!-- ===================== GENERAL ===================== -->
             <TabItem Style="{StaticResource SettingsTab}" Header="{x:Static res:Strings.SettingsTabGeneral}">

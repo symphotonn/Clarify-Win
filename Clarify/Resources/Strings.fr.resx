@@ -252,7 +252,7 @@ Ouvrir les paramètres maintenant ?</value></data>
   <!-- ===== Onboarding ===== -->
   <data name="OnboardingBody" xml:space="preserve"><value>Sélectionnez du texte n'importe où, appuyez sur votre raccourci, et obtenez aussitôt une explication, une simplification ou un résumé dans un panneau flottant.</value></data>
   <data name="OnboardingHotkeyLabel" xml:space="preserve"><value>Votre raccourci :</value></data>
-  <data name="OnboardingNext" xml:space="preserve"><value>Ensuite, ajoutez votre clé API OpenAI dans les Paramètres pour que Clarify puisse générer des explications.</value></data>
+  <data name="OnboardingNext" xml:space="preserve"><value>Ensuite, choisissez un fournisseur d'IA dans les paramètres et collez sa clé. Google Gemini propose un niveau gratuit.</value></data>
   <data name="OnboardingGetStarted" xml:space="preserve"><value>_Commencer</value></data>
   <data name="OnboardingGetStartedName" xml:space="preserve"><value>Commencer et ouvrir les Paramètres</value></data>
 

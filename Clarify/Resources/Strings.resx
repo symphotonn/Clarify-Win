@@ -256,7 +256,7 @@ Open Settings now?</value></data>
   <!-- ===== Onboarding ===== -->
   <data name="OnboardingBody" xml:space="preserve"><value>Select text anywhere, press your hotkey, and get an instant explanation, simplification, or summary in a floating panel.</value></data>
   <data name="OnboardingHotkeyLabel" xml:space="preserve"><value>Your hotkey:</value></data>
-  <data name="OnboardingNext" xml:space="preserve"><value>Next, add your OpenAI API key in Settings so Clarify can generate explanations.</value></data>
+  <data name="OnboardingNext" xml:space="preserve"><value>Next, choose an AI provider in Settings and paste its key. Google Gemini has a free tier.</value></data>
   <data name="OnboardingGetStarted" xml:space="preserve"><value>_Get Started</value></data>
   <data name="OnboardingGetStartedName" xml:space="preserve"><value>Get started and open Settings</value></data>
 

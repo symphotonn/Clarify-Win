@@ -252,7 +252,7 @@
   <!-- ===== Onboarding ===== -->
   <data name="OnboardingBody" xml:space="preserve"><value>どこでもテキストを選択してホットキーを押すと、フローティングパネルに説明・簡略化・要約が即座に表示されます。</value></data>
   <data name="OnboardingHotkeyLabel" xml:space="preserve"><value>あなたのホットキー：</value></data>
-  <data name="OnboardingNext" xml:space="preserve"><value>次に、設定で OpenAI API キーを追加すると、Clarify が説明を生成できます。</value></data>
+  <data name="OnboardingNext" xml:space="preserve"><value>次に、設定で AI プロバイダーを選び、そのキーを貼り付けてください。Google Gemini には無料枠があります。</value></data>
   <data name="OnboardingGetStarted" xml:space="preserve"><value>はじめる(_G)</value></data>
   <data name="OnboardingGetStartedName" xml:space="preserve"><value>はじめて設定を開く</value></data>
 
