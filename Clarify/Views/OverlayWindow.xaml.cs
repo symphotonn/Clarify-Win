@@ -238,11 +238,8 @@ public partial class OverlayWindow : Window
     {
         if (!LookupBox.IsKeyboardFocused) return;
 
-        // Somewhere harmless (the field's LostKeyboardFocus restores its text): the active tab,
-        // or the window itself.
-        FocusActiveModeChip();
-        if (LookupBox.IsKeyboardFocused)
-            Focus();
+        // Somewhere harmless (the field's LostKeyboardFocus restores its text): the window itself.
+        Focus();
         if (LookupBox.IsKeyboardFocused)
             Keyboard.ClearFocus();
     }
@@ -685,8 +682,8 @@ public partial class OverlayWindow : Window
         Dispatcher.BeginInvoke(new Action(() =>
         {
             if (!IsVisible || LookupBox.IsKeyboardFocused || ChatInputBox.IsKeyboardFocused) return;
-            if (_viewModel?.Phase == OverlayPhase.Result)
-                FocusActiveModeChip();
+            // The window itself, not a control: a focused tab would show its focus ring and
+            // tooltip. The overlay's keys (1-9, Enter, Ctrl+C, Esc) work from the window.
             if (!IsKeyboardFocusWithin)
                 Focus();
         }), DispatcherPriority.Input);
@@ -904,12 +901,6 @@ public partial class OverlayWindow : Window
         SyncMetadata();
         UpdateActionButtons();
 
-        // On entering Result, align keyboard focus to the active mode chip so the
-        // focus ring (if shown) coincides with the accent "selected" chip instead
-        // of landing on an arbitrary one.
-        if (phase == OverlayPhase.Result && _lastPhase != OverlayPhase.Result)
-            Dispatcher.BeginInvoke(new Action(FocusActiveModeChip), DispatcherPriority.Input);
-
         _lastPhase = phase;
 
         if (phase == OverlayPhase.Empty && IsVisible)
@@ -918,21 +909,6 @@ public partial class OverlayWindow : Window
             if (!_isNonActivating)
                 ApplyNonActivating(true);
             Hide();
-        }
-    }
-
-    private void FocusActiveModeChip()
-    {
-        if (_viewModel is null) return;
-
-        foreach (var button in _modeButtons)
-        {
-            if (button.DataContext is ReaderMode mode && mode.Id == _viewModel.CurrentMode.Id)
-            {
-                // Active mode hidden in the overflow menu — focus the More button instead.
-                (button.Visibility == Visibility.Visible ? button : _moreButton)?.Focus();
-                return;
-            }
         }
     }
 
