@@ -50,10 +50,10 @@ public class TextCaptureService
         var tryUiaText = _stepMemory.ShouldTry(request.AppName, UiaTextStep);
         var uiaSelection = tryUiaText ? await _uiaTextProvider.TryCaptureAsync(request, cancellationToken) : null;
         var uiaMs = clock.ElapsedMilliseconds;
-        if (tryUiaText)
-            _stepMemory.Record(request.AppName, UiaTextStep, uiaSelection?.HasUsableSelection == true);
         if (uiaSelection?.HasUsableSelection == true)
         {
+            if (tryUiaText)
+                _stepMemory.Record(request.AppName, UiaTextStep, worked: true);
             uiaSelection = await ReconcileSuspectSelectionAsync(request, uiaSelection, cancellationToken);
             Logger.Info($"Capture succeeded via {_uiaTextProvider.Name} ({uiaMs} ms; total {clock.ElapsedMilliseconds} ms)");
             return BuildContextInfo(request, uiaSelection);
@@ -68,6 +68,10 @@ public class TextCaptureService
         if (clipboardSelection?.HasUsableSelection == true)
         {
             var merged = MergeWithValueContext(clipboardSelection, uiaValueContext);
+            // A step only missed if there was a selection for it to find: a press with nothing
+            // selected says nothing about whether UI Automation works in this app.
+            if (tryUiaText)
+                _stepMemory.Record(request.AppName, UiaTextStep, worked: false);
             if (tryUiaValue)
                 _stepMemory.Record(request.AppName, UiaValueStep, !ReferenceEquals(merged, clipboardSelection));
             Logger.Info($"Capture succeeded via {_clipboardProvider.Name} " +

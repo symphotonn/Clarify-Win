@@ -666,9 +666,6 @@ public partial class OverlayWindow : Window
                     _viewModel!.EnterChatMode();
                     ActivateForChat();
                     break;
-                case 0x71: // F2: type in the lookup field
-                    BeginLookupEdit();
-                    break;
                 case 0x43 when ctrlDown && phase == OverlayPhase.Result:
                     // Copy what the user selected in the explanation, or all of it when nothing is.
                     if (ExplanationBlock.HasSelection)
@@ -1316,7 +1313,7 @@ public partial class OverlayWindow : Window
     {
         try
         {
-            Clipboard.SetText(text);
+            ClipboardWatcher.SetText(text);
         }
         catch
         {

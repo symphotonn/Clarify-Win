@@ -73,6 +73,9 @@
   <data name="HotkeyConflictOtherApp" xml:space="preserve"><value>ショートカット {0} は別のアプリで使用されているため、Clarify では使用できません。
 
 設定を開いて別のショートカットを選びますか？</value></data>
+  <data name="HotkeyConflictDuplicate" xml:space="preserve"><value>Clarify の 2 つのショートカットがどちらも {0} になっているため、片方が使えません。
+
+設定を開いてどちらかを変更しますか？</value></data>
   <data name="HotkeyConflictOtherCopy" xml:space="preserve"><value>ショートカット {0} は、すでに起動している別の Clarify で使用されているため使用できません：
 {1}
 

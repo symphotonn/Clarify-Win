@@ -23,6 +23,10 @@ public sealed class HotkeyManager : IDisposable
 
     public HotkeyBinding? FailedBinding => FailedBindings.Count > 0 ? FailedBindings[0] : null;
 
+    /// <summary>The failed bindings that repeat another of Clarify's own shortcuts (no other app
+    /// is involved).</summary>
+    public IReadOnlyList<HotkeyBinding> DuplicateBindings { get; private set; } = [];
+
     public void Initialize()
     {
         var parameters = new HwndSourceParameters("ClarifyHotkeyWindow")
@@ -41,22 +45,30 @@ public sealed class HotkeyManager : IDisposable
     public bool RegisterBindings(HotkeySet hotkeys)
     {
         FailedBindings = [];
+        DuplicateBindings = [];
         if (_hwndSource is null)
             return false;
 
         Unregister();
 
         var failed = new List<HotkeyBinding>();
+        var duplicates = new List<HotkeyBinding>();
         var registered = new List<HotkeyBinding>();
         foreach (var (command, binding) in hotkeys.All())
         {
-            if (registered.Any(b => b.HasSameGestureAs(binding)) || !Register(command, binding))
+            if (registered.Any(b => b.HasSameGestureAs(binding)))
+            {
+                duplicates.Add(binding);
+                failed.Add(binding);
+            }
+            else if (!Register(command, binding))
                 failed.Add(binding);
             else
                 registered.Add(binding);
         }
 
         FailedBindings = failed;
+        DuplicateBindings = duplicates;
         return failed.Count == 0;
     }
 

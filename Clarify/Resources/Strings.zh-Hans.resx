@@ -73,6 +73,9 @@
   <data name="HotkeyConflictOtherApp" xml:space="preserve"><value>快捷键 {0} 已被其他应用占用，Clarify 无法使用。
 
 要打开设置选择其他快捷键吗？</value></data>
+  <data name="HotkeyConflictDuplicate" xml:space="preserve"><value>Clarify 有两个快捷键都设为 {0}，其中一个无法使用。
+
+要打开设置更改其中一个吗？</value></data>
   <data name="HotkeyConflictOtherCopy" xml:space="preserve"><value>快捷键 {0} 正被另一个已在运行的 Clarify 占用：
 {1}
 

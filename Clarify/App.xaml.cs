@@ -475,6 +475,19 @@ public partial class App : Application
     private void ShowHotkeyConflict()
     {
         var hotkey = _unavailableHotkey ?? _settingsManager?.Hotkey.DisplayText ?? string.Empty;
+
+        // Two of Clarify's own shortcuts are the same (say, an old explain shortcut on the new quick
+        // search default): no other app is to blame.
+        var failed = _hotkeyManager?.FailedBindings ?? [];
+        if (failed.Count > 0 && failed.Count == (_hotkeyManager?.DuplicateBindings.Count ?? 0))
+        {
+            Logger.Warn($"Two shortcuts are the same: {hotkey}");
+            if (MessageBox.Show(string.Format(Strings.HotkeyConflictDuplicate, hotkey), "Clarify",
+                    MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes)
+                OpenSettings();
+            return;
+        }
+
         var otherCopy = FindOtherRunningCopy();
         Logger.Warn(otherCopy is null
             ? $"Hotkey {hotkey} is in use by another app"

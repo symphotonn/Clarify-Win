@@ -36,6 +36,7 @@ public static class Strings
     // Tray notifications
     public static string NotifySettingsReset => Get(nameof(NotifySettingsReset));
     public static string HotkeyConflictOtherApp => Get(nameof(HotkeyConflictOtherApp));
+    public static string HotkeyConflictDuplicate => Get(nameof(HotkeyConflictDuplicate));
     public static string HotkeyConflictOtherCopy => Get(nameof(HotkeyConflictOtherCopy));
     public static string TrayTooltipHotkeyUnavailable => Get(nameof(TrayTooltipHotkeyUnavailable));
     public static string NotifyOverlayReset => Get(nameof(NotifyOverlayReset));

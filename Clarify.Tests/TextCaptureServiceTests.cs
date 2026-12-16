@@ -128,7 +128,7 @@ public sealed class TextCaptureServiceTests
             uiaText,
             uiaValue,
             new StubCaptureProvider(new CapturePayload("word", null, null, CaptureMethod.Clipboard, ContextConfidence.SelectionOnly)),
-            () => Request);
+            () => Request with { AppName = "zotero" });
 
         for (var i = 0; i < 5; i++)
             Assert.Equal("word", (await service.CaptureAsync(CancellationToken.None)).SelectedText);
@@ -142,16 +142,38 @@ public sealed class TextCaptureServiceTests
     public void StepMemory_NeverSkipsAStepThatHasWorked_AndRechecksPeriodically()
     {
         var memory = new CaptureStepMemory();
-        memory.Record("chrome", "uia-text", worked: true);
-        memory.Record("chrome", "uia-text", worked: false);
-        memory.Record("chrome", "uia-text", worked: false);
-        memory.Record("chrome", "uia-text", worked: false);
-        Assert.True(memory.ShouldTry("chrome", "uia-text"));
+        memory.Record("obsidian", "uia-text", worked: true);
+        memory.Record("obsidian", "uia-text", worked: false);
+        memory.Record("obsidian", "uia-text", worked: false);
+        memory.Record("obsidian", "uia-text", worked: false);
+        Assert.True(memory.ShouldTry("obsidian", "uia-text"));
 
         memory.Record("zotero", "uia-text", worked: false);
         memory.Record("zotero", "uia-text", worked: false);
         var tries = Enumerable.Range(0, CaptureStepMemory.RecheckEvery).Count(_ => memory.ShouldTry("zotero", "uia-text"));
         Assert.Equal(1, tries); // one periodic re-check in every RecheckEvery lookups
+    }
+
+    [Fact]
+    public async Task CaptureAsync_PressesWithNothingSelected_DontCountAgainstUia()
+    {
+        var uiaText = new StubCaptureProvider(null);
+        var service = new TextCaptureService(uiaText, new StubCaptureProvider(null), new StubCaptureProvider(null), () => Request);
+
+        for (var i = 0; i < 5; i++)
+            await service.CaptureAsync(CancellationToken.None);
+
+        Assert.Equal(5, uiaText.Calls); // nothing was selected, so UI Automation never really missed
+    }
+
+    [Fact]
+    public void StepMemory_NeverSkipsInABrowser()
+    {
+        var memory = new CaptureStepMemory();
+        for (var i = 0; i < 5; i++)
+            memory.Record("msedge", "uia-text", worked: false);
+
+        Assert.True(memory.ShouldTry("msedge", "uia-text"));
     }
 
     [Theory]

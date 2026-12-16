@@ -58,6 +58,14 @@ public sealed class ClipboardWatcher : IDisposable
     private static readonly uint[] OwnWrites = new uint[8];
     private static int _ownWriteCount;
 
+    /// <summary>Puts text on the clipboard for the user (Copy) and notes it as Clarify's own, so a
+    /// later lookup in the app in front can't mistake Clarify's answer for that app's copy.</summary>
+    public static void SetText(string text)
+    {
+        System.Windows.Clipboard.SetText(text);
+        NoteOwnWrite();
+    }
+
     public static void NoteOwnWrite()
     {
         var sequence = NativeMethods.GetClipboardSequenceNumber();

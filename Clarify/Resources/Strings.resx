@@ -75,6 +75,9 @@
   <data name="HotkeyConflictOtherApp" xml:space="preserve"><value>Clarify can't use the shortcut {0} because another app is already using it.
 
 Open Settings to choose a different shortcut?</value></data>
+  <data name="HotkeyConflictDuplicate" xml:space="preserve"><value>Two of Clarify's shortcuts are both {0}, so one of them doesn't work.
+
+Open Settings to change one?</value></data>
   <data name="HotkeyConflictOtherCopy" xml:space="preserve"><value>Clarify can't use the shortcut {0} because another copy of Clarify is already running and using it:
 {1}
 

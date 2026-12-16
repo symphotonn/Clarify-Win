@@ -242,6 +242,33 @@ public sealed class AppViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task Retry_AfterNothingCopied_ReadsTheClipboardAgain_WithoutCapturing()
+    {
+        var (viewModel, client, capture, _) = await CreateAsync(Captured("selected", "some", "page text"));
+        viewModel.ReadClipboardText = () => null;
+        await viewModel.ExplainClipboardAsync();
+
+        viewModel.ReadClipboardText = () => "copied later";
+        await viewModel.RetryCurrentActionAsync();
+
+        Assert.Equal(0, capture.CallCount);
+        Assert.Contains("copied later", Assert.Single(client.Requests).Input);
+    }
+
+    [Fact]
+    public async Task ClipboardShortcut_CutsAHugeCopy()
+    {
+        var (viewModel, client, _, _) = await CreateAsync(Captured("selected", "some", "page text"));
+        viewModel.ReadClipboardText = () => string.Join(" ", Enumerable.Repeat("logline", 100_000));
+
+        await viewModel.ExplainClipboardAsync();
+
+        Assert.True(viewModel.SelectedFullText!.Length <= AppViewModel.MaxCopiedChars + 1);
+        Assert.EndsWith("logline…", viewModel.SelectedFullText);
+        Assert.True(client.Requests[0].Input.Length < 50_000); // not the 800,000 characters copied
+    }
+
+    [Fact]
     public async Task NoSelection_PointsToTheClipboardShortcut()
     {
         var (viewModel, client, _, settings) = await CreateAsync(ContextInfo.EmptyError(

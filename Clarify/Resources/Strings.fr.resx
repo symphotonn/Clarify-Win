@@ -73,6 +73,9 @@
   <data name="HotkeyConflictOtherApp" xml:space="preserve"><value>Clarify ne peut pas utiliser le raccourci {0}, car une autre application l'utilise déjà.
 
 Ouvrir les paramètres pour choisir un autre raccourci ?</value></data>
+  <data name="HotkeyConflictDuplicate" xml:space="preserve"><value>Deux raccourcis de Clarify sont tous deux {0} : l'un d'eux ne fonctionne donc pas.
+
+Ouvrir les paramètres pour en changer un ?</value></data>
   <data name="HotkeyConflictOtherCopy" xml:space="preserve"><value>Clarify ne peut pas utiliser le raccourci {0}, car une autre copie de Clarify est déjà ouverte et l'utilise :
 {1}
 

@@ -417,6 +417,11 @@ public partial class SettingsWindow : Window
             s.QuickSearchAtTopCenter = QuickSearchTopCenter.IsChecked == true;
         });
 
+        // A taken shortcut kept its old value above, but registering the new set released that old
+        // value: register what was saved, so every shortcut in Settings works again.
+        if (failed.Count > 0)
+            _tryRegisterHotkeys?.Invoke(_settingsManager.Hotkeys);
+
         ThemeManager.Apply(themeName);
 
         // A changed display language only takes effect on the next launch — offer to restart now.

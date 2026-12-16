@@ -354,7 +354,7 @@ public sealed class AppViewModel : ObservableObject
         await CancelAndDrainActiveRequestAsync();
 
         var request = CaptureRequestFactory.CreateForegroundRequest();
-        var text = ReadClipboardText()?.Trim();
+        var text = LimitCopiedText(ReadClipboardText()?.Trim());
         IsQuickSearch = false;
         CurrentMode = _settingsManager.ResolveDefaultMode();
         StopSpeech();
@@ -366,7 +366,7 @@ public sealed class AppViewModel : ObservableObject
         {
             _requestCts = null;
             _currentContext = ContextInfo.EmptyError(request.AppName, request.WindowTitle, request.AnchorX, request.AnchorY,
-                CaptureErrorKind.NoSelection, Strings.OverlayNothingCopied);
+                CaptureErrorKind.NoSelection, Strings.OverlayNothingCopied) with { CaptureMethod = CaptureMethod.Copied };
             RaiseContextChanged();
             IsBusy = false;
             ExplanationText = string.Empty;
@@ -397,6 +397,19 @@ public sealed class AppViewModel : ObservableObject
 
         _activeRequest = RunPromptAsync(_currentContext, CurrentMode, _requestCts.Token);
         await _activeRequest;
+    }
+
+    /// <summary>The most copied text one lookup sends (a few pages). A whole log file left on the
+    /// clipboard would otherwise go to the API in full, and be laid out in the overlay.</summary>
+    public const int MaxCopiedChars = 6000;
+
+    /// <summary>Copied text cut to <see cref="MaxCopiedChars"/>, at a word break when there is one.</summary>
+    public static string? LimitCopiedText(string? text)
+    {
+        if (text is null || text.Length <= MaxCopiedChars)
+            return text;
+        var cut = text.LastIndexOfAny([' ', '\n', '\t'], MaxCopiedChars);
+        return text[..(cut > MaxCopiedChars / 2 ? cut : MaxCopiedChars)].TrimEnd() + "…";
     }
 
     private void RaiseContextChanged()
@@ -540,7 +553,12 @@ public sealed class AppViewModel : ObservableObject
         // empty request.
         if (_currentContext.CaptureKind != CaptureKind.Screenshot && !_currentContext.HasUsableSelection)
         {
-            await HandleHotkeyAsync();
+            // After the clipboard shortcut found nothing, look at the clipboard again; sending the
+            // app a copy keystroke would explain its selection instead of what the user copied.
+            if (_currentContext.CaptureMethod == CaptureMethod.Copied)
+                await ExplainClipboardAsync();
+            else
+                await HandleHotkeyAsync();
             return;
         }
 
@@ -667,7 +685,7 @@ public sealed class AppViewModel : ObservableObject
         {
             try
             {
-                Clipboard.SetText(ExplanationText);
+                ClipboardWatcher.SetText(ExplanationText);
             }
             catch
             {
