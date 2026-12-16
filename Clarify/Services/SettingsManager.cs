@@ -48,8 +48,13 @@ public sealed class SettingsManager
     public string DisplayLanguage => _settings.DisplayLanguage;
     public HotkeyBinding Hotkey => _settings.Hotkey;
     public HotkeyBinding ScreenshotHotkey => _settings.ScreenshotHotkey;
+    public HotkeyBinding QuickSearchHotkey => _settings.QuickSearchHotkey ?? HotkeyBinding.QuickSearchDefault;
+    public HotkeyBinding ClipboardHotkey => _settings.ClipboardHotkey ?? HotkeyBinding.ClipboardDefault;
+    public HotkeySet Hotkeys => new(Hotkey, ScreenshotHotkey, QuickSearchHotkey, ClipboardHotkey);
+    public bool QuickSearchAtTopCenter => _settings.QuickSearchAtTopCenter;
     public bool HistoryEnabled => _settings.HistoryEnabled;
     public bool UseContext => _settings.UseContext;
+    public bool ShowPassageOpen => _settings.ShowPassageOpen;
     public string ResponseLanguage => _settings.ResponseLanguage;
     public IReadOnlyList<OverlayPlacementState> OverlayPlacements => _settings.OverlayPlacements;
     public VoiceProvider VoiceProvider => _settings.VoiceProvider;

@@ -55,25 +55,10 @@
             </Grid.RowDefinitions>
             <Border x:Name="TitleBar"
                     Grid.Row="0"
-                    Height="28"
+                    Height="34"
                     Margin="0,0,0,12"
-                    Background="Transparent"
-                    Cursor="Hand"
-                    MouseLeftButtonDown="OnTitleBarMouseLeftButtonDown"
-                    MouseMove="OnTitleBarMouseMove"
-                    MouseLeftButtonUp="OnTitleBarMouseLeftButtonUp">
-                <DockPanel VerticalAlignment="Center" LastChildFill="False">
-                    <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Ellipse Width="7" Height="7"
-                                 Fill="{DynamicResource ClarifyButton}"
-                                 VerticalAlignment="Center"
-                                 Margin="0,0,6,0" />
-                        <TextBlock Text="Clarify"
-                                   Foreground="{DynamicResource ClarifyTertiary}"
-                                   FontSize="{StaticResource FontCaption}"
-                                   FontWeight="SemiBold"
-                                   VerticalAlignment="Center" />
-                    </StackPanel>
+                    Background="Transparent">
+                <DockPanel VerticalAlignment="Center">
                     <Button x:Name="CloseButton"
                             DockPanel.Dock="Right"
                             Style="{StaticResource SubtleButton}"
@@ -94,12 +79,82 @@
                             Click="OnPinClick">
                         <TextBlock x:Name="PinGlyph" Text="&#xE718;" FontFamily="Segoe MDL2 Assets" FontSize="11" />
                     </Button>
+
+                    <!-- The lookup field: shows what is being looked up, and works like a browser's
+                         address bar: click selects it all, type to replace, Enter looks it up. -->
+                    <Border x:Name="LookupField"
+                            CornerRadius="7"
+                            BorderThickness="1"
+                            BorderBrush="{DynamicResource ClarifyDivider}"
+                            Background="{DynamicResource ClarifySurface}"
+                            Padding="9,0"
+                            Margin="0,0,8,0"
+                            Height="32"
+                            Cursor="IBeam"
+                            ToolTip="{x:Static res:Strings.OverlayLookupTip}"
+                            PreviewMouseLeftButtonDown="OnLookupFieldMouseDown">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Left"
+                                       Text="&#xE721;"
+                                       FontFamily="Segoe MDL2 Assets"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource ClarifyTertiary}"
+                                       VerticalAlignment="Center"
+                                       Margin="0,0,8,0" />
+                            <Grid VerticalAlignment="Center">
+                                <TextBox x:Name="LookupBox"
+                                         Background="Transparent"
+                                         BorderThickness="0"
+                                         Padding="0"
+                                         Opacity="0"
+                                         Foreground="{DynamicResource ClarifyBody}"
+                                         CaretBrush="{DynamicResource ClarifyBody}"
+                                         SelectionBrush="{DynamicResource ClarifyButton}"
+                                         FontSize="{DynamicResource OverlayBodySize}"
+                                         FontWeight="SemiBold"
+                                         AcceptsReturn="False"
+                                         AutomationProperties.Name="{x:Static res:Strings.OverlaySearchName}"
+                                         GotKeyboardFocus="OnLookupBoxGotFocus"
+                                         LostKeyboardFocus="OnLookupBoxLostFocus"
+                                         PreviewKeyDown="OnLookupBoxPreviewKeyDown" />
+                                <!-- Shown while the field isn't being edited: same text, with an
+                                     ellipsis when it doesn't fit (a TextBox would just cut it). -->
+                                <TextBlock x:Name="LookupDisplay"
+                                           IsHitTestVisible="False"
+                                           Margin="2,0,0,0"
+                                           TextTrimming="CharacterEllipsis"
+                                           Foreground="{DynamicResource ClarifyBody}"
+                                           FontSize="{DynamicResource OverlayBodySize}"
+                                           FontWeight="SemiBold" />
+                                <TextBlock x:Name="LookupPlaceholder"
+                                           IsHitTestVisible="False"
+                                           Margin="2,0,0,0"
+                                           Text="{x:Static res:Strings.OverlaySearchPlaceholder}"
+                                           Foreground="{DynamicResource ClarifyTertiary}"
+                                           FontSize="{DynamicResource OverlayBodySize}"
+                                           Visibility="Collapsed" />
+                            </Grid>
+                        </DockPanel>
+                    </Border>
                 </DockPanel>
             </Border>
 
             <Grid Grid.Row="1">
-                <StackPanel x:Name="LoadingPanel" Visibility="Collapsed">
-                    <controls:ShimmerControl Margin="0,4,0,4" />
+                <!-- Quick search: the field above is empty and focused; recent lookups below. -->
+                <StackPanel x:Name="RecentPanel" Visibility="Collapsed">
+                    <!-- Header, items and hint share one left edge (the items' hover
+                         highlight reaches out past it). -->
+                    <TextBlock x:Name="RecentHeader"
+                               Text="{x:Static res:Strings.OverlayRecent}"
+                               Margin="0,0,0,4"
+                               Foreground="{DynamicResource ClarifyTertiary}"
+                               FontSize="{StaticResource FontCaption}"
+                               FontWeight="SemiBold" />
+                    <StackPanel x:Name="RecentList" Margin="-8,0,-8,8" />
+                    <TextBlock Text="{x:Static res:Strings.OverlaySearchHint}"
+                               Margin="0"
+                               Foreground="{DynamicResource ClarifyTertiary}"
+                               FontSize="{StaticResource FontCaption}" />
                 </StackPanel>
 
                 <DockPanel x:Name="ResultPanel" Visibility="Collapsed">
@@ -107,32 +162,9 @@
                         <!-- Underline tabs, built from the user's enabled modes (see RebuildModeTabs). -->
                         <StackPanel x:Name="ModeTabsPanel" Orientation="Horizontal" Margin="0,0,0,12" />
 
-                        <!-- One-line context: a speaker to pronounce the selected word on the
-                             left, the quoted selection, and "Hear" (reads the explanation) right. -->
+                        <!-- Details line: a speaker to pronounce the looked-up word, its pronunciation
+                             and notes, and Show/Hide passage. -->
                         <DockPanel>
-                            <Button x:Name="HearButton"
-                                    DockPanel.Dock="Right"
-                                    Style="{StaticResource PillButton}"
-                                    Background="{DynamicResource ClarifySurface}"
-                                    Padding="9,4"
-                                    Margin="8,0,0,0"
-                                    VerticalAlignment="Top"
-                                    AutomationProperties.Name="{x:Static res:Strings.OverlayHearName}"
-                                    Click="OnHearClick"
-                                    Visibility="Collapsed">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE767;"
-                                               FontFamily="Segoe MDL2 Assets"
-                                               FontSize="{StaticResource FontCaption}"
-                                               VerticalAlignment="Center"
-                                               Margin="0,0,5,0" />
-                                    <TextBlock x:Name="HearButtonText"
-                                               Text="{x:Static res:Strings.OverlayHear}"
-                                               FontSize="{StaticResource FontCaption}"
-                                               FontWeight="SemiBold"
-                                               VerticalAlignment="Center" />
-                                </StackPanel>
-                            </Button>
                             <Button x:Name="SpeakSelectionButton"
                                     DockPanel.Dock="Left"
                                     Style="{StaticResource SubtleButton}"
@@ -151,25 +183,21 @@
                             <controls:SourceTextView x:Name="ResultSource"
                                                      VerticalAlignment="Top"
                                                      Margin="0,2,0,0"
+                                                     ShowsPassageElsewhere="True"
                                                      Visibility="Collapsed" />
                         </DockPanel>
-
-                        <TextBlock x:Name="ConfidenceHintBlock"
-                                   Margin="0,8,0,0"
-                                   Foreground="{DynamicResource ClarifyInfo}"
-                                   FontSize="{StaticResource FontCaption}"
-                                   TextWrapping="Wrap"
-                                   Visibility="Collapsed" />
                     </StackPanel>
 
                     <!-- Action row and its full-bleed divider sit at the bottom; the explanation fills
                          the space between, so a taller window shows more of it. -->
-                    <StackPanel x:Name="ActionRow"
-                                DockPanel.Dock="Bottom"
-                                Orientation="Horizontal"
-                                Margin="0,12,0,0"
-                                Visibility="Collapsed">
+                    <!-- Actions on the answer: Chat and Copy, and "Read answer" on the right. -->
+                    <DockPanel x:Name="ActionRow"
+                               DockPanel.Dock="Bottom"
+                               LastChildFill="False"
+                               Margin="0,12,0,0"
+                               Visibility="Collapsed">
                         <Button x:Name="ChatButton"
+                                DockPanel.Dock="Left"
                                 Style="{StaticResource PrimaryButton}"
                                 AutomationProperties.Name="{x:Static res:Strings.OverlayChatName}"
                                 AutomationProperties.HelpText="{x:Static res:Strings.OverlayChatHelp}"
@@ -184,6 +212,7 @@
                             </StackPanel>
                         </Button>
                         <Button x:Name="CopyButton"
+                                DockPanel.Dock="Left"
                                 Style="{StaticResource SecondaryButton}"
                                 Margin="8,0,0,0"
                                 AutomationProperties.Name="{x:Static res:Strings.OverlayCopyName}"
@@ -198,7 +227,27 @@
                                 </Border>
                             </StackPanel>
                         </Button>
-                    </StackPanel>
+                        <!-- Read answer: beside Copy, in the same style. Just the speaker when the row
+                             is too narrow for its label (see FitActionRow). -->
+                        <Button x:Name="HearButton"
+                                DockPanel.Dock="Left"
+                                Style="{StaticResource SecondaryButton}"
+                                Margin="8,0,0,0"
+                                AutomationProperties.Name="{x:Static res:Strings.OverlayHearName}"
+                                Click="OnHearClick"
+                                Visibility="Collapsed">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock x:Name="HearGlyph"
+                                           Text="&#xE767;"
+                                           FontFamily="Segoe MDL2 Assets"
+                                           VerticalAlignment="Center" />
+                                <TextBlock x:Name="HearButtonText"
+                                           Text="{x:Static res:Strings.OverlayHear}"
+                                           Margin="8,0,0,0"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </DockPanel>
 
                     <Border DockPanel.Dock="Bottom"
                             Height="1"
@@ -206,13 +255,39 @@
                             Margin="-16,12,-16,0"
                             Visibility="{Binding Visibility, ElementName=ActionRow}" />
 
-                    <ScrollViewer x:Name="ExplanationScroller" VerticalScrollBarVisibility="Auto">
-                        <controls:RichAnswerBox x:Name="ExplanationBlock"
-                                                Style="{StaticResource SelectableRichText}"
-                                                FontSize="{DynamicResource OverlayReadingSize}"
-                                                LineSpacing="1.5"
-                                                AutomationProperties.LiveSetting="Polite" />
-                    </ScrollViewer>
+                    <!-- The answer area: the open passage (set off by a quote rule), then the answer,
+                         scrolling together under one scroll bar once the window reaches its maximum
+                         height. The shimmer stands in for the answer until the first words arrive. -->
+                    <Grid x:Name="AnswerArea">
+                        <ScrollViewer x:Name="ExplanationScroller" VerticalScrollBarVisibility="Auto">
+                            <StackPanel x:Name="AnswerContent">
+                                <!-- The first lines of the passage, ending in "…" (all of it on hover),
+                                     so the answer stays in view below it. -->
+                                <Border x:Name="PassageFrame"
+                                        Margin="1,0,0,12"
+                                        Padding="8,0,0,0"
+                                        BorderBrush="{DynamicResource ClarifyDivider}"
+                                        BorderThickness="2,0,0,0"
+                                        Visibility="Collapsed">
+                                    <TextBlock x:Name="PassagePreview"
+                                               TextWrapping="Wrap"
+                                               TextTrimming="WordEllipsis"
+                                               FontFamily="{DynamicResource AppFontFamily}"
+                                               Foreground="{DynamicResource ClarifyBody}"
+                                               FontSize="{DynamicResource OverlayBodySize}"
+                                               ToolTipService.ShowDuration="60000" />
+                                </Border>
+                                <controls:ShimmerControl x:Name="AnswerShimmer"
+                                                         Margin="0,4,0,4"
+                                                         Visibility="Collapsed" />
+                                <controls:RichAnswerBox x:Name="ExplanationBlock"
+                                                        Style="{StaticResource SelectableRichText}"
+                                                        FontSize="{DynamicResource OverlayReadingSize}"
+                                                        LineSpacing="1.5"
+                                                        AutomationProperties.LiveSetting="Polite" />
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Grid>
                 </DockPanel>
 
                 <DockPanel x:Name="ChatPanel" Visibility="Collapsed">
@@ -288,19 +363,24 @@
                         <ItemsControl x:Name="ChatMessages">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate DataType="{x:Type models:ConversationMessage}">
-                                    <Border Margin="0,0,0,6"
+                                    <Border x:Name="Bubble"
                                             Padding="10"
                                             CornerRadius="8">
                                         <Border.Style>
                                             <Style TargetType="Border">
+                                                <Setter Property="Margin" Value="0,0,0,6" />
                                                 <Setter Property="Background" Value="{DynamicResource ClarifyAssistantBubble}" />
                                                 <Style.Triggers>
+                                                    <!-- The user's own messages sit to the right, like a chat app. -->
                                                     <DataTrigger Binding="{Binding Role}" Value="{x:Static models:ConversationRole.User}">
                                                         <Setter Property="Background" Value="{DynamicResource ClarifyUserBubble}" />
+                                                        <Setter Property="HorizontalAlignment" Value="Right" />
+                                                        <Setter Property="Margin" Value="48,0,0,6" />
                                                     </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>
                                         </Border.Style>
+                                        <Grid>
                                         <StackPanel>
                                             <!-- The passage this question is about ("Ask about this"). -->
                                             <Border BorderBrush="{DynamicResource ClarifyButton}"
@@ -329,6 +409,33 @@
                                                                     FontSize="{DynamicResource OverlayBodySize}"
                                                                     LineSpacing="1.4" />
                                         </StackPanel>
+                                        <!-- Copy this reply: appears in the corner while the pointer is over a reply. -->
+                                        <Button HorizontalAlignment="Right"
+                                                VerticalAlignment="Top"
+                                                Margin="0,-7,-7,0"
+                                                Padding="5,3"
+                                                Focusable="False"
+                                                Background="{DynamicResource ClarifyAssistantBubble}"
+                                                AutomationProperties.Name="{x:Static res:Strings.OverlayCopyReplyName}"
+                                                ToolTip="{x:Static res:Strings.OverlayCopyReplyName}"
+                                                Click="OnCopyReplyClick">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource SubtleButton}">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                    <Style.Triggers>
+                                                        <MultiDataTrigger>
+                                                            <MultiDataTrigger.Conditions>
+                                                                <Condition Binding="{Binding Role}" Value="{x:Static models:ConversationRole.Assistant}" />
+                                                                <Condition Binding="{Binding IsMouseOver, ElementName=Bubble}" Value="True" />
+                                                            </MultiDataTrigger.Conditions>
+                                                            <Setter Property="Visibility" Value="Visible" />
+                                                        </MultiDataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                            <TextBlock Text="&#xE8C8;" FontFamily="Segoe MDL2 Assets" FontSize="11" />
+                                        </Button>
+                                        </Grid>
                                     </Border>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>

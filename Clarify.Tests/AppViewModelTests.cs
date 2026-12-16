@@ -1,4 +1,5 @@
 using Clarify.Windows.Models;
+using Clarify.Windows.Resources;
 using Clarify.Windows.Services;
 using Clarify.Windows.ViewModels;
 using Xunit;
@@ -50,6 +51,290 @@ public sealed class AppViewModelTests : IDisposable
         Assert.Equal(ReaderModeDefaults.SimplifyId, viewModel.CurrentMode.Id);
     }
 
+    [Theory]
+    [InlineData("The committee postponed the vote until every member had read the full report.", true, null)]
+    [InlineData("entropy", false, null)]
+    [InlineData("entropy", true, "no-context")]
+    public async Task ConfidenceHint_ShowsOnlyForShortSelections_WithContextOn(string selected, bool useContext, string? expected)
+    {
+        Directory.CreateDirectory(_tempDirectory);
+        var captureService = new FakeTextCaptureService(new ContextInfo(
+            CaptureKind: CaptureKind.TextSelection,
+            SelectedText: selected,
+            AppName: "Edge",
+            WindowTitle: "Article",
+            SurroundingTextBefore: null,
+            SurroundingTextAfter: null,
+            CaptureMethod: CaptureMethod.Clipboard,
+            ContextConfidence: ContextConfidence.SelectionOnly,
+            AnchorX: 10,
+            AnchorY: 20));
+        var settings = new SettingsManager(Path.Combine(_tempDirectory, "settings.json"));
+        await settings.UpdateAsync(s =>
+        {
+            s.ApiKey = "test-key";
+            s.UseContext = useContext;
+        });
+
+        var viewModel = new AppViewModel(captureService, new FakeScreenshotCaptureService(null), new FakeStreamingClient(),
+            settings, new HistoryStore(Path.Combine(_tempDirectory, "history.json")), new FakeSpeechService());
+
+        await viewModel.HandleHotkeyAsync();
+
+        Assert.Equal(expected is null ? null : Strings.OverlayHintNoContext, viewModel.ConfidenceHint);
+        Assert.Equal(expected is null ? null : Strings.OverlayHintNoContextLabel, viewModel.ConfidenceHintLabel);
+    }
+
+    private static ContextInfo Captured(string selected, string? before, string? after) => new(
+        CaptureKind: CaptureKind.TextSelection,
+        SelectedText: selected,
+        AppName: "Edge",
+        WindowTitle: "Article",
+        SurroundingTextBefore: before,
+        SurroundingTextAfter: after,
+        CaptureMethod: CaptureMethod.UiAutomation,
+        ContextConfidence: ContextConfidence.Full,
+        AnchorX: 10,
+        AnchorY: 20);
+
+    [Fact]
+    public void EditedSelection_FixingTheWord_KeepsTheSentence()
+    {
+        var edited = AppViewModel.WithEditedSelection(
+            Captured("insulated", "The house was", "to keep it warm in winter."), "insulate");
+
+        Assert.Equal("insulate", edited.SelectedText);
+        Assert.Equal("The house was", edited.SurroundingTextBefore);
+        Assert.Equal("to keep it warm in winter.", edited.SurroundingTextAfter); // no stray "d"
+        Assert.Equal(CaptureMethod.UiAutomation, edited.CaptureMethod);
+    }
+
+    [Fact]
+    public void EditedSelection_NarrowingToAnotherWordInThePassage_SplitsThere()
+    {
+        var edited = AppViewModel.WithEditedSelection(
+            Captured("keep it warm", "The house was insulated to", "in winter."), "warm");
+
+        Assert.Equal("The house was insulated to keep it", edited.SurroundingTextBefore);
+        Assert.Equal("in winter.", edited.SurroundingTextAfter);
+    }
+
+    [Theory]
+    [InlineData("photosynthesis")]
+    [InlineData("cat")] // inside "education", but not a word of the passage: still unrelated
+    public void EditedSelection_UnrelatedText_DropsTheSentence(string typed)
+    {
+        var edited = AppViewModel.WithEditedSelection(
+            Captured("insulated", "Their education was", "to keep it warm."), typed);
+
+        Assert.Equal(typed, edited.SelectedText);
+        Assert.Null(edited.SurroundingTextBefore);
+        Assert.Null(edited.SurroundingTextAfter);
+        Assert.Equal(CaptureMethod.Typed, edited.CaptureMethod);
+        Assert.Equal(ContextConfidence.SelectionOnly, edited.ContextConfidence);
+    }
+
+    [Fact]
+    public async Task ExplainEditedTextAsync_ExplainsTheNewText_WithoutTheGeneralMeaningMarker()
+    {
+        Directory.CreateDirectory(_tempDirectory);
+        var captureService = new FakeTextCaptureService(Captured("insulated", "The house was", "to keep it warm."));
+        var settings = new SettingsManager(Path.Combine(_tempDirectory, "settings.json"));
+        await settings.UpdateAsync(s => s.ApiKey = "test-key");
+        var client = new FakeStreamingClient();
+        var viewModel = new AppViewModel(captureService, new FakeScreenshotCaptureService(null), client,
+            settings, new HistoryStore(Path.Combine(_tempDirectory, "history.json")), new FakeSpeechService());
+
+        await viewModel.HandleHotkeyAsync();
+        Assert.True(viewModel.CanTypeLookup);
+
+        await viewModel.ExplainEditedTextAsync("photosynthesis");
+
+        Assert.Equal(2, client.Requests.Count);
+        Assert.Contains("photosynthesis", client.Requests[1].Input);
+        Assert.DoesNotContain("house", client.Requests[1].Input);
+        Assert.Equal("photosynthesis", viewModel.SelectedFullText);
+        Assert.Null(viewModel.ConfidenceHintLabel); // typed on purpose: no "general meaning" note
+        Assert.Equal(OverlayPhase.Result, viewModel.Phase);
+    }
+
+    [Fact]
+    public async Task QuickSearch_OpensAnEmptyBox_WithoutCapturing_ThenLooksUpTheTypedText()
+    {
+        Directory.CreateDirectory(_tempDirectory);
+        var captureService = new FakeTextCaptureService(Captured("ignored", "some", "page text"));
+        var settings = new SettingsManager(Path.Combine(_tempDirectory, "settings.json"));
+        await settings.UpdateAsync(s => s.ApiKey = "test-key");
+        var client = new FakeStreamingClient();
+        var viewModel = new AppViewModel(captureService, new FakeScreenshotCaptureService(null), client,
+            settings, new HistoryStore(Path.Combine(_tempDirectory, "history.json")), new FakeSpeechService());
+        var shown = 0;
+        viewModel.OverlayShowRequested += (_, _) => shown++;
+
+        await viewModel.OpenQuickSearchAsync();
+
+        Assert.Equal(OverlayPhase.Search, viewModel.Phase);
+        Assert.True(viewModel.IsQuickSearch);
+        Assert.Equal(1, shown);
+        Assert.Empty(client.Requests); // nothing captured or sent yet
+
+        await viewModel.SearchAsync("  serendipity ");
+
+        Assert.Single(client.Requests);
+        Assert.Contains("serendipity", client.Requests[0].Input);
+        Assert.DoesNotContain("page text", client.Requests[0].Input);
+        Assert.Equal("serendipity", viewModel.SelectedFullText);
+        Assert.Null(viewModel.ConfidenceHintLabel);
+        Assert.Equal(OverlayPhase.Result, viewModel.Phase);
+        Assert.True(viewModel.CanTypeLookup);
+    }
+
+    private async Task<(AppViewModel ViewModel, FakeStreamingClient Client, FakeTextCaptureService Capture, SettingsManager Settings)> CreateAsync(ContextInfo captured)
+    {
+        Directory.CreateDirectory(_tempDirectory);
+        var settings = new SettingsManager(Path.Combine(_tempDirectory, "settings.json"));
+        await settings.UpdateAsync(s => s.ApiKey = "test-key");
+        var client = new FakeStreamingClient();
+        var capture = new FakeTextCaptureService(captured);
+        var viewModel = new AppViewModel(capture, new FakeScreenshotCaptureService(null), client,
+            settings, new HistoryStore(Path.Combine(_tempDirectory, "history.json")), new FakeSpeechService());
+        return (viewModel, client, capture, settings);
+    }
+
+    [Fact]
+    public async Task ClipboardShortcut_ExplainsTheCopiedText_WithoutCapturing()
+    {
+        var (viewModel, client, capture, _) = await CreateAsync(Captured("selected", "some", "page text"));
+        viewModel.ReadClipboardText = () => "  ephemeral \r\n";
+        var shown = 0;
+        viewModel.OverlayShowRequested += (_, _) => shown++;
+
+        await viewModel.ExplainClipboardAsync();
+
+        Assert.Equal(0, capture.CallCount); // no keystrokes sent to the app underneath
+        Assert.Equal(1, shown);
+        Assert.Single(client.Requests);
+        Assert.Contains("ephemeral", client.Requests[0].Input);
+        Assert.DoesNotContain("page text", client.Requests[0].Input);
+        Assert.Equal("ephemeral", viewModel.SelectedFullText);
+        Assert.Null(viewModel.ConfidenceHintLabel);
+        Assert.Equal(OverlayPhase.Result, viewModel.Phase);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("   ")]
+    public async Task ClipboardShortcut_WithNothingCopied_SaysSo_AndTypingStillWorks(string? clipboard)
+    {
+        var (viewModel, client, _, _) = await CreateAsync(Captured("selected", "some", "page text"));
+        viewModel.ReadClipboardText = () => clipboard;
+
+        await viewModel.ExplainClipboardAsync();
+
+        Assert.Equal(OverlayPhase.Error, viewModel.Phase);
+        Assert.Equal(Strings.OverlayNothingCopied, viewModel.ErrorMessage);
+        Assert.Empty(client.Requests);
+
+        await viewModel.LookUpTypedAsync("serendipity");
+
+        Assert.Single(client.Requests);
+        Assert.Contains("serendipity", client.Requests[0].Input);
+    }
+
+    [Fact]
+    public async Task Retry_AfterNothingCopied_ReadsTheClipboardAgain_WithoutCapturing()
+    {
+        var (viewModel, client, capture, _) = await CreateAsync(Captured("selected", "some", "page text"));
+        viewModel.ReadClipboardText = () => null;
+        await viewModel.ExplainClipboardAsync();
+
+        viewModel.ReadClipboardText = () => "copied later";
+        await viewModel.RetryCurrentActionAsync();
+
+        Assert.Equal(0, capture.CallCount);
+        Assert.Contains("copied later", Assert.Single(client.Requests).Input);
+    }
+
+    [Fact]
+    public async Task ClipboardShortcut_CutsAHugeCopy()
+    {
+        var (viewModel, client, _, _) = await CreateAsync(Captured("selected", "some", "page text"));
+        viewModel.ReadClipboardText = () => string.Join(" ", Enumerable.Repeat("logline", 100_000));
+
+        await viewModel.ExplainClipboardAsync();
+
+        Assert.True(viewModel.SelectedFullText!.Length <= AppViewModel.MaxCopiedChars + 1);
+        Assert.EndsWith("logline…", viewModel.SelectedFullText);
+        Assert.True(client.Requests[0].Input.Length < 50_000); // not the 800,000 characters copied
+    }
+
+    [Fact]
+    public async Task NoSelection_PointsToTheClipboardShortcut()
+    {
+        var (viewModel, client, _, settings) = await CreateAsync(ContextInfo.EmptyError(
+            "WindowsTerminal", null, 10, 10, CaptureErrorKind.NoSelection, "No selected text found."));
+
+        await viewModel.HandleHotkeyAsync();
+
+        Assert.Equal(OverlayPhase.Error, viewModel.Phase);
+        Assert.Contains(settings.ClipboardHotkey.DisplayText, viewModel.ErrorMessage);
+        Assert.Empty(client.Requests);
+    }
+
+    [Fact]
+    public async Task LookUpTyped_EditsTheCapturedSelection_OrSearchesWhenThereIsNone()
+    {
+        Directory.CreateDirectory(_tempDirectory);
+        var settings = new SettingsManager(Path.Combine(_tempDirectory, "settings.json"));
+        await settings.UpdateAsync(s => s.ApiKey = "test-key");
+        var client = new FakeStreamingClient();
+        var viewModel = new AppViewModel(new FakeTextCaptureService(Captured("insulated", "The house was", "to keep it warm.")),
+            new FakeScreenshotCaptureService(null), client,
+            settings, new HistoryStore(Path.Combine(_tempDirectory, "history.json")), new FakeSpeechService());
+
+        await viewModel.HandleHotkeyAsync();
+        await viewModel.LookUpTypedAsync("insulate");
+        Assert.Contains("The house was", client.Requests[^1].Input); // an edit keeps its sentence
+
+        await viewModel.OpenQuickSearchAsync();
+        await viewModel.LookUpTypedAsync("insulate");
+        Assert.DoesNotContain("The house was", client.Requests[^1].Input); // quick search: on its own
+    }
+
+    [Fact]
+    public async Task QuickSearch_OffersRecentWordsAndPhrases_NewestFirst()
+    {
+        Directory.CreateDirectory(_tempDirectory);
+        var settings = new SettingsManager(Path.Combine(_tempDirectory, "settings.json"));
+        await settings.UpdateAsync(s => s.ApiKey = "test-key");
+        var history = new HistoryStore(Path.Combine(_tempDirectory, "history.json"));
+        foreach (var text in new[] { "older", "A whole passage that is much too long to offer as a recent lookup here.", "Newer", "newer" })
+            await history.SaveEntryAsync(new HistoryEntry { SelectedText = text });
+        var viewModel = new AppViewModel(new FakeTextCaptureService(Captured("x", null, null)), new FakeScreenshotCaptureService(null),
+            new FakeStreamingClient(), settings, history, new FakeSpeechService());
+
+        await viewModel.OpenQuickSearchAsync();
+
+        Assert.Equal(new[] { "newer", "older" }, viewModel.RecentLookups);
+    }
+
+    [Fact]
+    public async Task QuickSearch_IgnoresAnEmptyQuery()
+    {
+        Directory.CreateDirectory(_tempDirectory);
+        var settings = new SettingsManager(Path.Combine(_tempDirectory, "settings.json"));
+        await settings.UpdateAsync(s => s.ApiKey = "test-key");
+        var client = new FakeStreamingClient();
+        var viewModel = new AppViewModel(new FakeTextCaptureService(Captured("x", null, null)), new FakeScreenshotCaptureService(null), client,
+            settings, new HistoryStore(Path.Combine(_tempDirectory, "history.json")), new FakeSpeechService());
+
+        await viewModel.OpenQuickSearchAsync();
+        await viewModel.SearchAsync("   ");
+
+        Assert.Empty(client.Requests);
+        Assert.Equal(OverlayPhase.Search, viewModel.Phase);
+    }
+
     [Fact]
     public async Task HandleHotkeyAsync_SetsLowConfidenceHint_ForSelectionOnlyContext()
     {
@@ -75,7 +360,7 @@ public sealed class AppViewModelTests : IDisposable
 
         await viewModel.HandleHotkeyAsync();
 
-        Assert.Equal("Answer is based only on the selected text.", viewModel.ConfidenceHint);
+        Assert.Equal(Strings.OverlayHintNoContext, viewModel.ConfidenceHint);
         Assert.Contains("Edge", viewModel.SourceBadge);
         Assert.True(viewModel.CanSpeakSelection);
     }

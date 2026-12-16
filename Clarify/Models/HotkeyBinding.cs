@@ -15,6 +15,23 @@ public sealed class HotkeyBinding
     /// <summary>Capture-and-explain hotkey: Ctrl+Shift+Space.</summary>
     public static HotkeyBinding Default => new();
 
+    /// <summary>Quick search (type a word to look up): Ctrl+Shift+F.</summary>
+    public static HotkeyBinding QuickSearchDefault => new()
+    {
+        UseCtrl = true,
+        UseShift = true,
+        VirtualKey = 0x46
+    };
+
+    /// <summary>Explain the copied text: Ctrl+Shift+V. Registered globally, so while Clarify runs it
+    /// replaces "paste as plain text" in apps that use the same keys; it can be changed in Settings.</summary>
+    public static HotkeyBinding ClipboardDefault => new()
+    {
+        UseCtrl = true,
+        UseShift = true,
+        VirtualKey = 0x56
+    };
+
     /// <summary>Screenshot-and-explain hotkey: Ctrl+Alt+Space.</summary>
     public static HotkeyBinding ScreenshotDefault => new()
     {

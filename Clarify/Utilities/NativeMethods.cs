@@ -142,6 +142,17 @@ internal static class NativeMethods
     [DllImport("user32.dll")]
     internal static extern uint GetClipboardSequenceNumber();
 
+    [DllImport("user32.dll")]
+    internal static extern IntPtr GetClipboardOwner();
+
+    [DllImport("user32.dll", SetLastError = true)]
+    internal static extern bool AddClipboardFormatListener(IntPtr hwnd);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    internal static extern bool RemoveClipboardFormatListener(IntPtr hwnd);
+
+    internal const int WmClipboardUpdate = 0x031D;
+
     [DllImport("kernel32.dll")]
     internal static extern IntPtr GlobalLock(IntPtr hMem);
 

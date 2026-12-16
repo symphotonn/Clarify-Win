@@ -20,11 +20,21 @@ public sealed class AppSettings
     public string DisplayLanguage { get; set; } = "Auto";
     public HotkeyBinding Hotkey { get; set; } = HotkeyBinding.Default;
     public HotkeyBinding ScreenshotHotkey { get; set; } = HotkeyBinding.ScreenshotDefault;
+    public HotkeyBinding QuickSearchHotkey { get; set; } = HotkeyBinding.QuickSearchDefault;
+    public HotkeyBinding ClipboardHotkey { get; set; } = HotkeyBinding.ClipboardDefault;
+
+    /// <summary>Where the quick-search box opens: near the mouse (default), or at the top centre
+    /// of the screen. A pinned overlay stays where it is either way.</summary>
+    public bool QuickSearchAtTopCenter { get; set; }
     public bool HistoryEnabled { get; set; } = true;
 
     /// <summary>When true, explanations use the surrounding text to interpret the selection in
     /// context. When false, the selection is explained on its own (dictionary-style).</summary>
     public bool UseContext { get; set; } = true;
+
+    /// <summary>When true, a looked-up passage opens in full under the lookup field (up to four
+    /// lines, scrolling); when false (default) it stays folded behind "Show passage".</summary>
+    public bool ShowPassageOpen { get; set; }
 
     /// <summary>Language explanations and chat answers are written in. "Auto" (default) keeps the
     /// original behaviour: answer in the same language as the selected text. Any other value (see
@@ -37,8 +47,10 @@ public sealed class AppSettings
     /// <summary>Overlay width the user resized it to, in DIPs. 0 = default.</summary>
     public double OverlayWidth { get; set; }
 
-    /// <summary>Tallest the overlay grows to fit an answer, in DIPs (set by resizing it). 0 = default.</summary>
-    public double OverlayMaxHeight { get; set; }
+    /// <summary>The overlay's maximum height, in DIPs (set by resizing it): it fits its answer up to
+    /// this, then scrolls. 0 = default. Replaces the old OverlayMaxHeight, which is deliberately not
+    /// carried over: it was often set small around a short answer.</summary>
+    public double OverlayHeight { get; set; }
 
     /// <summary>Answer text zoom (Ctrl + mouse wheel), 0.8..1.6. 1 = normal.</summary>
     public double OverlayTextScale { get; set; } = 1.0;

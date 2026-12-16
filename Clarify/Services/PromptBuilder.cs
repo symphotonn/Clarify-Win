@@ -171,6 +171,10 @@ public static class PromptBuilder
             parts.Add($"SELECTED TEXT (apply the task to this):\n{text}");
             if (WordCount(text) <= 4)
                 parts.Add("Constraint: apply the task to this exact term as used here, not to the surrounding passage.");
+            else
+                // Word-oriented modes ("pronunciation, meaning, example") can otherwise latch onto a
+                // single word of a longer selection and explain only that.
+                parts.Add("Constraint: the selection is a phrase or passage, not a single term. Apply the task to all of it; do not pick out one word from it to explain.");
         }
 
         if (intent == ExplanationIntent.IdentifierLookup)
@@ -312,6 +316,14 @@ public static class PromptBuilder
         var language = responseLanguage!.Trim();
         return $"Write the entire response in {language}, regardless of the language of the selected text. " +
                "Only code, technical identifiers, and proper names may stay in their original form.";
+    }
+
+    /// <summary>A word or short phrase (at most four words and 40 characters): the kind of selection
+    /// whose meaning depends on the text around it.</summary>
+    public static bool IsShortSelection(string? text)
+    {
+        var trimmed = text?.Trim() ?? string.Empty;
+        return trimmed.Length is > 0 and <= 40 && WordCount(trimmed) <= 4;
     }
 
     private static int WordCount(string? text) => (text ?? string.Empty)

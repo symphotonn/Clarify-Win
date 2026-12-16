@@ -1,44 +1,45 @@
 <UserControl x:Class="Clarify.Windows.Views.Controls.SourceTextView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <!-- The text the user selected: two lines, then "Show more" opens all of it in a small
-         scrollable, selectable box. -->
+    <!-- The line under the lookup field: the pronunciation, a quiet note such as "general meaning",
+         and for a passage (too long for the field) a "Show passage" link that opens all of it in a
+         small scrollable, selectable box. The looked-up text itself is in the field above. -->
     <StackPanel>
-        <TextBlock x:Name="CollapsedText"
-                   TextWrapping="Wrap"
-                   TextTrimming="CharacterEllipsis"
-                   LineStackingStrategy="BlockLineHeight"
-                   LineHeight="16"
-                   MaxHeight="32"
-                   Foreground="{DynamicResource ClarifyTertiary}"
-                   FontSize="{StaticResource FontCaption}"
-                   FontWeight="SemiBold" />
+        <WrapPanel VerticalAlignment="Center">
+            <TextBlock x:Name="DetailsText"
+                       TextWrapping="Wrap"
+                       VerticalAlignment="Center"
+                       Margin="0,0,10,0"
+                       Foreground="{DynamicResource ClarifyTertiary}"
+                       FontSize="{StaticResource FontCaption}" />
+            <Button x:Name="ToggleButton"
+                    Style="{StaticResource SubtleButton}"
+                    Padding="0"
+                    VerticalAlignment="Center"
+                    Focusable="False"
+                    Foreground="{DynamicResource ClarifyButton}"
+                    Visibility="Collapsed"
+                    Click="OnToggleClick">
+                <TextBlock x:Name="ToggleText" FontSize="{StaticResource FontCaption}" FontWeight="SemiBold" />
+            </Button>
+        </WrapPanel>
 
-        <ScrollViewer x:Name="ExpandedScroller"
-                      MaxHeight="150"
-                      VerticalScrollBarVisibility="Auto"
-                      FocusVisualStyle="{x:Null}"
-                      Visibility="Collapsed">
-            <TextBox x:Name="ExpandedText"
-                     Style="{StaticResource SelectableText}"
-                     Foreground="{DynamicResource ClarifyTertiary}"
-                     FontSize="{StaticResource FontCaption}"
-                     FontWeight="SemiBold"
-                     TextBlock.LineHeight="16" />
-        </ScrollViewer>
-
-        <Button x:Name="ToggleButton"
-                Style="{StaticResource SubtleButton}"
-                HorizontalAlignment="Left"
-                Padding="0"
-                Margin="-2,2,0,0"
-                Focusable="False"
-                Foreground="{DynamicResource ClarifyButton}"
-                FontSize="{StaticResource FontCaption}"
-                FontWeight="SemiBold"
-                Visibility="Collapsed"
-                Click="OnToggleClick">
-            <TextBlock x:Name="ToggleText" FontSize="{StaticResource FontCaption}" />
-        </Button>
+        <!-- The passage, set off by a quote rule: a few lines, scrolling past that. Not used when
+             the overlay shows the passage in its answer area (ShowsPassageElsewhere). -->
+        <Border x:Name="ExpandedFrame"
+                Margin="1,6,0,0"
+                Padding="8,0,0,0"
+                BorderBrush="{DynamicResource ClarifyDivider}"
+                BorderThickness="2,0,0,0"
+                Visibility="Collapsed">
+            <ScrollViewer x:Name="ExpandedScroller"
+                          VerticalScrollBarVisibility="Auto"
+                          FocusVisualStyle="{x:Null}">
+                <TextBox x:Name="ExpandedText"
+                         Style="{StaticResource SelectableText}"
+                         Foreground="{DynamicResource ClarifyBody}"
+                         FontSize="{DynamicResource OverlayBodySize}" />
+            </ScrollViewer>
+        </Border>
     </StackPanel>
 </UserControl>

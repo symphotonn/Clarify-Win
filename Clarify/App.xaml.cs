@@ -25,7 +25,9 @@ public partial class App : Application
 
     private Mutex? _instanceMutex;
     private TaskbarIcon? _trayIcon;
+    private string? _unavailableHotkey;
     private HotkeyManager? _hotkeyManager;
+    private ClipboardWatcher? _clipboardWatcher;
     private SettingsManager? _settingsManager;
     private HttpClient? _httpClient;
     private OpenAIStreamingClient? _streamingClient;
@@ -108,7 +110,10 @@ public partial class App : Application
             _hotkeyManager.Initialize();
             _hotkeyManager.HotkeyPressed += OnHotkeyPressed;
 
-            var hotkeyRegistered = TryRegisterHotkeys(_settingsManager.Hotkey, _settingsManager.ScreenshotHotkey);
+            _clipboardWatcher = new ClipboardWatcher();
+            _clipboardWatcher.Start();
+
+            var hotkeyRegistered = TryRegisterHotkeys(_settingsManager.Hotkeys);
             Logger.Info($"Hotkeys registered: {hotkeyRegistered}");
 
             SetupTrayIcon();
@@ -121,7 +126,7 @@ public partial class App : Application
 
             if (!hotkeyRegistered)
             {
-                ShowTrayNotification(Strings.NotifyHotkeyFailed);
+                ShowHotkeyConflict();
             }
 
             // First-run: welcome the user, then open Settings to add an API key.
@@ -228,6 +233,8 @@ public partial class App : Application
         Item(Strings.TrayAbout, (_, _) => ShowAbout());
         Item(Strings.TraySettings, (_, _) => OpenSettings());
         Item(Strings.TrayHistory, (_, _) => OpenHistory());
+        Item(Strings.TrayQuickSearch, (_, _) => _ = _viewModel?.OpenQuickSearchAsync());
+        Item(Strings.TrayExplainClipboard, (_, _) => _ = _viewModel?.ExplainClipboardAsync());
         Item(Strings.TrayScreenshotExplain, (_, _) => _ = _viewModel?.HandleScreenshotHotkeyAsync());
         Item(Strings.TrayResetOverlay, async (_, _) => await ResetOverlayPositionAsync());
 
@@ -251,6 +258,8 @@ public partial class App : Application
             _ = e.Command switch
             {
                 HotkeyCommand.ScreenshotExplain => _viewModel.HandleScreenshotHotkeyAsync(),
+                HotkeyCommand.QuickSearch => _viewModel.OpenQuickSearchAsync(),
+                HotkeyCommand.ClipboardExplain => _viewModel.ExplainClipboardAsync(),
                 _ => _viewModel.HandleHotkeyAsync()
             };
         });
@@ -265,6 +274,14 @@ public partial class App : Application
             var anchorX = _viewModel?.OverlayAnchorX;
             var anchorY = _viewModel?.OverlayAnchorY;
             NativeMethods.GetCursorPos(out var pt);
+
+            if (_viewModel is { IsQuickSearch: true, Phase: OverlayPhase.Search } && _settingsManager!.QuickSearchAtTopCenter)
+            {
+                _overlayWindow.ShowAtPlacement(_overlayPlacementResolver!.ResolveTopCenter(
+                    pt.X, pt.Y, _overlayWindow.PlacementWidth));
+                return;
+            }
+
             var placement = _overlayPlacementResolver!.ResolveForPoint(
                 anchorX ?? pt.X,
                 anchorY ?? pt.Y,
@@ -287,7 +304,7 @@ public partial class App : Application
         window.ManualPlacementCommitted += OnOverlayManualPlacementCommitted;
         var settings = _settingsManager!.Settings;
         window.ApplySizePreferences(new OverlaySizePreferences(
-            settings.OverlayWidth, settings.OverlayMaxHeight, settings.OverlayTextScale));
+            settings.OverlayWidth, settings.OverlayHeight, settings.OverlayTextScale));
         window.SizePreferencesChanged += OnOverlaySizePreferencesChanged;
         return window;
     }
@@ -301,7 +318,7 @@ public partial class App : Application
             await _settingsManager.UpdateAsync(settings =>
             {
                 settings.OverlayWidth = Math.Round(preferences.Width);
-                settings.OverlayMaxHeight = Math.Round(preferences.MaxHeight);
+                settings.OverlayHeight = Math.Round(preferences.Height);
                 settings.OverlayTextScale = preferences.TextScale;
             });
         }
@@ -337,7 +354,11 @@ public partial class App : Application
             return;
         }
 
-        _settingsWindow = new SettingsWindow(_settingsManager!, TryRegisterHotkeys, RestartApplication);
+        _settingsWindow = new SettingsWindow(_settingsManager!, hotkeys =>
+        {
+            TryRegisterHotkeys(hotkeys);
+            return _hotkeyManager?.FailedBindings ?? [];
+        }, RestartApplication);
         _settingsWindow.Closed += (_, _) => _settingsWindow = null;
         _settingsWindow.Show();
     }
@@ -355,6 +376,7 @@ public partial class App : Application
 
         Logger.Info("Restarting to apply display language");
         _hotkeyManager?.Dispose();
+        _clipboardWatcher?.Dispose();
         _trayIcon?.Dispose();
         ReleaseSingleInstance();
         try
@@ -421,9 +443,18 @@ public partial class App : Application
         base.OnExit(e);
     }
 
-    private bool TryRegisterHotkeys(HotkeyBinding textBinding, HotkeyBinding screenshotBinding)
+    private bool TryRegisterHotkeys(HotkeySet hotkeys)
     {
-        return _hotkeyManager?.RegisterBindings(textBinding, screenshotBinding) ?? false;
+        var registered = _hotkeyManager?.RegisterBindings(hotkeys) ?? false;
+
+        // Until a working shortcut is saved, the tray tooltip says which one is unavailable.
+        var failed = _hotkeyManager?.FailedBindings ?? [];
+        _unavailableHotkey = registered ? null
+            : failed.Count > 0 ? string.Join(", ", failed.Select(b => b.DisplayText))
+            : hotkeys.Text.DisplayText;
+        if (_trayIcon is not null)
+            _trayIcon.ToolTipText = DefaultTrayTooltip();
+        return registered;
     }
 
     private void ShowTrayNotification(string message)
@@ -439,8 +470,67 @@ public partial class App : Application
         });
     }
 
+    /// <summary>Explains at startup that a shortcut couldn't be registered, naming the shortcut and,
+    /// when another copy of Clarify holds it, that copy's location. Offers to open Settings.</summary>
+    private void ShowHotkeyConflict()
+    {
+        var hotkey = _unavailableHotkey ?? _settingsManager?.Hotkey.DisplayText ?? string.Empty;
+
+        // Two of Clarify's own shortcuts are the same (say, an old explain shortcut on the new quick
+        // search default): no other app is to blame.
+        var failed = _hotkeyManager?.FailedBindings ?? [];
+        if (failed.Count > 0 && failed.Count == (_hotkeyManager?.DuplicateBindings.Count ?? 0))
+        {
+            Logger.Warn($"Two shortcuts are the same: {hotkey}");
+            if (MessageBox.Show(string.Format(Strings.HotkeyConflictDuplicate, hotkey), "Clarify",
+                    MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes)
+                OpenSettings();
+            return;
+        }
+
+        var otherCopy = FindOtherRunningCopy();
+        Logger.Warn(otherCopy is null
+            ? $"Hotkey {hotkey} is in use by another app"
+            : $"Hotkey {hotkey} is in use by another copy of Clarify: {otherCopy}");
+
+        var message = otherCopy is null
+            ? string.Format(Strings.HotkeyConflictOtherApp, hotkey)
+            : string.Format(Strings.HotkeyConflictOtherCopy, hotkey, otherCopy);
+        if (MessageBox.Show(message, "Clarify", MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes)
+            OpenSettings();
+    }
+
+    /// <summary>Path of another running Clarify (for example an older copy from before the
+    /// single-instance lock, started from a different folder), or null if there is none.</summary>
+    private static string? FindOtherRunningCopy()
+    {
+        using var current = System.Diagnostics.Process.GetCurrentProcess();
+        string? found = null;
+        foreach (var process in System.Diagnostics.Process.GetProcessesByName(current.ProcessName))
+        {
+            using (process)
+            {
+                if (found is not null || process.Id == current.Id)
+                    continue;
+                try
+                {
+                    found = process.MainModule?.FileName;
+                }
+                catch
+                {
+                    // Access denied (e.g. elevated): we still know a copy is running.
+                }
+                found ??= process.ProcessName + ".exe";
+            }
+        }
+        return found;
+    }
+
     private string DefaultTrayTooltip()
     {
+        if (_unavailableHotkey is not null)
+            return string.Format(Strings.TrayTooltipHotkeyUnavailable, _unavailableHotkey);
+
         var hotkey = _settingsManager?.Hotkey.DisplayText;
         return string.IsNullOrWhiteSpace(hotkey)
             ? Strings.TrayTooltipDefault
@@ -486,6 +576,7 @@ public partial class App : Application
     private void QuitApplication()
     {
         _hotkeyManager?.Dispose();
+        _clipboardWatcher?.Dispose();
         _streamingClient?.Dispose();
         _speechService?.Dispose();
         _httpClient?.Dispose();

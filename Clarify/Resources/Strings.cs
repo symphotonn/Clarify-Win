@@ -35,7 +35,10 @@ public static class Strings
 
     // Tray notifications
     public static string NotifySettingsReset => Get(nameof(NotifySettingsReset));
-    public static string NotifyHotkeyFailed => Get(nameof(NotifyHotkeyFailed));
+    public static string HotkeyConflictOtherApp => Get(nameof(HotkeyConflictOtherApp));
+    public static string HotkeyConflictDuplicate => Get(nameof(HotkeyConflictDuplicate));
+    public static string HotkeyConflictOtherCopy => Get(nameof(HotkeyConflictOtherCopy));
+    public static string TrayTooltipHotkeyUnavailable => Get(nameof(TrayTooltipHotkeyUnavailable));
     public static string NotifyOverlayReset => Get(nameof(NotifyOverlayReset));
     public static string NotifyAlreadyRunning => Get(nameof(NotifyAlreadyRunning));
 
@@ -64,12 +67,33 @@ public static class Strings
     public static string OverlayQuoteRemoveName => Get(nameof(OverlayQuoteRemoveName));
     public static string OverlayQuotePlaceholder => Get(nameof(OverlayQuotePlaceholder));
     public static string OverlayQuoteDefaultQuestion => Get(nameof(OverlayQuoteDefaultQuestion));
-    public static string OverlayShowMore => Get(nameof(OverlayShowMore));
-    public static string OverlayShowLess => Get(nameof(OverlayShowLess));
+    public static string TrayQuickSearch => Get(nameof(TrayQuickSearch));
+    public static string TrayExplainClipboard => Get(nameof(TrayExplainClipboard));
+    public static string OverlaySearchName => Get(nameof(OverlaySearchName));
+    public static string OverlayLookupTip => Get(nameof(OverlayLookupTip));
+    public static string OverlayRecent => Get(nameof(OverlayRecent));
+    public static string OverlayShowPassage => Get(nameof(OverlayShowPassage));
+    public static string OverlayHidePassage => Get(nameof(OverlayHidePassage));
+    public static string OverlaySearchPlaceholder => Get(nameof(OverlaySearchPlaceholder));
+    public static string OverlayNoSelection => Get(nameof(OverlayNoSelection));
+    public static string OverlayNothingCopied => Get(nameof(OverlayNothingCopied));
+    public static string OverlaySearchHint => Get(nameof(OverlaySearchHint));
+    public static string SettingsQuickSearchHotkey => Get(nameof(SettingsQuickSearchHotkey));
+    public static string SettingsClipboardHotkey => Get(nameof(SettingsClipboardHotkey));
+    public static string SettingsSetClipboardHotkeyName => Get(nameof(SettingsSetClipboardHotkeyName));
+    public static string SettingsSetQuickSearchHotkeyName => Get(nameof(SettingsSetQuickSearchHotkeyName));
+    public static string SettingsQuickSearchPosition => Get(nameof(SettingsQuickSearchPosition));
+    public static string SettingsQuickSearchNearMouse => Get(nameof(SettingsQuickSearchNearMouse));
+    public static string SettingsQuickSearchTopCenter => Get(nameof(SettingsQuickSearchTopCenter));
     public static string OverlayPinName => Get(nameof(OverlayPinName));
     public static string OverlayUnpinName => Get(nameof(OverlayUnpinName));
     public static string OverlayPinHelp => Get(nameof(OverlayPinHelp));
     public static string OverlayUnpinHelp => Get(nameof(OverlayUnpinHelp));
+    public static string OverlayCopyReplyName => Get(nameof(OverlayCopyReplyName));
+    public static string OverlayHintNoContextLabel => Get(nameof(OverlayHintNoContextLabel));
+    public static string OverlayHintPartialContextLabel => Get(nameof(OverlayHintPartialContextLabel));
+    public static string OverlayHintNoContext => Get(nameof(OverlayHintNoContext));
+    public static string OverlayHintPartialContext => Get(nameof(OverlayHintPartialContext));
     public static string OverlayStopReading => Get(nameof(OverlayStopReading));
     public static string OverlayMore => Get(nameof(OverlayMore));
     public static string OverlayMoreModesName => Get(nameof(OverlayMoreModesName));
@@ -116,6 +140,8 @@ public static class Strings
     public static string SettingsSaveHistoryHint => Get(nameof(SettingsSaveHistoryHint));
     public static string SettingsUseContext => Get(nameof(SettingsUseContext));
     public static string SettingsUseContextHint => Get(nameof(SettingsUseContextHint));
+    public static string SettingsShowPassageOpen => Get(nameof(SettingsShowPassageOpen));
+    public static string SettingsShowPassageOpenHint => Get(nameof(SettingsShowPassageOpenHint));
     public static string SettingsResponseLanguage => Get(nameof(SettingsResponseLanguage));
     public static string SettingsResponseLanguageHint => Get(nameof(SettingsResponseLanguageHint));
 

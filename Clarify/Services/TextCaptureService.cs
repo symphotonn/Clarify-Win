@@ -8,6 +8,10 @@ public class TextCaptureService
     private readonly ITextCaptureProvider _uiaValueProvider;
     private readonly ITextCaptureProvider _clipboardProvider;
     private readonly Func<CaptureRequest?>? _requestFactory;
+    private readonly CaptureStepMemory _stepMemory = new();
+
+    private const string UiaTextStep = "uia-text";
+    private const string UiaValueStep = "uia-value";
 
     public TextCaptureService()
         : this(new UiaTextCaptureProvider(), new UiaValueCaptureProvider(), new ClipboardCaptureProvider())
@@ -41,23 +45,42 @@ public class TextCaptureService
                 "Clarify could not access the current window.");
         }
 
-        var uiaSelection = await _uiaTextProvider.TryCaptureAsync(request, cancellationToken);
+        // Per-step timings go to the log, to see which step makes a slow app slow.
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        var tryUiaText = _stepMemory.ShouldTry(request.AppName, UiaTextStep);
+        var uiaSelection = tryUiaText ? await _uiaTextProvider.TryCaptureAsync(request, cancellationToken) : null;
+        var uiaMs = clock.ElapsedMilliseconds;
         if (uiaSelection?.HasUsableSelection == true)
         {
+            if (tryUiaText)
+                _stepMemory.Record(request.AppName, UiaTextStep, worked: true);
             uiaSelection = await ReconcileSuspectSelectionAsync(request, uiaSelection, cancellationToken);
-            Logger.Info($"Capture succeeded via {_uiaTextProvider.Name}");
+            Logger.Info($"Capture succeeded via {_uiaTextProvider.Name} ({uiaMs} ms; total {clock.ElapsedMilliseconds} ms)");
             return BuildContextInfo(request, uiaSelection);
         }
 
-        var uiaValueContext = await _uiaValueProvider.TryCaptureAsync(request, cancellationToken);
+        var tryUiaValue = _stepMemory.ShouldTry(request.AppName, UiaValueStep);
+        var uiaValueContext = tryUiaValue ? await _uiaValueProvider.TryCaptureAsync(request, cancellationToken) : null;
+        var valueMs = clock.ElapsedMilliseconds - uiaMs;
         var clipboardSelection = await _clipboardProvider.TryCaptureAsync(request, cancellationToken);
+        var clipboardMs = clock.ElapsedMilliseconds - uiaMs - valueMs;
 
         if (clipboardSelection?.HasUsableSelection == true)
         {
             var merged = MergeWithValueContext(clipboardSelection, uiaValueContext);
-            Logger.Info($"Capture succeeded via {_clipboardProvider.Name}");
+            // A step only missed if there was a selection for it to find: a press with nothing
+            // selected says nothing about whether UI Automation works in this app.
+            if (tryUiaText)
+                _stepMemory.Record(request.AppName, UiaTextStep, worked: false);
+            if (tryUiaValue)
+                _stepMemory.Record(request.AppName, UiaValueStep, !ReferenceEquals(merged, clipboardSelection));
+            Logger.Info($"Capture succeeded via {_clipboardProvider.Name} " +
+                $"(UI Automation text {Timing(tryUiaText, uiaMs)}, value {Timing(tryUiaValue, valueMs)}, clipboard {clipboardMs} ms)");
             return BuildContextInfo(request, merged);
         }
+
+        Logger.Info($"No selection found in {request.AppName} " +
+            $"(UI Automation text {Timing(tryUiaText, uiaMs)}, value {Timing(tryUiaValue, valueMs)}, clipboard {clipboardMs} ms)");
 
         if (clipboardSelection?.FailureKind == CaptureErrorKind.ClipboardLocked)
         {
@@ -78,7 +101,7 @@ public class TextCaptureService
                 request.AnchorX,
                 request.AnchorY,
                 CaptureErrorKind.NoSelection,
-                clipboardSelection.FailureMessage ?? "Highlight some text, then press the hotkey again.");
+                clipboardSelection.FailureMessage ?? "No selected text found. Select some text and press the shortcut again, or type it above.");
         }
 
         var errorKind = uiaValueContext is null && uiaSelection is null
@@ -86,7 +109,7 @@ public class TextCaptureService
             : CaptureErrorKind.NoSelection;
         var message = errorKind == CaptureErrorKind.Unsupported
             ? "This app does not expose readable text selection yet. Try selecting text in another app."
-            : "Highlight some text, then press the hotkey again.";
+            : "No selected text found. Select some text and press the shortcut again, or type it above.";
 
         return ContextInfo.EmptyError(request.AppName, request.WindowTitle, request.AnchorX, request.AnchorY, errorKind, message);
     }
@@ -113,6 +136,8 @@ public class TextCaptureService
         Logger.Info("UIA selection looked misaligned (mid-word boundary); using clipboard selection text instead.");
         return uiaSelection with { SelectedText = clipboardText };
     }
+
+    private static string Timing(bool tried, long ms) => tried ? $"{ms} ms" : "skipped";
 
     private static ContextInfo BuildContextInfo(CaptureRequest request, CapturePayload payload) =>
         new(

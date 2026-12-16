@@ -81,6 +81,28 @@ public sealed class OverlayPlacementResolverTests : IDisposable
     }
 
     [Fact]
+    public void AnchoredPlacement_OpensBelowTheSelection_WhenThereIsRoom()
+    {
+        var monitor = new MonitorWorkArea("MONITOR-A", 0, 0, 1920, 1080);
+
+        var placement = OverlayPlacementResolver.ResolveAnchoredPlacement(monitor, 960, 300, 380, 420);
+
+        Assert.False(placement.Above);
+        Assert.Equal(312, placement.Top); // 12 px under the selection
+    }
+
+    [Fact]
+    public void AnchoredPlacement_OpensAbove_WhenTheMaximumHeightWouldNotFitBelow()
+    {
+        var monitor = new MonitorWorkArea("MONITOR-A", 0, 0, 1920, 1080);
+
+        var placement = OverlayPlacementResolver.ResolveAnchoredPlacement(monitor, 960, 800, 380, 420);
+
+        Assert.True(placement.Above);
+        Assert.Equal(800 - 12, placement.Top + 420); // its bottom edge sits just above the selection
+    }
+
+    [Fact]
     public async Task SettingsManager_ResetOverlayPlacements_RemovesSavedPositions()
     {
         Directory.CreateDirectory(_tempDirectory);

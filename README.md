@@ -1,84 +1,109 @@
 # Clarify for Windows
 
-Select text anywhere, press a hotkey, get a clear explanation in a floating overlay.
+Select text in any app, press a shortcut, and get a plain-language explanation in a small
+floating window, without leaving what you're reading.
 
-Clarify for Windows is built with **C# / WPF on .NET 8**.
+<p>
+  <img src="docs/images/overlay.png" width="380" alt="Clarify explaining the word “ubiquitous” in a floating window">
+  <img src="docs/images/chat.png" width="380" alt="A follow-up chat about the selected sentence, in the dark theme">
+</p>
 
-## Features
+## Install
 
-- **System-tray app** — no main window, just a tray icon (Settings / History / Quit).
-- **Global hotkey** (default **Ctrl+Shift+Space**) captures the selected text and opens a floating
-  overlay with a streaming explanation. A second hotkey (**Ctrl+Alt+Space**) captures a screenshot
-  region for vision-based explanations.
-- **Layered text capture**: UI Automation `TextPattern` → `ValuePattern` → clipboard fallback.
-- **Customizable reader modes** — Explain / Simplify / Summarize out of the box, plus your own
-  (rename, reorder, edit the prompt + length, set a default). Up to 5 show as overlay tabs;
-  the rest collapse into a themed "More" menu. Edit them in Settings → Manage Modes.
-- **Completion quality gate** that detects and repairs truncated responses.
-- **Follow-up chat** — press **Enter** from a result to ask follow-up questions.
-- **Read aloud** — a speaker icon pronounces the selected word/phrase; **Hear** reads the
-  explanation. Choose a **device voice** (free, offline) or a **cloud voice (OpenAI-compatible)**
-  with its own endpoint/key, independent of the text model.
-- **Bring your own model/endpoint** — point at any OpenAI-compatible API (OpenAI, Azure, OpenRouter,
-  Ollama, LM Studio) via Settings → **API Base URL**.
-- **Themes**: System, Light, Dark Violet, Warm Cream.
-- **Local history** of recent captures (reopen / copy / clear), stored on-device only.
+1. Download **`Clarify-Windows-<version>-Setup.exe`** from the
+   [latest release](https://github.com/symphotonn/Clarify-Win/releases/latest).
+   (Prefer no installer? The `.zip` next to it is a portable copy: unzip and run `Clarify.exe`.)
+2. Run it. Windows may show **“Windows protected your PC”**, because the installer isn't
+   code-signed. Click **More info → Run anyway**.
+3. That's it: it installs for your user only (no admin rights) and needs nothing else, not even .NET.
 
-## Requirements
+Clarify runs in the system tray. Right-click its icon for Settings, History and Quit.
 
-- Windows 10/11
-- [.NET 8 SDK](https://dotnet.microsoft.com/download) with the Windows desktop workload
-- An API key for an OpenAI-compatible service
+## Get started
 
-## Build & run
+1. On first launch Clarify opens **Settings**. Paste an API key: an
+   [OpenAI key](https://platform.openai.com/api-keys), or a key for any OpenAI-compatible service
+   (set its address under **API Base URL**).
+2. Select some text in any app and press **Ctrl+Shift+Space**.
+
+## What you can do
+
+| | |
+| --- | --- |
+| **Ctrl+Shift+Space** | Explain the selected text |
+| **Ctrl+Alt+Space** | Snip part of the screen and explain it (charts, formulas, images) |
+| **Ctrl+Shift+F** | Type a word or phrase and look it up |
+| **Ctrl+Shift+V** | Explain the text you copied, in any app |
+| **1–9** or the tabs | Switch between Explain, Simplify, Summarize and your own modes |
+| **Enter** | Ask follow-up questions in a chat |
+| Select text in an answer | Click **Ask** to quote it in a follow-up question |
+| **Ctrl+C** | Copy the explanation, or just the part you selected |
+| 🔈 / **Read answer** | Hear the selected word, or have the answer read aloud |
+| Drag an empty spot | Move the window |
+| Drag an edge or corner | Resize the window: it fits the answer up to the height you drag it to (double-click the top strip, beside the lookup field, to reset) |
+| **Ctrl + mouse wheel** | Make the text bigger or smaller |
+| 📌 | Pin the window so it stays put for your next lookups |
+| **Esc** | Close the window, or leave the chat |
+
+In **Settings** you can also create and edit modes (each is a prompt you write), choose the
+answer language, pick a theme (System, Light, Dark Violet, Warm Cream), choose a voice, set the
+shortcuts, and start Clarify with Windows. The interface is available in English, French,
+Japanese and Simplified Chinese.
+
+## What it costs
+
+Clarify is free. You pay your API provider for what you use. A lookup is short, so with a small
+model such as `gpt-4o-mini` or `gpt-5.4-mini` it typically costs a small fraction of a cent.
+Reading aloud with a device voice is free; cloud voices are billed by your provider.
+
+## Privacy
+
+- When you press the shortcut, Clarify sends the selected text to the API you configured. With
+  **Use context** on (the default), it also sends some of the surrounding text and the app name
+  and window title, so the answer fits how the text is used.
+- It connects only to the API set in Settings, plus the cloud voice service if you choose one.
+  There are no analytics or telemetry.
+- Settings, history (the last 20 lookups; can be turned off) and logs stay on your PC in
+  `%LOCALAPPDATA%\Clarify\`. Your API key is stored there in the settings file, unencrypted.
+  Uninstalling removes this folder.
+- Some apps don't expose selected text directly. There Clarify copies the selection itself and then
+  puts back whatever was on your clipboard before, including images and files.
+
+## Troubleshooting
+
+- **The shortcut does nothing.** Another app (or another copy of Clarify) may already be using it.
+  Clarify tells you at startup and offers to open Settings to choose another shortcut.
+- **An error appears instead of an answer.** The message includes your provider's reason (for
+  example an invalid key, a wrong model name, or no credit left).
+- **Answers in some apps ignore the surrounding text.** Those apps don't share it, so Clarify can
+  only use the selection. It says so under the selected text when that matters.
+- **"No selected text found".** Some apps don't let Clarify read their selection. Copy the text
+  in the app as usual and press **Ctrl+Shift+V**, which works in any app that can copy. In a
+  terminal, a program that takes over the mouse leaves the terminal with nothing selected: Clarify
+  still works when the program copies its selection (Claude Code does); otherwise hold Shift while
+  you drag.
+- **Ctrl+Shift+V no longer pastes as plain text.** While Clarify runs, its shortcuts work in every
+  app. Choose different ones in Settings → Shortcuts if they get in the way.
+
+## Build from source
+
+Requirements: Windows 10/11 and the [.NET 8 SDK](https://dotnet.microsoft.com/download).
 
 ```powershell
-cd ClarifyWindows
-dotnet build           # or: ./build.ps1 -Run   (build + test, then launch)
-dotnet test            # run the unit suite
+dotnet build             # build
+dotnet test              # run the tests
+.\build.ps1 -Run         # build, test, then launch Clarify
 ```
 
-Then launch `Clarify.exe` from `Clarify/bin/Debug/net8.0-windows/`. A tray icon appears; select
-text in any app and press **Ctrl+Shift+Space**.
-
-> Building/driving from WSL? See `.claude/skills/run-clarify-windows/` — a driver script that builds,
-> tests, launches, screenshots, and triggers the overlay against the Windows host.
-
-## Configuration
-
-Set your API key (and optionally model / base URL / voice) in **Settings**, reached from the tray
-icon. Environment-variable fallbacks are also honored:
-
-- `OPENAI_API_KEY` — API key
-- `CLARIFY_MODEL` — model name (default `gpt-4o-mini`)
-- `CLARIFY_BASE_URL` — API base URL (default `https://api.openai.com/v1`)
-
-Settings and history are stored as JSON under `%LOCALAPPDATA%\Clarify\`.
-
-## Keyboard shortcuts
-
-| Key | Action |
-| --- | --- |
-| **Ctrl+Shift+Space** | Capture selected text → explain |
-| **Ctrl+Alt+Space** | Capture a screenshot region → explain |
-| **Enter** | Enter follow-up chat from a result |
-| **Ctrl+C** | Copy the explanation |
-| **1–9** | Switch reader mode |
-| **Esc** | Dismiss the overlay / exit chat |
-
-## Known limitations
-
-- Some apps fall back to clipboard capture when UI Automation text patterns aren't exposed, so
-  results can be less grounded there.
-- OCR capture is not implemented (screenshot path uses vision instead).
-
-## Project layout
+`Clarify.exe` is then in `Clarify/bin/Debug/net8.0-windows/`. The API settings can also come from
+environment variables: `OPENAI_API_KEY`, `CLARIFY_MODEL` (default `gpt-4o-mini`) and
+`CLARIFY_BASE_URL` (default `https://api.openai.com/v1`).
 
 ```
-Clarify/            WPF app (Models, Services, ViewModels, Views, Theme, Utilities)
-Clarify.Tests/      xUnit tests
-build.ps1           build + test + (optional) launch
-.claude/skills/     run-skill: build/test/launch/screenshot driver (WSL → Windows)
+Clarify/          WPF app (Models, Services, ViewModels, Views, Theme, Utilities)
+Clarify.Tests/    xUnit tests
+installer/        Inno Setup script for the installer
+.github/          Release workflow: builds the installer and zip for each version tag
 ```
 
 ## License

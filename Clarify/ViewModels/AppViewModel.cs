@@ -124,13 +124,27 @@ public sealed class AppViewModel : ObservableObject
         private set => SetProperty(ref _sourceBadge, value);
     }
 
+    /// <summary>Why the answer may not fit the surrounding text (shown on hover); null when it can't
+    /// matter. <see cref="ConfidenceHintLabel"/> is the short marker shown beside the quoted text.</summary>
     public string? ConfidenceHint
     {
         get => _confidenceHint;
         private set => SetProperty(ref _confidenceHint, value);
     }
 
+    public string? ConfidenceHintLabel { get; private set; }
+
+    private void SetConfidenceHint(ContextInfo? context)
+    {
+        var (label, detail) = ConfidenceHintFor(context);
+        ConfidenceHintLabel = label; // set first: views refresh on the ConfidenceHint change
+        ConfidenceHint = detail;
+    }
+
     public string SelectedPreview => BuildSelectionPreview(_currentContext?.PreviewText);
+
+    /// <summary>Whether a looked-up passage starts open (a setting).</summary>
+    public bool ShowPassageOpen => _settingsManager.ShowPassageOpen;
 
     public string PreviewLabel => _currentContext?.PreviewLabel ?? "Selection";
 
@@ -181,6 +195,7 @@ public sealed class AppViewModel : ObservableObject
 
         _requestCts = new CancellationTokenSource();
         _currentContext = null;
+        IsQuickSearch = false;
         CurrentMode = _settingsManager.ResolveDefaultMode();
         StopSpeech();
         _speechService.ClearCache();
@@ -208,6 +223,7 @@ public sealed class AppViewModel : ObservableObject
 
         _requestCts = new CancellationTokenSource();
         _currentContext = null;
+        IsQuickSearch = false;
         CurrentMode = _settingsManager.ResolveDefaultMode();
         StopSpeech();
         _speechService.ClearCache();
@@ -242,10 +258,309 @@ public sealed class AppViewModel : ObservableObject
         await _activeRequest;
     }
 
+    /// <summary>True while the overlay was opened by quick search (not a selection), so it is
+    /// placed by the quick-search setting rather than next to selected text.</summary>
+    public bool IsQuickSearch { get; private set; }
+
+    /// <summary>Recent lookups (words and short phrases, newest first) offered under the empty
+    /// quick-search field. Loaded from History when quick search opens.</summary>
+    public IReadOnlyList<string> RecentLookups { get; private set; } = [];
+
+    public const int RecentLookupCount = 6;
+
+    /// <summary>The lookup field can be typed in: anything but a screenshot.</summary>
+    public bool CanTypeLookup => _currentContext?.CaptureKind != CaptureKind.Screenshot;
+
+    /// <summary>The user typed in the lookup field and pressed Enter. With a captured selection
+    /// on screen this is an edit of it (keeping the surrounding text when it still applies, see
+    /// <see cref="WithEditedSelection"/>); otherwise a new lookup on its own.</summary>
+    public Task LookUpTypedAsync(string text)
+    {
+        if (Phase != OverlayPhase.Search && _currentContext is { CaptureKind: not CaptureKind.Screenshot, HasUsableSelection: true })
+            return ExplainEditedTextAsync(text);
+        return SearchAsync(text);
+    }
+
+    private async Task LoadRecentLookupsAsync()
+    {
+        if (!_settingsManager.Settings.HistoryEnabled)
+        {
+            RecentLookups = [];
+            return;
+        }
+
+        try
+        {
+            var entries = await _historyStore.LoadAsync();
+            RecentLookups = entries
+                .Where(e => e.CaptureKind == CaptureKind.TextSelection)
+                .Select(e => Regex.Replace(e.SelectedText ?? string.Empty, @"\s+", " ").Trim())
+                .Where(t => t.Length is > 0 and <= 60)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .Take(RecentLookupCount)
+                .ToList();
+        }
+        catch (Exception ex)
+        {
+            Logger.Warn($"Couldn't load recent lookups: {ex.Message}");
+            RecentLookups = [];
+        }
+    }
+
+    /// <summary>Quick search: open the overlay with an empty box to type into. Any selection is
+    /// ignored; nothing is captured from the app underneath.</summary>
+    public async Task OpenQuickSearchAsync()
+    {
+        await CancelAndDrainActiveRequestAsync();
+        _requestCts = null;
+        _currentContext = null;
+        IsQuickSearch = true;
+        StopSpeech();
+        _speechService.ClearCache();
+        QuotedText = null;
+        CurrentMode = _settingsManager.ResolveDefaultMode();
+        UpdateContextMetadata(null);
+        RaisePropertyChanged(nameof(SelectedPreview));
+        RaisePropertyChanged(nameof(CanSpeakSelection));
+        RaisePropertyChanged(nameof(PreviewLabel));
+        RaisePropertyChanged(nameof(SupportsReaderActionSwitching));
+
+        await LoadRecentLookupsAsync();
+        IsBusy = false;
+        ExplanationText = string.Empty;
+        _rawStreamText = string.Empty;
+        ErrorMessage = string.Empty;
+        Messages.Clear();
+        Phase = OverlayPhase.Search;
+        OverlayShowRequested?.Invoke(this, EventArgs.Empty);
+        WarmConnection();
+        Logger.Info("Quick search opened");
+    }
+
+    /// <summary>Reads the text on the clipboard; replaceable in tests.</summary>
+    public Func<string?> ReadClipboardText { get; set; } = ClipboardCaptureProvider.ReadText;
+
+    /// <summary>The clipboard shortcut: explain whatever text the user copied, as it is. Nothing is
+    /// sent to the app underneath and the clipboard is left alone, so it works in any app that can
+    /// copy, including those whose selection Clarify can't read.</summary>
+    public async Task ExplainClipboardAsync()
+    {
+        if (IsBusy && Phase is OverlayPhase.LoadingPreToken or OverlayPhase.LoadingStreaming)
+        {
+            _requestCts?.Cancel();
+            return;
+        }
+
+        await CancelAndDrainActiveRequestAsync();
+
+        var request = CaptureRequestFactory.CreateForegroundRequest();
+        var text = LimitCopiedText(ReadClipboardText()?.Trim());
+        IsQuickSearch = false;
+        CurrentMode = _settingsManager.ResolveDefaultMode();
+        StopSpeech();
+        _speechService.ClearCache();
+        QuotedText = null;
+        Logger.Info("Clipboard shortcut pressed");
+
+        if (string.IsNullOrEmpty(text))
+        {
+            _requestCts = null;
+            _currentContext = ContextInfo.EmptyError(request.AppName, request.WindowTitle, request.AnchorX, request.AnchorY,
+                CaptureErrorKind.NoSelection, Strings.OverlayNothingCopied) with { CaptureMethod = CaptureMethod.Copied };
+            RaiseContextChanged();
+            IsBusy = false;
+            ExplanationText = string.Empty;
+            _rawStreamText = string.Empty;
+            Messages.Clear();
+            ErrorMessage = Strings.OverlayNothingCopied;
+            Phase = OverlayPhase.Error;
+            OverlayShowRequested?.Invoke(this, EventArgs.Empty);
+            return;
+        }
+
+        _requestCts = new CancellationTokenSource();
+        _currentContext = new ContextInfo(
+            CaptureKind: CaptureKind.TextSelection,
+            SelectedText: text,
+            AppName: request.AppName,
+            WindowTitle: request.WindowTitle,
+            SurroundingTextBefore: null,
+            SurroundingTextAfter: null,
+            CaptureMethod: CaptureMethod.Copied,
+            ContextConfidence: ContextConfidence.SelectionOnly,
+            AnchorX: request.AnchorX,
+            AnchorY: request.AnchorY);
+        RaiseContextChanged();
+        WarmConnection();
+        PrepareForRequest(OverlayPhase.LoadingPreToken);
+        OverlayShowRequested?.Invoke(this, EventArgs.Empty);
+
+        _activeRequest = RunPromptAsync(_currentContext, CurrentMode, _requestCts.Token);
+        await _activeRequest;
+    }
+
+    /// <summary>The most copied text one lookup sends (a few pages). A whole log file left on the
+    /// clipboard would otherwise go to the API in full, and be laid out in the overlay.</summary>
+    public const int MaxCopiedChars = 6000;
+
+    /// <summary>Copied text cut to <see cref="MaxCopiedChars"/>, at a word break when there is one.</summary>
+    public static string? LimitCopiedText(string? text)
+    {
+        if (text is null || text.Length <= MaxCopiedChars)
+            return text;
+        var cut = text.LastIndexOfAny([' ', '\n', '\t'], MaxCopiedChars);
+        return text[..(cut > MaxCopiedChars / 2 ? cut : MaxCopiedChars)].TrimEnd() + "…";
+    }
+
+    private void RaiseContextChanged()
+    {
+        UpdateContextMetadata(_currentContext);
+        RaisePropertyChanged(nameof(SelectedPreview));
+        RaisePropertyChanged(nameof(CanSpeakSelection));
+        RaisePropertyChanged(nameof(PreviewLabel));
+        RaisePropertyChanged(nameof(SupportsReaderActionSwitching));
+    }
+
+    /// <summary>"No selected text found", pointing at the ways out: select again, copy and use the
+    /// clipboard shortcut, or type the text in the lookup field.</summary>
+    public string NoSelectionMessage => string.Format(Strings.OverlayNoSelection, _settingsManager.ClipboardHotkey.DisplayText);
+
+    /// <summary>Looks up what the user typed in the quick-search box.</summary>
+    public async Task SearchAsync(string text)
+    {
+        text = text.Trim();
+        if (text.Length == 0)
+            return;
+
+        await CancelAndDrainActiveRequestAsync();
+        _requestCts = new CancellationTokenSource();
+        _currentContext = TypedContext(text);
+        UpdateContextMetadata(_currentContext);
+        RaisePropertyChanged(nameof(SelectedPreview));
+        RaisePropertyChanged(nameof(CanSpeakSelection));
+        RaisePropertyChanged(nameof(PreviewLabel));
+        RaisePropertyChanged(nameof(SupportsReaderActionSwitching));
+        PrepareForRequest(OverlayPhase.LoadingPreToken);
+
+        _activeRequest = RunPromptAsync(_currentContext, CurrentMode, _requestCts.Token);
+        await _activeRequest;
+    }
+
+    private static ContextInfo TypedContext(string text)
+    {
+        NativeMethods.GetCursorPos(out var cursor);
+        return new ContextInfo(
+            CaptureKind: CaptureKind.TextSelection,
+            SelectedText: text,
+            AppName: null,
+            WindowTitle: null,
+            SurroundingTextBefore: null,
+            SurroundingTextAfter: null,
+            CaptureMethod: CaptureMethod.Typed,
+            ContextConfidence: ContextConfidence.SelectionOnly,
+            AnchorX: cursor.X,
+            AnchorY: cursor.Y);
+    }
+
+    /// <summary>The user edited the looked-up text in the overlay: explain the new text in the
+    /// current mode, keeping the surrounding text when it still applies.</summary>
+    public async Task ExplainEditedTextAsync(string text)
+    {
+        text = text.Trim();
+        if (_currentContext is null || _currentContext.CaptureKind == CaptureKind.Screenshot || text.Length == 0)
+            return;
+        if (string.Equals(text, _currentContext.SelectedText?.Trim(), StringComparison.Ordinal))
+            return;
+
+        await CancelAndDrainActiveRequestAsync();
+        _requestCts = new CancellationTokenSource();
+        _currentContext = WithEditedSelection(_currentContext, text);
+        UpdateContextMetadata(_currentContext);
+        RaisePropertyChanged(nameof(SelectedPreview));
+        RaisePropertyChanged(nameof(CanSpeakSelection));
+        PrepareForRequest(OverlayPhase.LoadingStreaming, preserveText: false);
+
+        _activeRequest = RunPromptAsync(_currentContext, CurrentMode, _requestCts.Token);
+        await _activeRequest;
+    }
+
+    /// <summary>Applies an edit to the looked-up text. If the edit still appears in the captured
+    /// passage (fixing or narrowing the selection, e.g. "insulated" → "insulate"), the passage is
+    /// kept, split around that spot. Otherwise the edit is a new lookup and the passage, which is
+    /// about something else, is dropped.</summary>
+    public static ContextInfo WithEditedSelection(ContextInfo context, string text)
+    {
+        var before = context.SurroundingTextBefore?.Trim();
+        var selected = context.SelectedText?.Trim();
+        var after = context.SurroundingTextAfter?.Trim();
+        if (string.IsNullOrEmpty(before) && string.IsNullOrEmpty(after))
+            return context with { SelectedText = text }; // nothing to keep or drop
+
+        var parts = new[] { before, selected, after }.Where(p => !string.IsNullOrEmpty(p)).ToArray();
+        var passage = string.Join(" ", parts);
+        var originalStart = string.IsNullOrEmpty(before) ? 0 : before.Length + 1;
+
+        var originalEnd = originalStart + (selected?.Length ?? 0);
+
+        // The occurrence nearest the original selection. It must be a whole word, or overlap the
+        // originally selected word (a fix such as "insulated" → "insulate"); otherwise "cat" would
+        // count as found inside "education".
+        var best = -1;
+        for (var i = passage.IndexOf(text, StringComparison.OrdinalIgnoreCase); i >= 0;
+             i = passage.IndexOf(text, i + 1, StringComparison.OrdinalIgnoreCase))
+        {
+            var end = i + text.Length;
+            var wholeWord = (i == 0 || !WordSnap.IsWordChar(passage[i - 1]) || !WordSnap.IsWordChar(text[0])) &&
+                            (end == passage.Length || !WordSnap.IsWordChar(passage[end]) || !WordSnap.IsWordChar(text[^1]));
+            var overlapsSelection = i < originalEnd && end > originalStart;
+            if (!wholeWord && !overlapsSelection)
+                continue;
+            if (best < 0 || Math.Abs(i - originalStart) < Math.Abs(best - originalStart))
+                best = i;
+        }
+
+        if (best < 0)
+        {
+            return context with
+            {
+                SelectedText = text,
+                SurroundingTextBefore = null,
+                SurroundingTextAfter = null,
+                ContextConfidence = ContextConfidence.SelectionOnly,
+                CaptureMethod = CaptureMethod.Typed
+            };
+        }
+
+        // Split at whole-word edges, so "insulate" found inside "insulated" replaces that word
+        // instead of leaving a stray "d" behind.
+        var (start, length) = WordSnap.Expand(passage, best, text.Length);
+        var newBefore = passage[..start].Trim();
+        var newAfter = passage[(start + length)..].Trim();
+        return context with
+        {
+            SelectedText = text,
+            SurroundingTextBefore = newBefore.Length == 0 ? null : newBefore,
+            SurroundingTextAfter = newAfter.Length == 0 ? null : newAfter
+        };
+    }
+
     public async Task RetryCurrentActionAsync()
     {
         if (_currentContext is null || IsBusy)
             return;
+
+        // Nothing was captured (no selection found): try capturing again rather than sending an
+        // empty request.
+        if (_currentContext.CaptureKind != CaptureKind.Screenshot && !_currentContext.HasUsableSelection)
+        {
+            // After the clipboard shortcut found nothing, look at the clipboard again; sending the
+            // app a copy keystroke would explain its selection instead of what the user copied.
+            if (_currentContext.CaptureMethod == CaptureMethod.Copied)
+                await ExplainClipboardAsync();
+            else
+                await HandleHotkeyAsync();
+            return;
+        }
 
         await CancelAndDrainActiveRequestAsync();
         _requestCts = new CancellationTokenSource();
@@ -277,7 +592,7 @@ public sealed class AppViewModel : ObservableObject
         ExplanationText = entry.ResponseText;
         ErrorMessage = string.Empty;
         SourceBadge = _currentContext.ContextBadge;
-        ConfidenceHint = _currentContext.ConfidenceHint;
+        SetConfidenceHint(_currentContext);
         RaisePropertyChanged(nameof(CanSpeakSelection));
         RaisePropertyChanged(nameof(PreviewLabel));
         RaisePropertyChanged(nameof(SupportsReaderActionSwitching));
@@ -370,7 +685,7 @@ public sealed class AppViewModel : ObservableObject
         {
             try
             {
-                Clipboard.SetText(ExplanationText);
+                ClipboardWatcher.SetText(ExplanationText);
             }
             catch
             {
@@ -435,7 +750,10 @@ public sealed class AppViewModel : ObservableObject
     {
         try
         {
-            _currentContext = await _captureService.CaptureAsync(cancellationToken);
+            // Off the UI thread: UI Automation calls into the other app can take a second or more
+            // (Zotero, for example), and on this thread they would freeze the overlay mid-fade-in,
+            // leaving a faint shade on screen until the capture finished.
+            _currentContext = await Task.Run(() => _captureService.CaptureAsync(cancellationToken), cancellationToken);
             UpdateContextMetadata(_currentContext);
             RaisePropertyChanged(nameof(SelectedPreview));
             RaisePropertyChanged(nameof(CanSpeakSelection));
@@ -445,7 +763,9 @@ public sealed class AppViewModel : ObservableObject
             if (_currentContext.CaptureError is not null)
             {
                 Phase = OverlayPhase.Error;
-                ErrorMessage = _currentContext.CaptureError;
+                ErrorMessage = _currentContext.CaptureErrorKind == CaptureErrorKind.NoSelection
+                    ? NoSelectionMessage
+                    : _currentContext.CaptureError;
                 Logger.Warn($"Capture error: {_currentContext.CaptureError}");
                 return;
             }
@@ -453,7 +773,7 @@ public sealed class AppViewModel : ObservableObject
             if (!_currentContext.HasUsableSelection)
             {
                 Phase = OverlayPhase.Error;
-                ErrorMessage = "Highlight some text, then press the hotkey again.";
+                ErrorMessage = NoSelectionMessage;
                 return;
             }
 
@@ -690,7 +1010,26 @@ public sealed class AppViewModel : ObservableObject
     private void UpdateContextMetadata(ContextInfo? context)
     {
         SourceBadge = context?.ContextBadge ?? string.Empty;
-        ConfidenceHint = context?.ConfidenceHint;
+        SetConfidenceHint(context);
+    }
+
+    /// <summary>A note that the surrounding text couldn't be read. Shown only when it can change
+    /// the answer: for a word or short phrase, with "use context" on. A passage carries its own
+    /// context, and with the setting off the user asked for the selection on its own.</summary>
+    private (string? Label, string? Detail) ConfidenceHintFor(ContextInfo? context)
+    {
+        if (context is null || context.CaptureKind == CaptureKind.Screenshot || !_settingsManager.UseContext ||
+            context.CaptureMethod is CaptureMethod.Typed or CaptureMethod.Copied)
+            return (null, null);
+        if (!PromptBuilder.IsShortSelection(context.SelectedText))
+            return (null, null);
+
+        return context.ContextConfidence switch
+        {
+            ContextConfidence.Full => (null, null),
+            ContextConfidence.Partial => (Strings.OverlayHintPartialContextLabel, Strings.OverlayHintPartialContext),
+            _ => (Strings.OverlayHintNoContextLabel, Strings.OverlayHintNoContext)
+        };
     }
 
     private void StopSpeech()

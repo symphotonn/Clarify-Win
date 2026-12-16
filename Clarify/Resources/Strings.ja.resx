@@ -70,11 +70,23 @@
   <data name="TrayPrefix" xml:space="preserve"><value>Clarify — {0}</value></data>
 
   <data name="NotifySettingsReset" xml:space="preserve"><value>設定ファイルが破損していたため、既定値にリセットしました。</value></data>
-  <data name="NotifyHotkeyFailed" xml:space="preserve"><value>1つ以上のホットキーを登録できませんでした — 他のアプリが使用している可能性があります。</value></data>
+  <data name="HotkeyConflictOtherApp" xml:space="preserve"><value>ショートカット {0} は別のアプリで使用されているため、Clarify では使用できません。
+
+設定を開いて別のショートカットを選びますか？</value></data>
+  <data name="HotkeyConflictDuplicate" xml:space="preserve"><value>Clarify の 2 つのショートカットがどちらも {0} になっているため、片方が使えません。
+
+設定を開いてどちらかを変更しますか？</value></data>
+  <data name="HotkeyConflictOtherCopy" xml:space="preserve"><value>ショートカット {0} は、すでに起動している別の Clarify で使用されているため使用できません：
+{1}
+
+そちらの Clarify を終了（トレイアイコンを右クリックして「終了」）してから Clarify を再起動するか、別のショートカットを選んでください。
+
+今すぐ設定を開きますか？</value></data>
+  <data name="TrayTooltipHotkeyUnavailable" xml:space="preserve"><value>Clarify — {0} は使用できません。設定で別のショートカットを選んでください。</value></data>
   <data name="NotifyOverlayReset" xml:space="preserve"><value>オーバーレイの位置をリセットしました。</value></data>
   <data name="NotifyAlreadyRunning" xml:space="preserve"><value>Clarify はすでに実行中です。システムトレイのアイコンを確認してください（表示されていない場合はタスクバーの ^ をクリックしてください）。</value></data>
 
-  <data name="OverlayHear" xml:space="preserve"><value>読み上げ</value></data>
+  <data name="OverlayHear" xml:space="preserve"><value>説明を読み上げ</value></data>
   <data name="OverlayStop" xml:space="preserve"><value>停止</value></data>
   <data name="OverlayChat" xml:space="preserve"><value>チャット</value></data>
   <data name="OverlayCopy" xml:space="preserve"><value>コピー</value></data>
@@ -98,12 +110,15 @@
   <data name="OverlayQuoteRemoveName" xml:space="preserve"><value>引用を削除</value></data>
   <data name="OverlayQuotePlaceholder" xml:space="preserve"><value>引用部分について質問…</value></data>
   <data name="OverlayQuoteDefaultQuestion" xml:space="preserve"><value>この部分を説明してください。</value></data>
-  <data name="OverlayShowMore" xml:space="preserve"><value>もっと見る ▾</value></data>
-  <data name="OverlayShowLess" xml:space="preserve"><value>折りたたむ ▴</value></data>
   <data name="OverlayPinName" xml:space="preserve"><value>固定</value></data>
   <data name="OverlayUnpinName" xml:space="preserve"><value>固定を解除</value></data>
   <data name="OverlayPinHelp" xml:space="preserve"><value>固定：次の検索でもウィンドウを開いたまま、この位置に表示します</value></data>
   <data name="OverlayUnpinHelp" xml:space="preserve"><value>固定を解除：ウィンドウが再び選択範囲の近くに表示されます</value></data>
+  <data name="OverlayCopyReplyName" xml:space="preserve"><value>この回答をコピー</value></data>
+  <data name="OverlayHintNoContextLabel" xml:space="preserve"><value>一般的な意味</value></data>
+  <data name="OverlayHintPartialContextLabel" xml:space="preserve"><value>文脈の一部のみ</value></data>
+  <data name="OverlayHintNoContext" xml:space="preserve"><value>選択範囲の周りのテキストを読み取れなかったため、一般的な意味を示しています。</value></data>
+  <data name="OverlayHintPartialContext" xml:space="preserve"><value>周りのテキストの一部しか読み取れなかったため、文脈が不足している可能性があります。</value></data>
   <data name="OverlayStopReading" xml:space="preserve"><value>読み上げを停止</value></data>
   <data name="OverlayMore" xml:space="preserve"><value>その他 ▾</value></data>
   <data name="OverlayMoreModesName" xml:space="preserve"><value>その他のモード</value></data>
@@ -149,6 +164,8 @@
   <data name="SettingsSaveHistoryHint" xml:space="preserve"><value>この端末にのみ直近 20 件を保存します。</value></data>
   <data name="SettingsUseContext" xml:space="preserve"><value>周囲の文脈を使用</value></data>
   <data name="SettingsUseContextHint" xml:space="preserve"><value>近くのテキストを使って選択箇所を説明します。オフにすると単独で解釈します。</value></data>
+  <data name="SettingsShowPassageOpen" xml:space="preserve"><value>全文を最初から表示</value></data>
+  <data name="SettingsShowPassageOpenHint" xml:space="preserve"><value>長い文章を調べたとき、回答の上に全文を表示します（最大4行）。オフにすると「全文を表示」で開きます。</value></data>
   <data name="SettingsResponseLanguage" xml:space="preserve"><value>応答の言語</value></data>
   <data name="SettingsResponseLanguageHint" xml:space="preserve"><value>説明や回答に使う言語です。「自動」は選択したテキストと同じ言語で応答します。クラウド音声は使用された言語を読み上げます。</value></data>
 
@@ -181,9 +198,9 @@
   <data name="SettingsVoiceApiKey" xml:space="preserve"><value>音声 API キー</value></data>
   <data name="SettingsVoiceKeyHint" xml:space="preserve"><value>空欄 = メインキーを使用。</value></data>
   <data name="SettingsAutoRead" xml:space="preserve"><value>説明を自動で読み上げる</value></data>
-  <data name="SettingsAutoReadHint" xml:space="preserve"><value>説明が完成するとすぐに読み上げます — 「読み上げ」をクリックする必要はありません。</value></data>
+  <data name="SettingsAutoReadHint" xml:space="preserve"><value>説明が完成するとすぐに読み上げます — 「説明を読み上げ」をクリックする必要はありません。</value></data>
   <data name="SettingsPrefetch" xml:space="preserve"><value>クラウド音声を事前取得して即時再生</value></data>
-  <data name="SettingsPrefetchHint" xml:space="preserve"><value>説明が用意できると背景で音声を合成し、「読み上げ」が即座に始まります。毎回わずかな TTS 料金がかかります。</value></data>
+  <data name="SettingsPrefetchHint" xml:space="preserve"><value>説明が用意できると背景で音声を合成し、「説明を読み上げ」が即座に始まります。毎回わずかな TTS 料金がかかります。</value></data>
   <data name="SettingsPreviewVoice" xml:space="preserve"><value>音声をプレビュー</value></data>
   <data name="SettingsPreviewSpeech" xml:space="preserve"><value>これが Clarify によるテキストの読み上げ方です。</value></data>
   <data name="SettingsPreviewError" xml:space="preserve"><value>プレビューを再生できませんでした：{0}</value></data>
@@ -284,4 +301,58 @@
   <!-- ===== Snip overlay ===== -->
   <data name="SnipTitle" xml:space="preserve"><value>スクリーンショットを説明</value></data>
   <data name="SnipHint" xml:space="preserve"><value>ドラッグして取得。Esc でキャンセル。</value></data>
+  <data name="TrayQuickSearch" xml:space="preserve">
+    <value>調べる…</value>
+  </data>
+  <data name="OverlaySearchName" xml:space="preserve">
+    <value>調べる</value>
+  </data>
+  <data name="OverlaySearchPlaceholder" xml:space="preserve">
+    <value>語句を入力…</value>
+  </data>
+  <data name="OverlaySearchHint" xml:space="preserve">
+    <value>Enter で調べる · Esc で閉じる</value>
+  </data>
+  <data name="SettingsQuickSearchHotkey" xml:space="preserve">
+    <value>クイック検索のショートカット</value>
+  </data>
+  <data name="SettingsSetQuickSearchHotkeyName" xml:space="preserve">
+    <value>クイック検索のショートカットを設定</value>
+  </data>
+  <data name="SettingsQuickSearchPosition" xml:space="preserve">
+    <value>検索ボックスの表示位置</value>
+  </data>
+  <data name="SettingsQuickSearchNearMouse" xml:space="preserve">
+    <value>マウスの近く</value>
+  </data>
+  <data name="SettingsQuickSearchTopCenter" xml:space="preserve">
+    <value>画面上部の中央</value>
+  </data>
+  <data name="OverlayLookupTip" xml:space="preserve">
+    <value>入力して別の語句を調べる (F2)</value>
+  </data>
+  <data name="OverlayRecent" xml:space="preserve">
+    <value>最近</value>
+  </data>
+  <data name="OverlayShowPassage" xml:space="preserve">
+    <value>全文を表示</value>
+  </data>
+  <data name="OverlayHidePassage" xml:space="preserve">
+    <value>全文を隠す</value>
+  </data>
+  <data name="TrayExplainClipboard" xml:space="preserve">
+    <value>コピーしたテキストを説明</value>
+  </data>
+  <data name="SettingsClipboardHotkey" xml:space="preserve">
+    <value>コピーしたテキストを説明するショートカット</value>
+  </data>
+  <data name="SettingsSetClipboardHotkeyName" xml:space="preserve">
+    <value>コピーしたテキストを説明するショートカットを設定</value>
+  </data>
+  <data name="OverlayNoSelection" xml:space="preserve">
+    <value>選択されたテキストが見つかりません。テキストを選択してもう一度ショートカットを押すか、コピーして {0} を押すか、上に入力してください。</value>
+  </data>
+  <data name="OverlayNothingCopied" xml:space="preserve">
+    <value>まだ何もコピーされていません。テキストをコピーしてもう一度ショートカットを押すか、上に入力してください。</value>
+  </data>
 </root>

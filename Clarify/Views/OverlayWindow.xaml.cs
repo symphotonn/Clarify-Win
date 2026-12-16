@@ -22,8 +22,8 @@ public partial class OverlayWindow : Window
     public const double PreferredWidth = 380;
     public const double PreferredHeight = 320;
 
-    /// <summary>Tallest the overlay grows to fit an answer until the user resizes it.</summary>
-    public const double DefaultMaxHeight = 560;
+    /// <summary>The tallest the overlay grows to fit an answer, until the user resizes it.</summary>
+    public const double DefaultHeight = 420;
 
     private const double MinOverlayWidth = 300;
     private const double MinOverlayHeight = 180;
@@ -34,7 +34,18 @@ public partial class OverlayWindow : Window
     private const double BodyFontSize = 13;
 
     private double _userWidth = PreferredWidth;
-    private double _userMaxHeight = DefaultMaxHeight;
+    /// <summary>The maximum height: the overlay fits its content up to this, then scrolls.</summary>
+    private double _userHeight = DefaultHeight;
+    /// <summary>The height reached in this lookup; the window doesn't get shorter than this until
+    /// the next lookup (0 = nothing held).</summary>
+    private double _holdHeight;
+    /// <summary>The lookup's first answer hasn't finished yet; when it does, the window trims to fit
+    /// it once before holding.</summary>
+    private bool _trimPending = true;
+    /// <summary>When the overlay opened above the selection: where its bottom edge stays, so it
+    /// grows upward, away from the selection.</summary>
+    private double? _anchoredBottom;
+    private bool _clampQueued;
     private double _textScale = 1.0;
     private bool _isPinned;
     private string? _pronunciation;
@@ -50,6 +61,7 @@ public partial class OverlayWindow : Window
     private Point _dragStartWindowPosition;
     private OverlayPhase? _lastPhase;
     private IntPtr _originForegroundWindow;
+    private bool _isDismissing;
     private string _renderedModeSignature = string.Empty;
     private readonly List<Button> _modeButtons = new();
     private Button? _moreButton;
@@ -60,7 +72,7 @@ public partial class OverlayWindow : Window
     {
         InitializeComponent();
         Width = PreferredWidth;
-        MaxHeight = DefaultMaxHeight;
+        MaxHeight = DefaultHeight;
         UpdatePinVisual();
 
         // Selecting text in any answer (the explanation or a chat bubble) offers "Ask about this".
@@ -69,7 +81,355 @@ public partial class OverlayWindow : Window
         AddHandler(PreviewMouseLeftButtonUpEvent, new MouseButtonEventHandler(OnAnswerMouseUp), true);
         AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler(OnAnyScrollChanged));
         ChatInputBox.GotKeyboardFocus += (_, _) => HideAskButton(); // moved on to typing
+        LookupBox.TextChanged += (_, _) => OnLookupBoxTextChanged();
         AddHandler(PreviewMouseLeftButtonDownEvent, new MouseButtonEventHandler(OnAnyPreviewMouseDown), true);
+
+        // The open passage sits above the answer, in the same scroll area.
+        ResultSource.ExpandedChanged += (_, _) => SyncPassage();
+        PassagePreview.SizeChanged += (_, e) =>
+        {
+            if (e.WidthChanged) UpdatePassageClamp();
+        };
+        ExplanationBlock.SizeChanged += (_, _) => UpdateAnswerAreaSize();
+        PassageFrame.SizeChanged += (_, _) => UpdateAnswerAreaSize();
+        SizeChanged += OnOverlaySizeChanged;
+        ActionRow.SizeChanged += (_, e) =>
+        {
+            if (e.WidthChanged) FitActionRow();
+        };
+
+        // Drag the window by any empty spot: the margins, around the tabs, the details line, the
+        // button row. Text, buttons, fields and scroll bars handle their own clicks first.
+        MouseLeftButtonDown += OnBackgroundMouseLeftButtonDown;
+        MouseMove += OnDragMouseMove;
+        MouseLeftButtonUp += OnDragMouseLeftButtonUp;
+        LostMouseCapture += (_, _) => EndTitleBarDrag(commitPlacement: true);
+    }
+
+    // ---- Lookup field: what is being looked up; type to look up something else ----
+
+    private bool CanTypeLookup => _viewModel is not null && !LookupBox.IsReadOnly;
+
+    /// <summary>Puts the cursor in the lookup field. Typing needs keyboard focus, which the overlay
+    /// normally never takes, and the global shortcuts would act on Enter/Esc, so both are switched
+    /// over until the field is left.</summary>
+    private void BeginLookupEdit(bool selectAll = true)
+    {
+        if (!CanTypeLookup) return;
+
+        UninstallKeyboardHook();
+        HideAskButton();
+        ApplyNonActivating(false);
+        Activate();
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            LookupBox.Focus();
+            Keyboard.Focus(LookupBox);
+            if (selectAll)
+                LookupBox.SelectAll();
+            else
+                LookupBox.CaretIndex = LookupBox.Text.Length;
+        }), DispatcherPriority.Input);
+    }
+
+    /// <summary>Like an address bar: the first click selects everything, so typing replaces it;
+    /// once in the field, clicks place the cursor as usual.</summary>
+    private void OnLookupFieldMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (LookupBox.IsKeyboardFocused || !CanTypeLookup) return;
+        BeginLookupEdit();
+        e.Handled = true;
+    }
+
+    private void OnLookupBoxGotFocus(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        LookupBox.Opacity = 1;
+        LookupDisplay.Visibility = Visibility.Collapsed;
+        LookupField.SetResourceReference(Border.BorderBrushProperty, "ClarifyButton");
+    }
+
+    private void OnLookupBoxLostFocus(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        LookupField.SetResourceReference(Border.BorderBrushProperty, "ClarifyDivider");
+        SyncLookupField(); // back to the text being looked up (an unsent edit is dropped)
+
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            // Back to the global shortcuts (Enter for chat, Esc to close) that typing turned off.
+            if (!_isPinned && IsVisible && !LookupBox.IsKeyboardFocused &&
+                _viewModel?.Phase is not (null or OverlayPhase.Empty or OverlayPhase.Chat or OverlayPhase.Search))
+                InstallKeyboardHook();
+        }), DispatcherPriority.Background);
+    }
+
+    private void OnLookupBoxPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (_viewModel is null) return;
+
+        switch (e.Key)
+        {
+            case Key.Enter:
+            {
+                var text = LookupBox.Text.Trim();
+                if (text.Length == 0) break;
+                _ = _viewModel.LookUpTypedAsync(text);
+                LeaveLookupField();
+                e.Handled = true;
+                break;
+            }
+            case Key.Escape:
+                // Nothing looked up yet (quick search): Esc closes. Otherwise it undoes the edit.
+                if (_viewModel.Phase is OverlayPhase.Search or OverlayPhase.Error)
+                    DismissOverlay();
+                else
+                    LeaveLookupField();
+                e.Handled = true;
+                break;
+            case Key.Down when RecentPanel.Visibility == Visibility.Visible && RecentList.Children.Count > 0:
+                ((UIElement)RecentList.Children[0]).Focus();
+                e.Handled = true;
+                break;
+        }
+    }
+
+    private void LeaveLookupField()
+    {
+        if (!LookupBox.IsKeyboardFocused) return;
+
+        // Somewhere harmless (the field's LostKeyboardFocus restores its text): the active tab,
+        // or the window itself.
+        FocusActiveModeChip();
+        if (LookupBox.IsKeyboardFocused)
+            Focus();
+        if (LookupBox.IsKeyboardFocused)
+            Keyboard.ClearFocus();
+    }
+
+    /// <summary>Shows the looked-up text in the field (unless the user is typing in it).</summary>
+    private void SyncLookupField()
+    {
+        if (_viewModel is null) return;
+
+        var text = _viewModel.Phase is OverlayPhase.Search or OverlayPhase.Error
+            ? string.Empty
+            : System.Text.RegularExpressions.Regex.Replace(_viewModel.SelectedFullText ?? string.Empty, @"\s+", " ").Trim();
+        LookupBox.IsReadOnly = !_viewModel.CanTypeLookup;
+        LookupField.Cursor = LookupBox.IsReadOnly ? Cursors.Arrow : Cursors.IBeam;
+        LookupField.ToolTip = LookupBox.IsReadOnly ? null : Strings.OverlayLookupTip;
+        LookupPlaceholder.Visibility = text.Length == 0 && !LookupBox.IsKeyboardFocused ? Visibility.Visible : Visibility.Collapsed;
+
+        if (LookupBox.IsKeyboardFocused) return;
+        LookupBox.Text = text;
+        LookupDisplay.Text = text;
+        LookupBox.Opacity = 0;
+        LookupDisplay.Visibility = Visibility.Visible;
+    }
+
+    private void OnLookupBoxTextChanged()
+    {
+        if (LookupBox.IsKeyboardFocused)
+            LookupPlaceholder.Visibility = LookupBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// <summary>Quick search: the recent lookups under the empty field, newest first.</summary>
+    private void BuildRecentList()
+    {
+        RecentList.Children.Clear();
+        var recent = _viewModel?.RecentLookups ?? [];
+        foreach (var item in recent)
+        {
+            var button = new Button
+            {
+                Style = (Style)FindResource("SubtleButton"),
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                HorizontalContentAlignment = HorizontalAlignment.Left,
+                Padding = new Thickness(6, 4, 6, 4),
+                Foreground = (Brush)FindResource("ClarifyBody"),
+                Content = new TextBlock
+                {
+                    Text = item,
+                    TextTrimming = TextTrimming.CharacterEllipsis,
+                    FontSize = (double)FindResource("OverlayBodySize")
+                }
+            };
+            System.Windows.Automation.AutomationProperties.SetName(button, item);
+            button.Click += (_, _) => _ = _viewModel?.LookUpTypedAsync(item);
+            RecentList.Children.Add(button);
+        }
+        RecentHeader.Visibility = recent.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        RecentList.Visibility = recent.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    // ---- Fit, then hold: the window fits its answer up to the maximum height ----
+
+    // While an answer loads: room for a typical short answer (meaning + example) before any text
+    // arrives, then growth two lines at a time.
+    private const int ReservedLines = 5;
+    private const int GrowLines = 2;
+
+    private bool IsAnswerPhase => _viewModel?.Phase is OverlayPhase.LoadingPreToken or OverlayPhase.LoadingStreaming
+        or OverlayPhase.Result or OverlayPhase.Chat;
+
+    /// <summary>While an answer loads and streams, the answer area only grows, and by several lines
+    /// at a time, so the window doesn't jump with every new line. Once the answer is complete the
+    /// reserve goes; the window then fits the answer (the first one in a lookup) or keeps the
+    /// height it reached (see <see cref="_holdHeight"/>).</summary>
+    private void UpdateAnswerAreaSize()
+    {
+        if (_viewModel is null) return;
+
+        var loading = _viewModel.Phase is OverlayPhase.LoadingPreToken or OverlayPhase.LoadingStreaming;
+        if (!loading || SizeToContent != SizeToContent.Height)
+        {
+            AnswerArea.ClearValue(MinHeightProperty);
+            return;
+        }
+
+        var line = AnswerLineHeight;
+        // An open passage comes first, in full; the reserve is for the answer under it.
+        var passage = PassageFrame.Visibility == Visibility.Visible
+            ? PassageFrame.ActualHeight + PassageFrame.Margin.Top + PassageFrame.Margin.Bottom
+            : 0;
+        var reserved = passage + ReservedLines * line;
+        var step = GrowLines * line;
+        // The empty box has a height of its own; only real text counts.
+        var content = string.IsNullOrEmpty(_viewModel.ExplanationText) ? passage : AnswerContent.ActualHeight;
+        var target = content <= reserved ? reserved : reserved + Math.Ceiling((content - reserved) / step) * step;
+
+        // Never past the maximum height, or the bottom of the answer would be cut off.
+        var spare = double.IsInfinity(MaxHeight) ? double.MaxValue : MaxHeight - ActualHeight;
+        var cap = AnswerArea.ActualHeight + Math.Max(0, spare);
+        var next = Math.Min(target, cap);
+        if (next > AnswerArea.MinHeight)
+            AnswerArea.MinHeight = next;
+    }
+
+    private double AnswerLineHeight => (double)FindResource("OverlayReadingSize") * ExplanationBlock.LineSpacing;
+
+    /// <summary>A new lookup (new selection, typed text, quick search) or the overlay opening:
+    /// let go of the height held for the last one, so the window starts compact again.</summary>
+    private void ReleaseHeldHeight()
+    {
+        _holdHeight = 0;
+        ClearValue(MinHeightProperty);
+        _trimPending = true;
+    }
+
+    /// <summary>Within a lookup the window only gets taller: Simplify, Summarize, chat and back
+    /// keep the height it reached.</summary>
+    private void HoldCurrentHeight()
+    {
+        if (_trimPending || !IsAnswerPhase || _resizeWorkArea is not null || ActualHeight <= _holdHeight)
+            return;
+        _holdHeight = ActualHeight;
+        ApplyHeldHeight();
+    }
+
+    private void ApplyHeldHeight()
+    {
+        if (_holdHeight <= 0)
+            ClearValue(MinHeightProperty);
+        else
+            MinHeight = double.IsInfinity(MaxHeight) ? _holdHeight : Math.Min(_holdHeight, MaxHeight);
+    }
+
+    /// <summary>The first answer of a lookup is done: drop the loading reserve and fit it exactly,
+    /// then hold that height.</summary>
+    private void TrimToFirstAnswer()
+    {
+        _trimPending = false;
+        _holdHeight = 0;
+        ClearValue(MinHeightProperty);
+        Dispatcher.BeginInvoke(HoldCurrentHeight, DispatcherPriority.Loaded);
+    }
+
+    private void OnOverlaySizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (!e.HeightChanged || !IsVisible || _resizeWorkArea is not null || _isDragging)
+            return;
+
+        HoldCurrentHeight();
+
+        // Opened above the selection: keep the bottom edge put, so it grows upward.
+        if (_anchoredBottom is { } bottom)
+            Top = bottom - ActualHeight;
+
+        // Grown past the screen edge: move it back on (once per layout pass).
+        if (_clampQueued || e.NewSize.Height <= e.PreviousSize.Height)
+            return;
+        _clampQueued = true;
+        Dispatcher.BeginInvoke(() =>
+        {
+            _clampQueued = false;
+            var area = _placementResolver.GetMonitorWorkAreaForOverlay(Left, Top, PlacementWidth, ActualHeight);
+            var clamped = OverlayPlacementResolver.ClampToWorkArea(area, Left, Top, PlacementWidth, ActualHeight);
+            Left = clamped.Left;
+            Top = clamped.Top;
+        }, DispatcherPriority.Loaded);
+    }
+
+    /// <summary>Chat, Copy and Read answer share the bottom row; when all three labels don't fit
+    /// (a narrow window, a longer language), Read answer shows just its speaker (named on hover).</summary>
+    private void FitActionRow()
+    {
+        if (ActionRow.ActualWidth <= 0 || HearButton.Visibility != Visibility.Visible)
+            return;
+
+        HearButtonText.Visibility = Visibility.Visible;
+        var needed = 0.0;
+        foreach (var button in new FrameworkElement[] { ChatButton, CopyButton, HearButton })
+        {
+            button.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            needed += button.DesiredSize.Width; // includes each button's margin
+        }
+        if (needed > ActionRow.ActualWidth)
+            HearButtonText.Visibility = Visibility.Collapsed;
+    }
+
+    private const int PassagePreviewLines = 4;
+
+    /// <summary>Shows the open passage above the answer, in the answer's scroll area, so passage
+    /// and answer scroll together under one scroll bar.</summary>
+    private void SyncPassage()
+    {
+        var open = ResultSource.IsPassageOpen;
+        var opened = open && PassageFrame.Visibility != Visibility.Visible;
+        if (open && PassagePreview.Text != ResultSource.Text)
+            PassagePreview.Text = ResultSource.Text;
+        PassageFrame.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        UpdatePassageClamp();
+        if (opened)
+            ExplanationScroller.ScrollToTop();
+    }
+
+    /// <summary>The passage shows its first <see cref="PassagePreviewLines"/> lines, ending in
+    /// "…" when there is more; then all of it is on hover.</summary>
+    private void UpdatePassageClamp()
+    {
+        if (PassageFrame.Visibility != Visibility.Visible)
+            return;
+
+        var line = PassagePreview.FontSize * PassagePreview.FontFamily.LineSpacing;
+        var clamp = PassagePreviewLines * line + 1;
+        PassagePreview.MaxHeight = clamp;
+
+        var overflows = false;
+        if (PassagePreview.ActualWidth > 0)
+        {
+            var probe = new TextBlock
+            {
+                Text = PassagePreview.Text,
+                TextWrapping = TextWrapping.Wrap,
+                FontFamily = PassagePreview.FontFamily,
+                FontSize = PassagePreview.FontSize,
+            };
+            probe.Measure(new Size(PassagePreview.ActualWidth, double.PositiveInfinity));
+            overflows = probe.DesiredSize.Height > clamp;
+        }
+
+        PassagePreview.ToolTip = overflows
+            ? new ToolTip { Content = new TextBlock { Text = PassagePreview.Text, TextWrapping = TextWrapping.Wrap, MaxWidth = 420 } }
+            : null;
     }
 
     public event EventHandler? ManualPlacementCommitted;
@@ -82,11 +442,11 @@ public partial class OverlayWindow : Window
     public void ApplySizePreferences(OverlaySizePreferences preferences)
     {
         _userWidth = preferences.Width >= MinOverlayWidth ? preferences.Width : PreferredWidth;
-        _userMaxHeight = preferences.MaxHeight >= MinOverlayHeight ? preferences.MaxHeight : DefaultMaxHeight;
+        _userHeight = preferences.Height >= MinOverlayHeight ? preferences.Height : DefaultHeight;
         _textScale = preferences.TextScale is >= MinTextScale and <= MaxTextScale ? preferences.TextScale : 1.0;
         Width = _userWidth;
-        if (SizeToContent == SizeToContent.Height)
-            MaxHeight = _userMaxHeight;
+        MaxHeight = _userHeight;
+        ApplyHeldHeight();
         ApplyTextScale();
     }
 
@@ -133,25 +493,39 @@ public partial class OverlayWindow : Window
 
     public double PlacementWidth => Width > 0 ? Width : PreferredWidth;
 
-    public double PlacementHeight => ActualHeight > 1 ? ActualHeight : PreferredHeight;
+    /// <summary>The height to place the window by: the maximum height when it will show an answer
+    /// (so it has room to grow where it opens), otherwise its current height.</summary>
+    public double PlacementHeight => IsAnswerPhase
+        ? _userHeight
+        : ActualHeight > 1 ? ActualHeight : PreferredHeight;
 
     public void ShowAtPlacement(OverlayPlacementResult placement)
     {
         // Remember the app the user triggered from. The overlay is non-activating, so this stays the
         // foreground window; we use it to ignore global shortcuts once the user moves to another window.
-        _originForegroundWindow = NativeMethods.GetForegroundWindow();
+        _isDismissing = false;
+
+        // (Not when the overlay itself has focus, as after a quick search: keep the app from before.)
+        var foreground = NativeMethods.GetForegroundWindow();
+        if (foreground != new WindowInteropHelper(this).Handle)
+            _originForegroundWindow = foreground;
 
         if (!_isNonActivating && _viewModel?.Phase != OverlayPhase.Chat)
             ApplyNonActivating(true);
 
         // A pinned overlay that is already open stays where the user put it.
         var keepPosition = _isPinned && IsVisible;
-        FitToContent(placement.WorkArea);
+        if (!IsVisible)
+            ReleaseHeldHeight();
+        ApplySizing(placement.WorkArea);
 
         if (!keepPosition)
         {
             Left = placement.Left;
             Top = placement.Top;
+            // Placed above the selection for its maximum height: until it grows that tall, keep
+            // its bottom edge by the selection.
+            _anchoredBottom = placement.OpensAbove ? placement.Top + PlacementHeight : null;
         }
 
         if (!IsVisible)
@@ -177,22 +551,32 @@ public partial class OverlayWindow : Window
                 PlacementHeight);
             Left = clamped.Left;
             Top = clamped.Top;
+            if (_anchoredBottom is { } bottom && ActualHeight > 1)
+                Top = bottom - ActualHeight;
         }, DispatcherPriority.Loaded);
 
         // Pinned, the overlay stays open alongside other work, so it leaves the keyboard alone:
         // its shortcuts work once it is clicked.
-        if (!_isPinned)
+        // Quick search types into the overlay, so unlike a lookup it takes keyboard focus (given
+        // back to the previous app when it closes).
+        if (_viewModel?.Phase == OverlayPhase.Search)
+        {
+            SyncLookupField();
+            BeginLookupEdit(selectAll: false);
+        }
+        else if (!_isPinned)
             InstallKeyboardHook();
     }
 
-    /// <summary>Back to sizing by content: the saved width, and as tall as the answer needs up to
-    /// the saved height (both kept within the screen).</summary>
-    private void FitToContent(MonitorWorkArea workArea)
+    /// <summary>The saved width, and as tall as the content needs up to the maximum height (both
+    /// kept within the screen), but no shorter than the height held for this lookup.</summary>
+    private void ApplySizing(MonitorWorkArea workArea)
     {
         var maxWidth = Math.Max(MinOverlayWidth, workArea.Right - workArea.Left);
         var maxHeight = Math.Max(MinOverlayHeight, workArea.Bottom - workArea.Top);
         Width = Math.Min(_userWidth, maxWidth);
-        MaxHeight = Math.Min(_userMaxHeight, maxHeight);
+        MaxHeight = Math.Min(_userHeight, maxHeight);
+        ApplyHeldHeight();
         if (SizeToContent != SizeToContent.Height)
         {
             ClearValue(HeightProperty);
@@ -219,11 +603,16 @@ public partial class OverlayWindow : Window
 
     public void DismissOverlay()
     {
-        if (!IsVisible) return;
+        if (!IsVisible || _isDismissing) return;
+        _isDismissing = true;
 
         UninstallKeyboardHook();
         StopCursorBlink();
         HideAskButton();
+
+        // If the overlay took focus (quick search, chat, editing), hand it back to the app the
+        // user came from rather than whatever window Windows picks next.
+        var giveFocusBack = IsActive && _originForegroundWindow != IntPtr.Zero;
 
         if (!_isNonActivating)
             ApplyNonActivating(true);
@@ -231,6 +620,9 @@ public partial class OverlayWindow : Window
         AnimateOut(() =>
         {
             Hide();
+            _isDismissing = false;
+            if (giveFocusBack)
+                NativeMethods.SetForegroundWindow(_originForegroundWindow);
             _viewModel?.Dismiss();
         });
     }
@@ -254,7 +646,7 @@ public partial class OverlayWindow : Window
     private void OnGlobalKeyPressed(int vkCode, bool ctrlDown)
     {
         var phase = _viewModel?.Phase;
-        if (phase is null or OverlayPhase.Empty or OverlayPhase.Chat)
+        if (phase is null or OverlayPhase.Empty or OverlayPhase.Chat or OverlayPhase.Search)
             return;
 
         // Esc dismisses from anywhere (harmless). The action keys (Enter/Ctrl+C/digits) would otherwise
@@ -343,11 +735,13 @@ public partial class OverlayWindow : Window
     private void ShowCopyFeedback()
     {
         CopyButtonText.Text = Strings.OverlayCopied;
+        Dispatcher.BeginInvoke(FitActionRow, DispatcherPriority.Loaded);
         _copyFeedbackTimer?.Stop();
         _copyFeedbackTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
         _copyFeedbackTimer.Tick += (_, _) =>
         {
             CopyButtonText.Text = Strings.OverlayCopy;
+            Dispatcher.BeginInvoke(FitActionRow, DispatcherPriority.Loaded);
             _copyFeedbackTimer.Stop();
         };
         _copyFeedbackTimer.Start();
@@ -384,6 +778,10 @@ public partial class OverlayWindow : Window
             if (e.PropertyName == nameof(AppViewModel.ErrorMessage))
                 ErrorBlock.Text = _viewModel.ErrorMessage;
 
+            // A new lookup starts compact again (a mode switch keeps the selection, and the height).
+            if (e.PropertyName == nameof(AppViewModel.SelectedPreview))
+                ReleaseHeldHeight();
+
             if (e.PropertyName == nameof(AppViewModel.Phase))
                 UpdatePhaseVisibility();
 
@@ -413,24 +811,28 @@ public partial class OverlayWindow : Window
         var hasExplanation = !string.IsNullOrEmpty(_viewModel.ExplanationText);
         HideAskButton();
 
-        LoadingPanel.Visibility =
-            (phase is OverlayPhase.LoadingPreToken or OverlayPhase.LoadingStreaming) && !hasExplanation
-                ? Visibility.Visible
-                : Visibility.Collapsed;
+        var loading = phase is OverlayPhase.LoadingPreToken or OverlayPhase.LoadingStreaming;
+        AnswerShimmer.Visibility = loading && !hasExplanation ? Visibility.Visible : Visibility.Collapsed;
+        // The shimmer takes the answer's place (one stacks above the other).
+        ExplanationBlock.Visibility = AnswerShimmer.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
 
-        ResultPanel.Visibility =
-            (phase is OverlayPhase.LoadingStreaming or OverlayPhase.Result) && hasExplanation
-                ? Visibility.Visible
-                : Visibility.Collapsed;
+        // The answer layout (tabs, details, answer, Chat/Copy) is up from the moment loading
+        // starts, so the window doesn't change shape when the answer arrives.
+        ResultPanel.Visibility = loading || phase == OverlayPhase.Result
+            ? Visibility.Visible
+            : Visibility.Collapsed;
 
         if (phase == OverlayPhase.LoadingStreaming)
             StartCursorBlink();
         else
             StopCursorBlink();
 
-        ActionRow.Visibility = phase == OverlayPhase.Result
+        // Shown (dimmed) while loading too, so the buttons don't appear and push the window taller.
+        ActionRow.Visibility = loading || phase == OverlayPhase.Result
             ? Visibility.Visible
             : Visibility.Collapsed;
+        ActionRow.IsEnabled = phase == OverlayPhase.Result;
+        ActionRow.Opacity = phase == OverlayPhase.Result ? 1 : 0.45;
 
         ChatPanel.Visibility = phase == OverlayPhase.Chat
             ? Visibility.Visible
@@ -439,6 +841,16 @@ public partial class OverlayWindow : Window
         ErrorPanel.Visibility = phase == OverlayPhase.Error
             ? Visibility.Visible
             : Visibility.Collapsed;
+
+        RecentPanel.Visibility = phase == OverlayPhase.Search
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+        if (phase == OverlayPhase.Search && _lastPhase != OverlayPhase.Search)
+            BuildRecentList();
+
+        UpdateAnswerAreaSize();
+        if (phase == OverlayPhase.Result && _trimPending)
+            TrimToFirstAnswer();
 
         SyncMetadata();
         UpdateActionButtons();
@@ -479,6 +891,16 @@ public partial class OverlayWindow : Window
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
         if (_viewModel is null) return;
+
+        // The lookup field handles its own Enter and Esc.
+        if (LookupBox.IsKeyboardFocused) return;
+
+        if (e.Key == Key.F2)
+        {
+            BeginLookupEdit();
+            e.Handled = true;
+            return;
+        }
 
         if (Keyboard.Modifiers == ModifierKeys.Control && e.Key is Key.OemPlus or Key.Add or Key.OemMinus or Key.Subtract or Key.D0 or Key.NumPad0)
         {
@@ -867,11 +1289,31 @@ public partial class OverlayWindow : Window
         return node as T;
     }
 
+    /// <summary>Copies one chat reply; its icon turns into a check mark for a moment.</summary>
+    private void OnCopyReplyClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { DataContext: ConversationMessage message } button)
+            return;
+
+        CopyTextToClipboard(message.Content);
+        if (button.Content is not TextBlock glyph)
+            return;
+
+        glyph.Text = "\uE73E"; // check mark
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
+        timer.Tick += (_, _) =>
+        {
+            timer.Stop();
+            glyph.Text = "\uE8C8"; // copy
+        };
+        timer.Start();
+    }
+
     private static void CopyTextToClipboard(string text)
     {
         try
         {
-            Clipboard.SetText(text);
+            ClipboardWatcher.SetText(text);
         }
         catch
         {
@@ -879,26 +1321,32 @@ public partial class OverlayWindow : Window
         }
     }
 
-    private void OnTitleBarMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    /// <summary>A press on an empty spot (one no control took): start moving the window. A
+    /// double-click along the top (beside the lookup field) resets its size.</summary>
+    private void OnBackgroundMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        if (e.LeftButton != MouseButtonState.Pressed)
+        if (e.Handled || e.LeftButton != MouseButtonState.Pressed)
             return;
 
         if (e.ClickCount == 2)
         {
-            ResetSize();
+            if (e.GetPosition(TitleBar).Y <= TitleBar.ActualHeight)
+                ResetSize();
             e.Handled = true;
             return;
         }
 
+        HideAskButton();
         _isDragging = true;
+        _anchoredBottom = null; // placed by hand now
         _dragStartCursorScreen = PointToScreen(e.GetPosition(this));
         _dragStartWindowPosition = new Point(Left, Top);
-        TitleBar.CaptureMouse();
+        CaptureMouse();
+        Mouse.OverrideCursor = Cursors.SizeAll;
         e.Handled = true;
     }
 
-    private void OnTitleBarMouseMove(object sender, MouseEventArgs e)
+    private void OnDragMouseMove(object sender, MouseEventArgs e)
     {
         if (!_isDragging || e.LeftButton != MouseButtonState.Pressed)
             return;
@@ -912,8 +1360,10 @@ public partial class OverlayWindow : Window
         e.Handled = true;
     }
 
-    private void OnTitleBarMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    private void OnDragMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
+        if (!_isDragging)
+            return;
         EndTitleBarDrag(commitPlacement: true);
         e.Handled = true;
     }
@@ -969,26 +1419,26 @@ public partial class OverlayWindow : Window
         if (_viewModel is null) return;
 
         // One-line context: just the quoted selection. (Source app + capture detail
-        // are dropped as noise; degraded-capture warnings still show via ConfidenceHintBlock.)
+        // are dropped as noise; a missing-context note shows beside the quoted text.)
         SyncSourceText();
-        ConfidenceHintBlock.Text = _viewModel.ConfidenceHint;
-        ConfidenceHintBlock.Visibility = string.IsNullOrWhiteSpace(_viewModel.ConfidenceHint)
-            ? Visibility.Collapsed
-            : Visibility.Visible;
-        // Hear (right) reads the explanation; the speaker glyph (left) pronounces the selection.
+        // "Read answer" (in the action row) reads the explanation; the speaker glyph beside the
+        // details pronounces the selection.
         HearButton.Visibility = _viewModel.CanSpeakExplanation ? Visibility.Visible : Visibility.Collapsed;
         HearButtonText.Text = _viewModel.IsSpeakingExplanation ? Strings.OverlayStop : Strings.OverlayHear;
-        System.Windows.Automation.AutomationProperties.SetName(
-            HearButton,
-            _viewModel.IsSpeakingExplanation ? Strings.OverlayStopReading : Strings.OverlayHearName);
+        HearGlyph.Text = _viewModel.IsSpeakingExplanation ? "\uE71A" : "\uE767"; // stop / speaker
+        Dispatcher.BeginInvoke(FitActionRow, DispatcherPriority.Loaded);
+        var hearName = _viewModel.IsSpeakingExplanation ? Strings.OverlayStopReading : Strings.OverlayHearName;
+        System.Windows.Automation.AutomationProperties.SetName(HearButton, hearName);
+        HearButton.ToolTip = hearName;
 
         SpeakSelectionButton.Visibility = _viewModel.CanSpeakSelection ? Visibility.Visible : Visibility.Collapsed;
         SpeakSelectionGlyph.Foreground = _viewModel.IsSpeakingSelection
             ? (System.Windows.Media.Brush)FindResource("ClarifyButton")
             : (System.Windows.Media.Brush)FindResource("ClarifyTertiary");
-        System.Windows.Automation.AutomationProperties.SetName(
-            SpeakSelectionButton,
-            _viewModel.IsSpeakingSelection ? Strings.OverlayStopReading : Strings.OverlaySpeakSelectionName);
+        // The speaker sits beside the quoted text, so it reads that; "Read answer" reads the answer.
+        var speakName = _viewModel.IsSpeakingSelection ? Strings.OverlayStopReading : Strings.OverlaySpeakSelectionName;
+        System.Windows.Automation.AutomationProperties.SetName(SpeakSelectionButton, speakName);
+        SpeakSelectionButton.ToolTip = speakName;
 
         RebuildModeTabsIfNeeded();
         // A lone tab is just noise — only show the strip when there's an actual choice to make.
@@ -1063,6 +1513,7 @@ public partial class OverlayWindow : Window
 
         var available = parent.ActualWidth;
         if (available <= 0) return; // not laid out yet; SizeChanged will re-run us.
+
 
         // Reset to visible first — a Collapsed element measures to zero, which would corrupt the fit pass.
         foreach (var b in _modeButtons) b.Visibility = Visibility.Visible;
@@ -1158,8 +1609,8 @@ public partial class OverlayWindow : Window
             _moreButton.Tag = activeInOverflow ? "active" : null;
     }
 
-    /// <summary>Shows the captured selection (folded to two lines, "Show more" for the rest) above
-    /// the explanation and at the top of the chat, with the pronunciation when the answer gave one.</summary>
+    /// <summary>Shows the looked-up text in the lookup field, and its details (pronunciation, notes,
+    /// "Show passage") above the explanation and at the top of the chat.</summary>
     private void SyncSourceText()
     {
         if (_viewModel is null) return;
@@ -1168,12 +1619,13 @@ public partial class OverlayWindow : Window
         var text = hasPreview
             ? (string.IsNullOrWhiteSpace(_viewModel.SelectedFullText) ? _viewModel.SelectedPreview : _viewModel.SelectedFullText)
             : null;
-        var visibility = hasPreview ? Visibility.Visible : Visibility.Collapsed;
 
-        ResultSource.SetText(text, _pronunciation);
-        ResultSource.Visibility = visibility;
+        // Each collapses itself when it has nothing to show.
+        ResultSource.OpenPassageByDefault = _viewModel.ShowPassageOpen;
+        ResultSource.SetText(text, _pronunciation, _viewModel.ConfidenceHintLabel, _viewModel.ConfidenceHint);
+        SyncPassage();
         ChatSource.SetText(text, _pronunciation);
-        ChatSource.Visibility = visibility;
+        SyncLookupField();
     }
 
     // ---- Pin: keep the overlay open and in place ----
@@ -1218,6 +1670,7 @@ public partial class OverlayWindow : Window
     {
         Resources["OverlayReadingSize"] = Math.Round(ReadingFontSize * _textScale, 1);
         Resources["OverlayBodySize"] = Math.Round(BodyFontSize * _textScale, 1);
+        Dispatcher.BeginInvoke(UpdatePassageClamp, DispatcherPriority.Loaded); // lines got taller or shorter
     }
 
     // ---- Resizing: drag any edge or corner ----
@@ -1234,8 +1687,10 @@ public partial class OverlayWindow : Window
         _resizeWorkArea = _placementResolver.GetMonitorWorkAreaForOverlay(Left, Top, ActualWidth, ActualHeight);
 
         // Take over the height from SizeToContent so the window follows the mouse exactly.
+        _anchoredBottom = null;
         SizeToContent = SizeToContent.Manual;
         MaxHeight = double.PositiveInfinity;
+        ClearValue(MinHeightProperty);
         Height = _resizeStartBounds.Height;
     }
 
@@ -1280,8 +1735,14 @@ public partial class OverlayWindow : Window
     {
         _resizeWorkArea = null;
         _userWidth = ActualWidth;
-        _userMaxHeight = ActualHeight;
+        _userHeight = ActualHeight;
         RaiseSizePreferencesChanged();
+
+        // The new height is the maximum from now on, and this lookup keeps it (no snapping back
+        // to fit); back to sizing by content, which can't change the height now.
+        _holdHeight = ActualHeight;
+        _trimPending = false;
+        ApplySizing(_placementResolver.GetMonitorWorkAreaForOverlay(Left, Top, ActualWidth, ActualHeight));
 
         // Dragging the left or top edge also moved the window; remember that like a title-bar move.
         if (sender is FrameworkElement { Tag: string edges } && (edges.Contains('L') || edges.Contains('T')))
@@ -1292,14 +1753,15 @@ public partial class OverlayWindow : Window
     private void ResetSize()
     {
         _userWidth = PreferredWidth;
-        _userMaxHeight = DefaultMaxHeight;
+        _userHeight = DefaultHeight;
+        _holdHeight = 0;
         HideAskButton();
-        FitToContent(_placementResolver.GetMonitorWorkAreaForOverlay(Left, Top, PreferredWidth, PlacementHeight));
+        ApplySizing(_placementResolver.GetMonitorWorkAreaForOverlay(Left, Top, PreferredWidth, PlacementHeight));
         RaiseSizePreferencesChanged();
     }
 
     private void RaiseSizePreferencesChanged() =>
-        SizePreferencesChanged?.Invoke(this, new OverlaySizePreferences(_userWidth, _userMaxHeight, _textScale));
+        SizePreferencesChanged?.Invoke(this, new OverlaySizePreferences(_userWidth, _userHeight, _textScale));
 
     private Point CursorInDips()
     {
@@ -1314,11 +1776,14 @@ public partial class OverlayWindow : Window
         if (_isDragging)
         {
             _isDragging = false;
-            if (TitleBar.IsMouseCaptured)
-                TitleBar.ReleaseMouseCapture();
+            Mouse.OverrideCursor = null;
+            if (IsMouseCaptured)
+                ReleaseMouseCapture();
 
-            var monitor = _placementResolver.GetMonitorWorkAreaForOverlay(Left, Top, PlacementWidth, PlacementHeight);
-            var clamped = OverlayPlacementResolver.ClampToWorkArea(monitor, Left, Top, PlacementWidth, PlacementHeight);
+            // By its height now: a short window can go near the bottom of the screen, and moves
+            // back up if it grows past it.
+            var monitor = _placementResolver.GetMonitorWorkAreaForOverlay(Left, Top, PlacementWidth, ActualHeight);
+            var clamped = OverlayPlacementResolver.ClampToWorkArea(monitor, Left, Top, PlacementWidth, ActualHeight);
             Left = clamped.Left;
             Top = clamped.Top;
 
@@ -1328,6 +1793,6 @@ public partial class OverlayWindow : Window
     }
 }
 
-/// <summary>The overlay size and text zoom the user chose. Width and MaxHeight are in DIPs;
+/// <summary>The overlay size and text zoom the user chose. Width and Height are in DIPs;
 /// 0 means "use the default".</summary>
-public sealed record OverlaySizePreferences(double Width, double MaxHeight, double TextScale);
+public sealed record OverlaySizePreferences(double Width, double Height, double TextScale);

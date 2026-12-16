@@ -69,7 +69,7 @@ public partial class HistoryWindow : Window
         {
             try
             {
-                Clipboard.SetText(entry.ResponseText);
+                ClipboardWatcher.SetText(entry.ResponseText);
                 HistoryStatus.Text = Strings.HistoryCopied;
             }
             catch

@@ -32,7 +32,9 @@ public sealed class ClipboardCaptureProvider : ITextCaptureProvider
         // Read after the snapshot: rendering delay-rendered formats must not count as "Ctrl+C worked".
         var originalSequence = NativeMethods.GetClipboardSequenceNumber();
 
-        SendCtrlC();
+        await WaitForModifierReleaseAsync(cancellationToken);
+        var terminal = IsTerminal(request.AppName);
+        SendCopyKeystroke(terminal);
 
         string? capturedText = null;
         var couldOpen = false;
@@ -64,10 +66,34 @@ public sealed class ClipboardCaptureProvider : ITextCaptureProvider
         }
 
         if (clipboardUpdated)
+        {
             TryRestoreClipboard(snapshot, originalClipboard, capturedText);
+            ClipboardWatcher.NoteOwnWrite();
+        }
+
+        if (!SelectionLooksFresh(originalClipboard, capturedText, clipboardUpdated)
+            && terminal && !clipboardUpdated && Normalize(capturedText) is not null
+            && !ClipboardWatcher.IsOwnWrite(originalSequence)
+            && IsRecentCopyFrom(ClipboardWatcher.LastCopy, request.AppName, originalSequence, DateTime.UtcNow))
+        {
+            // The app copied its selection by itself (copy on select) and has none left for the
+            // copy shortcut to find: what it just copied is the selection.
+            Logger.Info($"Copy in {request.AppName} changed nothing; using the text it copied on select");
+            return new CapturePayload(
+                SelectedText: capturedText!.Trim(),
+                SurroundingTextBefore: null,
+                SurroundingTextAfter: null,
+                CaptureMethod: CaptureMethod.Clipboard,
+                ContextConfidence: ContextConfidence.SelectionOnly);
+        }
 
         if (!SelectionLooksFresh(originalClipboard, capturedText, clipboardUpdated))
         {
+            if (terminal)
+                Logger.Info(DescribeLastCopy(ClipboardWatcher.LastCopy, originalSequence));
+            Logger.Info(clipboardUpdated
+                ? $"Copy in {request.AppName} gave no text"
+                : $"Copy in {request.AppName} changed nothing on the clipboard (nothing selected, or the app ignored {(terminal ? "Ctrl+Insert" : "Ctrl+C")})");
             return new CapturePayload(
                 SelectedText: null,
                 SurroundingTextBefore: null,
@@ -75,7 +101,7 @@ public sealed class ClipboardCaptureProvider : ITextCaptureProvider
                 CaptureMethod: CaptureMethod.Clipboard,
                 ContextConfidence: ContextConfidence.SelectionOnly,
                 FailureKind: CaptureErrorKind.NoSelection,
-                FailureMessage: "Highlight some text, then press the hotkey again.");
+                FailureMessage: "No selected text found. Select some text and press the shortcut again, or type it above.");
         }
 
         return new CapturePayload(
@@ -95,20 +121,84 @@ public sealed class ClipboardCaptureProvider : ITextCaptureProvider
         return clipboardUpdated || original is null || !string.Equals(original, captured, StringComparison.Ordinal);
     }
 
+    /// <summary>How long after an app copies on select its copy still counts as the selection.</summary>
+    public static readonly TimeSpan RecentCopyWindow = TimeSpan.FromSeconds(60);
+
+    /// <summary>True when <paramref name="appName"/> made the copy now on the clipboard (nothing
+    /// was copied since: the sequence number still matches) within <see cref="RecentCopyWindow"/>.</summary>
+    public static bool IsRecentCopyFrom(ClipboardCopy? copy, string? appName, uint clipboardSequence, DateTime nowUtc)
+    {
+        if (copy is null || appName is null || copy.Sequence != clipboardSequence)
+            return false;
+        if (!string.Equals(copy.AppName, appName, StringComparison.OrdinalIgnoreCase))
+            return false;
+        var age = nowUtc - copy.AtUtc;
+        return age >= TimeSpan.Zero && age <= RecentCopyWindow;
+    }
+
+    private static string DescribeLastCopy(ClipboardCopy? copy, uint clipboardSequence) => copy is null
+        ? "No copy seen since Clarify started"
+        : $"Last copy: {copy.AppName}, {(DateTime.UtcNow - copy.AtUtc).TotalSeconds:0} s ago, " +
+          (copy.Sequence == clipboardSequence ? "still on the clipboard" : "replaced since");
+
     private static string? Normalize(string? text)
     {
         if (string.IsNullOrWhiteSpace(text)) return null;
         return text.Trim();
     }
 
-    private static void SendCtrlC()
+    // Terminal windows. Ctrl+C there stops the running program when nothing is selected, so they
+    // get Ctrl+Insert, the older copy shortcut: it copies a selection and is harmless otherwise.
+    private static readonly HashSet<string> Terminals = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "WindowsTerminal", "OpenConsole", "conhost", "cmd", "powershell", "pwsh",
+        "wezterm-gui", "alacritty", "mintty", "kitty", "Hyper", "Tabby", "WaveTerm"
+    };
+
+    public static bool IsTerminal(string? appName) => appName is not null && Terminals.Contains(appName);
+
+    private const int VkShift = 0x10, VkAlt = 0x12, VkLeftWin = 0x5B, VkRightWin = 0x5C;
+
+    /// <summary>The shortcut fires while its keys are still down. Sent then, Ctrl+C would reach the
+    /// app as Ctrl+Shift+C (developer tools in a browser, a new terminal in VS Code…), so wait a
+    /// moment for Shift, Alt and Win to be let go. Ctrl doesn't matter: the copy presses it anyway.</summary>
+    private static async Task WaitForModifierReleaseAsync(CancellationToken cancellationToken)
+    {
+        static bool Down(int vk) => (NativeMethods.GetAsyncKeyState(vk) & 0x8000) != 0;
+        static bool AnyHeld() => Down(VkShift) || Down(VkAlt) || Down(VkLeftWin) || Down(VkRightWin);
+
+        var clock = Stopwatch.StartNew();
+        while (AnyHeld() && clock.ElapsedMilliseconds < 500)
+            await Task.Delay(15, cancellationToken);
+        if (AnyHeld())
+            Logger.Info("Shortcut keys still held after 500 ms; copying anyway");
+    }
+
+    private static void SendCopyKeystroke(bool terminal)
     {
         const byte vkControl = 0x11;
         const byte vkC = 0x43;
+        const byte vkInsert = 0x2D;
+        const uint extendedKey = 0x0001; // Insert is an extended key; without it, it reads as numpad 0
+        var key = terminal ? vkInsert : vkC;
+        var flags = terminal ? extendedKey : 0u;
         NativeMethods.keybd_event(vkControl, 0, 0, UIntPtr.Zero);
-        NativeMethods.keybd_event(vkC, 0, 0, UIntPtr.Zero);
-        NativeMethods.keybd_event(vkC, 0, NativeMethods.KeyeventfKeyup, UIntPtr.Zero);
+        NativeMethods.keybd_event(key, 0, flags, UIntPtr.Zero);
+        NativeMethods.keybd_event(key, 0, flags | NativeMethods.KeyeventfKeyup, UIntPtr.Zero);
         NativeMethods.keybd_event(vkControl, 0, NativeMethods.KeyeventfKeyup, UIntPtr.Zero);
+    }
+
+    /// <summary>The text on the clipboard, or null when there is none. Retries briefly if another
+    /// app has the clipboard open.</summary>
+    public static string? ReadText()
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            var text = TryGetClipboardText(out var couldOpen);
+            if (couldOpen || attempt == 3)
+                return text;
+            Thread.Sleep(20);
+        }
     }
 
     private static string? TryGetClipboardText(out bool couldOpen)

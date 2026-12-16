@@ -72,12 +72,24 @@
 
   <!-- ===== Tray notifications ===== -->
   <data name="NotifySettingsReset" xml:space="preserve"><value>Settings were corrupt and have been reset to defaults.</value></data>
-  <data name="NotifyHotkeyFailed" xml:space="preserve"><value>Could not register one or more hotkeys — they may be in use by another app.</value></data>
+  <data name="HotkeyConflictOtherApp" xml:space="preserve"><value>Clarify can't use the shortcut {0} because another app is already using it.
+
+Open Settings to choose a different shortcut?</value></data>
+  <data name="HotkeyConflictDuplicate" xml:space="preserve"><value>Two of Clarify's shortcuts are both {0}, so one of them doesn't work.
+
+Open Settings to change one?</value></data>
+  <data name="HotkeyConflictOtherCopy" xml:space="preserve"><value>Clarify can't use the shortcut {0} because another copy of Clarify is already running and using it:
+{1}
+
+Quit that copy (right-click its tray icon, then Quit) and start Clarify again, or choose a different shortcut.
+
+Open Settings now?</value></data>
+  <data name="TrayTooltipHotkeyUnavailable" xml:space="preserve"><value>Clarify — {0} is unavailable. Choose another shortcut in Settings.</value></data>
   <data name="NotifyOverlayReset" xml:space="preserve"><value>Overlay position reset.</value></data>
   <data name="NotifyAlreadyRunning" xml:space="preserve"><value>Clarify is already running. Look for its icon in the system tray (click ^ on the taskbar if it's hidden).</value></data>
 
   <!-- ===== Overlay ===== -->
-  <data name="OverlayHear" xml:space="preserve"><value>Hear</value></data>
+  <data name="OverlayHear" xml:space="preserve"><value>Read answer</value></data>
   <data name="OverlayStop" xml:space="preserve"><value>Stop</value></data>
   <data name="OverlayChat" xml:space="preserve"><value>Chat</value></data>
   <data name="OverlayCopy" xml:space="preserve"><value>Copy</value></data>
@@ -86,7 +98,7 @@
   <data name="OverlayError" xml:space="preserve"><value>Error</value></data>
   <data name="OverlayCloseName" xml:space="preserve"><value>Close</value></data>
   <data name="OverlayCloseHelp" xml:space="preserve"><value>Shortcut: Esc</value></data>
-  <data name="OverlayHearName" xml:space="preserve"><value>Hear explanation aloud</value></data>
+  <data name="OverlayHearName" xml:space="preserve"><value>Read the answer aloud</value></data>
   <data name="OverlaySpeakSelectionName" xml:space="preserve"><value>Pronounce the selected text</value></data>
   <data name="OverlayChatName" xml:space="preserve"><value>Open follow-up chat</value></data>
   <data name="OverlayChatHelp" xml:space="preserve"><value>Shortcut: Enter</value></data>
@@ -101,12 +113,15 @@
   <data name="OverlayQuoteRemoveName" xml:space="preserve"><value>Remove quote</value></data>
   <data name="OverlayQuotePlaceholder" xml:space="preserve"><value>Ask about the quoted text…</value></data>
   <data name="OverlayQuoteDefaultQuestion" xml:space="preserve"><value>Explain this part.</value></data>
-  <data name="OverlayShowMore" xml:space="preserve"><value>Show more ▾</value></data>
-  <data name="OverlayShowLess" xml:space="preserve"><value>Show less ▴</value></data>
   <data name="OverlayPinName" xml:space="preserve"><value>Pin</value></data>
   <data name="OverlayUnpinName" xml:space="preserve"><value>Unpin</value></data>
   <data name="OverlayPinHelp" xml:space="preserve"><value>Pin: keep the overlay open and in this spot for your next lookups</value></data>
   <data name="OverlayUnpinHelp" xml:space="preserve"><value>Unpin: the overlay follows your selection again</value></data>
+  <data name="OverlayCopyReplyName" xml:space="preserve"><value>Copy this reply</value></data>
+  <data name="OverlayHintNoContextLabel" xml:space="preserve"><value>general meaning</value></data>
+  <data name="OverlayHintPartialContextLabel" xml:space="preserve"><value>some context missing</value></data>
+  <data name="OverlayHintNoContext" xml:space="preserve"><value>Couldn't read the text around your selection, so this is its general meaning.</value></data>
+  <data name="OverlayHintPartialContext" xml:space="preserve"><value>Only part of the surrounding text could be read, so some context may be missing.</value></data>
   <data name="OverlayStopReading" xml:space="preserve"><value>Stop reading aloud</value></data>
   <data name="OverlayMore" xml:space="preserve"><value>More ▾</value></data>
   <data name="OverlayMoreModesName" xml:space="preserve"><value>More modes</value></data>
@@ -153,6 +168,8 @@
   <data name="SettingsSaveHistoryHint" xml:space="preserve"><value>Stores the last 20 captures on this device only.</value></data>
   <data name="SettingsUseContext" xml:space="preserve"><value>Use surrounding context</value></data>
   <data name="SettingsUseContextHint" xml:space="preserve"><value>Explains the selection using nearby text. Turn off to define it on its own.</value></data>
+  <data name="SettingsShowPassageOpen" xml:space="preserve"><value>Show passages open</value></data>
+  <data name="SettingsShowPassageOpenHint" xml:space="preserve"><value>When you look up a passage, show it in full above the answer (up to 4 lines). Turn off to keep it behind “Show passage”.</value></data>
   <data name="SettingsResponseLanguage" xml:space="preserve"><value>Response language</value></data>
   <data name="SettingsResponseLanguageHint" xml:space="preserve"><value>Language for explanations and answers. “Auto” replies in the same language as the selected text. The cloud voice reads whichever language is used.</value></data>
 
@@ -185,9 +202,9 @@
   <data name="SettingsVoiceApiKey" xml:space="preserve"><value>Voice API key</value></data>
   <data name="SettingsVoiceKeyHint" xml:space="preserve"><value>Blank = main key.</value></data>
   <data name="SettingsAutoRead" xml:space="preserve"><value>Read the explanation aloud automatically</value></data>
-  <data name="SettingsAutoReadHint" xml:space="preserve"><value>Speaks each explanation as soon as it finishes — no Hear click needed.</value></data>
+  <data name="SettingsAutoReadHint" xml:space="preserve"><value>Speaks each explanation as soon as it finishes, so there is no need to click Read answer.</value></data>
   <data name="SettingsPrefetch" xml:space="preserve"><value>Prefetch cloud audio for instant playback</value></data>
-  <data name="SettingsPrefetchHint" xml:space="preserve"><value>Synthesizes the audio in the background when the explanation is ready, so Hear starts instantly. Uses a small TTS charge each time.</value></data>
+  <data name="SettingsPrefetchHint" xml:space="preserve"><value>Synthesizes the audio in the background when the explanation is ready, so Read answer starts instantly. Uses a small TTS charge each time.</value></data>
   <data name="SettingsPreviewVoice" xml:space="preserve"><value>Preview voice</value></data>
   <data name="SettingsPreviewSpeech" xml:space="preserve"><value>This is how Clarify will read text aloud.</value></data>
   <data name="SettingsPreviewError" xml:space="preserve"><value>Couldn't play the preview: {0}</value></data>
@@ -288,4 +305,58 @@
   <!-- ===== Snip overlay ===== -->
   <data name="SnipTitle" xml:space="preserve"><value>Screenshot Explain</value></data>
   <data name="SnipHint" xml:space="preserve"><value>Drag to capture. Press Esc to cancel.</value></data>
+  <data name="TrayQuickSearch" xml:space="preserve">
+    <value>Look up…</value>
+  </data>
+  <data name="OverlaySearchName" xml:space="preserve">
+    <value>Look up</value>
+  </data>
+  <data name="OverlaySearchPlaceholder" xml:space="preserve">
+    <value>Type a word or phrase…</value>
+  </data>
+  <data name="OverlaySearchHint" xml:space="preserve">
+    <value>Enter to look up · Esc to close</value>
+  </data>
+  <data name="SettingsQuickSearchHotkey" xml:space="preserve">
+    <value>Quick search shortcut</value>
+  </data>
+  <data name="SettingsSetQuickSearchHotkeyName" xml:space="preserve">
+    <value>Set quick search shortcut</value>
+  </data>
+  <data name="SettingsQuickSearchPosition" xml:space="preserve">
+    <value>Open the search box</value>
+  </data>
+  <data name="SettingsQuickSearchNearMouse" xml:space="preserve">
+    <value>Near the mouse</value>
+  </data>
+  <data name="SettingsQuickSearchTopCenter" xml:space="preserve">
+    <value>Top center of the screen</value>
+  </data>
+  <data name="OverlayLookupTip" xml:space="preserve">
+    <value>Type to look up something else (F2)</value>
+  </data>
+  <data name="OverlayRecent" xml:space="preserve">
+    <value>Recent</value>
+  </data>
+  <data name="OverlayShowPassage" xml:space="preserve">
+    <value>Show passage</value>
+  </data>
+  <data name="OverlayHidePassage" xml:space="preserve">
+    <value>Hide passage</value>
+  </data>
+  <data name="TrayExplainClipboard" xml:space="preserve">
+    <value>Explain copied text</value>
+  </data>
+  <data name="SettingsClipboardHotkey" xml:space="preserve">
+    <value>Explain copied text shortcut</value>
+  </data>
+  <data name="SettingsSetClipboardHotkeyName" xml:space="preserve">
+    <value>Set explain copied text shortcut</value>
+  </data>
+  <data name="OverlayNoSelection" xml:space="preserve">
+    <value>No selected text found. Select some text and press the shortcut again, copy it and press {0}, or type it above.</value>
+  </data>
+  <data name="OverlayNothingCopied" xml:space="preserve">
+    <value>Nothing copied yet. Copy some text and press the shortcut again, or type it above.</value>
+  </data>
 </root>

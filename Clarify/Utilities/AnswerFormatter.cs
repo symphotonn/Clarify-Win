@@ -1,10 +1,9 @@
-using System.Text;
 using System.Text.RegularExpressions;
 
 namespace Clarify.Windows.Utilities;
 
-/// <summary>A run of answer text, bold or regular.</summary>
-public sealed record AnswerSpan(string Text, bool Bold = false);
+/// <summary>A run of answer text: regular, bold, italic, or code.</summary>
+public sealed record AnswerSpan(string Text, bool Bold = false, bool Italic = false, bool Code = false);
 
 /// <summary>One line of a formatted answer. <see cref="SpaceBefore"/> puts an even gap above it
 /// (a new section); <see cref="IsBullet"/> draws it as a list item.</summary>
@@ -45,6 +44,11 @@ public static class AnswerFormatter
         @"^[/\[][^\n]{1,80}[/\]](?:\s*\([^()\n]{1,20}\))?(?:\s*[,;]\s*[/\[][^\n]{1,80}[/\]](?:\s*\([^()\n]{1,20}\))?)*$",
         RegexOptions.Compiled);
 
+    // The word then its pronunciation: "refractory → /rɪˈfræk.tər.i/" (also "->", "—", "–").
+    private static readonly Regex HeadwordPronunciationRegex = new(
+        @"^[^/\[\n:]{1,60}?\s*(?:→|->|—|–)\s*(?<p>[/\[].+)$",
+        RegexOptions.Compiled);
+
     public static FormattedAnswer Format(string? text, bool liftPronunciation = false)
     {
         var paragraphs = new List<AnswerParagraph>();
@@ -65,6 +69,15 @@ public static class AnswerFormatter
             var first = paragraphs.Count == 0;
             var gap = !first && pendingGap;
             pendingGap = false;
+
+            // "word → /ipa/" up front: the word is already in the lookup field; keep the sound.
+            if (liftPronunciation && first && pronunciation is null &&
+                HeadwordPronunciationRegex.Match(line) is { Success: true } headword &&
+                IsPronunciation(headword.Groups["p"].Value))
+            {
+                pronunciation = headword.Groups["p"].Value.Trim();
+                continue;
+            }
 
             var heading = HeadingRegex.Match(line);
             if (heading.Success)
@@ -169,38 +182,38 @@ public static class AnswerFormatter
         return match.Groups["label"].Value.Trim() + colon + (rest.Length > 0 ? " " + rest : string.Empty);
     }
 
-    /// <summary>Splits "**bold**" markers into bold spans. An unmatched marker (common while an
-    /// answer is still streaming in) is dropped rather than shown.</summary>
+    // **bold**, *italic* (not touching a word character, so "2*3*4" stays as it is), `code`.
+    private static readonly Regex InlineRegex = new(
+        @"\*\*(?<bold>.+?)\*\*|(?<![\w*])\*(?<italic>[^\s*](?:[^*\n]*?[^\s*])?)\*(?![\w*])|`(?<code>[^`\n]+)`",
+        RegexOptions.Compiled);
+
+    /// <summary>Turns **bold**, *italic* and `code` markers into styled spans. An unmatched "**"
+    /// (common while an answer is still streaming in) is dropped rather than shown.</summary>
     public static IReadOnlyList<AnswerSpan> ParseInline(string text)
     {
-        var parts = text.Split("**");
-        if (parts.Length == 1)
-            return [new AnswerSpan(text)];
-
         var spans = new List<AnswerSpan>();
-        var balanced = parts.Length % 2 == 1;
-        var plain = new StringBuilder();
-        for (var i = 0; i < parts.Length; i++)
+        var position = 0;
+        foreach (Match match in InlineRegex.Matches(text))
         {
-            var bold = i % 2 == 1 && (balanced || i < parts.Length - 1);
-            if (!bold)
-            {
-                plain.Append(parts[i]);
-                continue;
-            }
-
-            if (plain.Length > 0)
-            {
-                spans.Add(new AnswerSpan(plain.ToString()));
-                plain.Clear();
-            }
-            if (parts[i].Length > 0)
-                spans.Add(new AnswerSpan(parts[i], Bold: true));
+            AddPlain(spans, text[position..match.Index]);
+            if (match.Groups["bold"].Success)
+                spans.Add(new AnswerSpan(match.Groups["bold"].Value, Bold: true));
+            else if (match.Groups["italic"].Success)
+                spans.Add(new AnswerSpan(match.Groups["italic"].Value, Italic: true));
+            else
+                spans.Add(new AnswerSpan(match.Groups["code"].Value, Code: true));
+            position = match.Index + match.Length;
         }
 
-        if (plain.Length > 0)
-            spans.Add(new AnswerSpan(plain.ToString()));
-        return spans;
+        AddPlain(spans, text[position..]);
+        return spans.Count == 0 ? [new AnswerSpan(string.Empty)] : spans;
+    }
+
+    private static void AddPlain(List<AnswerSpan> spans, string text)
+    {
+        text = text.Replace("**", string.Empty);
+        if (text.Length > 0)
+            spans.Add(new AnswerSpan(text));
     }
 
     private static string StripBold(string text) => text.Replace("**", string.Empty);

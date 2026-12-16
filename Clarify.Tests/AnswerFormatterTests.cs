@@ -7,7 +7,7 @@ public sealed class AnswerFormatterTests
 {
     private static string Render(FormattedAnswer answer) => string.Join("|", answer.Paragraphs.Select(p =>
         (p.SpaceBefore ? "^" : "") + (p.IsBullet ? "• " : "") + (p.IsMuted ? "~" : "") +
-        string.Concat(p.Spans.Select(s => s.Bold ? $"<{s.Text}>" : s.Text))));
+        string.Concat(p.Spans.Select(s => s.Bold ? $"<{s.Text}>" : s.Italic ? $"_{s.Text}_" : s.Code ? $"[{s.Text}]" : s.Text))));
 
     [Fact]
     public void LabelledLines_GetBoldLabelsAndEvenGaps()
@@ -38,6 +38,25 @@ public sealed class AnswerFormatterTests
         Assert.Equal("<Meaning:> Skill.", Render(answer));
     }
 
+    [Theory]
+    [InlineData("refractory → /rɪˈfræk.tər.i/")]
+    [InlineData("**refractory** -> /rɪˈfræk.tər.i/")]
+    public void WordThenPronunciation_IsLiftedWithoutTheWord(string firstLine)
+    {
+        var answer = AnswerFormatter.Format(firstLine + "\n\nMeaning: Hard to change.", liftPronunciation: true);
+
+        Assert.Equal("/rɪˈfræk.tər.i/", answer.Pronunciation);
+        Assert.Equal("<Meaning:> Hard to change.", Render(answer));
+    }
+
+    [Fact]
+    public void WordThenSomethingElse_IsLeftInTheAnswer()
+    {
+        var answer = AnswerFormatter.Format("cheap → expensive\nMeaning: Opposites.", liftPronunciation: true);
+
+        Assert.Null(answer.Pronunciation);
+    }
+
     [Fact]
     public void PronunciationLaterInTheAnswer_IsNotLifted()
     {
@@ -64,6 +83,11 @@ public sealed class AnswerFormatterTests
     [InlineData("**Meaning**: Skill.", "<Meaning:> Skill.")]
     [InlineData("It is **very** hard.", "It is <very> hard.")]
     [InlineData("## Summary", "<Summary>")]
+    [InlineData("Say *everywhere* instead.", "Say _everywhere_ instead.")]
+    [InlineData("Call `Dispose()` first.", "Call [Dispose()] first.")]
+    [InlineData("**Fairly formal.** Use *really common*.", "<Fairly formal.> Use _really common_.")]
+    [InlineData("2*3*4 = 24", "2*3*4 = 24")]
+    [InlineData("a * b * c", "a * b * c")]
     [InlineData("意思：能力", "<意思：>能力")]
     public void Markdown_IsRenderedNotShown(string input, string expected)
     {
