@@ -53,17 +53,20 @@
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
+            <!-- Grows with the lookup field when it opens a passage; pin and close stay level with
+                 its first line. -->
             <Border x:Name="TitleBar"
                     Grid.Row="0"
-                    Height="34"
+                    MinHeight="34"
                     Margin="0,0,0,12"
                     Background="Transparent">
-                <DockPanel VerticalAlignment="Center">
+                <DockPanel VerticalAlignment="Top" Margin="0,1,0,1">
                     <Button x:Name="CloseButton"
                             DockPanel.Dock="Right"
                             Style="{StaticResource SubtleButton}"
                             Padding="6,2"
-                            VerticalAlignment="Center"
+                            Margin="0,6,0,0"
+                            VerticalAlignment="Top"
                             AutomationProperties.Name="{x:Static res:Strings.OverlayCloseName}"
                             AutomationProperties.HelpText="{x:Static res:Strings.OverlayCloseHelp}"
                             Click="OnCloseClick">
@@ -73,36 +76,71 @@
                             DockPanel.Dock="Right"
                             Style="{StaticResource SubtleButton}"
                             Padding="6,2"
-                            Margin="0,0,2,0"
-                            VerticalAlignment="Center"
+                            Margin="0,6,2,0"
+                            VerticalAlignment="Top"
                             Focusable="False"
                             Click="OnPinClick">
                         <TextBlock x:Name="PinGlyph" Text="&#xE718;" FontFamily="Segoe MDL2 Assets" FontSize="11" />
                     </Button>
 
                     <!-- The lookup field: shows what is being looked up, and works like a browser's
-                         address bar: click selects it all, type to replace, Enter looks it up. -->
+                         address bar: click selects it all, type to replace, Enter looks it up.
+                         A passage too long for one line opens right here (the chevron), up to a
+                         few lines, so the looked-up text is shown once. The speaker reads it. -->
                     <Border x:Name="LookupField"
                             CornerRadius="7"
                             BorderThickness="1"
                             BorderBrush="{DynamicResource ClarifyDivider}"
                             Background="{DynamicResource ClarifySurface}"
-                            Padding="9,0"
+                            Padding="9,0,4,0"
                             Margin="0,0,8,0"
-                            Height="32"
+                            MinHeight="32"
                             Cursor="IBeam"
                             ToolTip="{x:Static res:Strings.OverlayLookupTip}"
                             PreviewMouseLeftButtonDown="OnLookupFieldMouseDown">
                         <DockPanel>
-                            <TextBlock DockPanel.Dock="Left"
+                            <TextBlock x:Name="LookupIcon"
+                                       DockPanel.Dock="Left"
                                        Text="&#xE721;"
                                        FontFamily="Segoe MDL2 Assets"
                                        FontSize="12"
                                        Foreground="{DynamicResource ClarifyTertiary}"
                                        VerticalAlignment="Center"
                                        Margin="0,0,8,0" />
-                            <Grid VerticalAlignment="Center">
+                            <Button x:Name="PassageToggle"
+                                    DockPanel.Dock="Right"
+                                    Style="{StaticResource SubtleButton}"
+                                    Padding="5,3"
+                                    VerticalAlignment="Center"
+                                    Focusable="False"
+                                    Cursor="Arrow"
+                                    Click="OnPassageToggleClick"
+                                    Visibility="Collapsed">
+                                <TextBlock x:Name="PassageToggleGlyph"
+                                           Text="&#xE70D;"
+                                           FontFamily="Segoe MDL2 Assets"
+                                           FontSize="10"
+                                           VerticalAlignment="Center" />
+                            </Button>
+                            <Button x:Name="SpeakSelectionButton"
+                                    DockPanel.Dock="Right"
+                                    Style="{StaticResource SubtleButton}"
+                                    Padding="5,3"
+                                    VerticalAlignment="Center"
+                                    Focusable="False"
+                                    Cursor="Arrow"
+                                    AutomationProperties.Name="{x:Static res:Strings.OverlaySpeakSelectionName}"
+                                    Click="OnSpeakSelectionClick"
+                                    Visibility="Collapsed">
+                                <TextBlock x:Name="SpeakSelectionGlyph"
+                                           Text="&#xE767;"
+                                           FontFamily="Segoe MDL2 Assets"
+                                           FontSize="{StaticResource FontCaption}"
+                                           VerticalAlignment="Center" />
+                            </Button>
+                            <Grid x:Name="LookupTextArea" VerticalAlignment="Center" Margin="0,0,4,0">
                                 <TextBox x:Name="LookupBox"
+                                         VerticalScrollBarVisibility="Hidden"
                                          Background="Transparent"
                                          BorderThickness="0"
                                          Padding="0"
@@ -158,34 +196,16 @@
                 </StackPanel>
 
                 <DockPanel x:Name="ResultPanel" Visibility="Collapsed">
-                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
                         <!-- Underline tabs, built from the user's enabled modes (see RebuildModeTabs). -->
-                        <StackPanel x:Name="ModeTabsPanel" Orientation="Horizontal" Margin="0,0,0,12" />
+                        <StackPanel x:Name="ModeTabsPanel" Orientation="Horizontal" />
 
-                        <!-- Details line: a speaker to pronounce the looked-up word, its pronunciation
-                             and notes, and Show/Hide passage. -->
-                        <DockPanel>
-                            <Button x:Name="SpeakSelectionButton"
-                                    DockPanel.Dock="Left"
-                                    Style="{StaticResource SubtleButton}"
-                                    Padding="4,2"
-                                    Margin="0,-1,6,0"
-                                    VerticalAlignment="Top"
-                                    AutomationProperties.Name="{x:Static res:Strings.OverlaySpeakSelectionName}"
-                                    Click="OnSpeakSelectionClick"
-                                    Visibility="Collapsed">
-                                <TextBlock x:Name="SpeakSelectionGlyph"
-                                           Text="&#xE767;"
-                                           FontFamily="Segoe MDL2 Assets"
-                                           FontSize="{StaticResource FontCaption}"
-                                           VerticalAlignment="Center" />
-                            </Button>
-                            <controls:SourceTextView x:Name="ResultSource"
-                                                     VerticalAlignment="Top"
-                                                     Margin="0,2,0,0"
-                                                     ShowsPassageElsewhere="True"
-                                                     Visibility="Collapsed" />
-                        </DockPanel>
+                        <!-- Details line: the pronunciation and notes (the passage itself opens in
+                             the lookup field). Collapses when there are none. -->
+                        <controls:SourceTextView x:Name="ResultSource"
+                                                 Margin="0,10,0,0"
+                                                 ShowsPassageElsewhere="True"
+                                                 Visibility="Collapsed" />
                     </StackPanel>
 
                     <!-- Action row and its full-bleed divider sit at the bottom; the explanation fills
@@ -255,28 +275,11 @@
                             Margin="-16,12,-16,0"
                             Visibility="{Binding Visibility, ElementName=ActionRow}" />
 
-                    <!-- The answer area: the open passage (set off by a quote rule), then the answer,
-                         scrolling together under one scroll bar once the window reaches its maximum
-                         height. The shimmer stands in for the answer until the first words arrive. -->
+                    <!-- The answer area, scrolling once the window reaches its maximum height. The
+                         shimmer stands in for the answer until the first words arrive. -->
                     <Grid x:Name="AnswerArea">
                         <ScrollViewer x:Name="ExplanationScroller" VerticalScrollBarVisibility="Auto">
                             <StackPanel x:Name="AnswerContent">
-                                <!-- The first lines of the passage, ending in "…" (all of it on hover),
-                                     so the answer stays in view below it. -->
-                                <Border x:Name="PassageFrame"
-                                        Margin="1,0,0,12"
-                                        Padding="8,0,0,0"
-                                        BorderBrush="{DynamicResource ClarifyDivider}"
-                                        BorderThickness="2,0,0,0"
-                                        Visibility="Collapsed">
-                                    <TextBlock x:Name="PassagePreview"
-                                               TextWrapping="Wrap"
-                                               TextTrimming="WordEllipsis"
-                                               FontFamily="{DynamicResource AppFontFamily}"
-                                               Foreground="{DynamicResource ClarifyBody}"
-                                               FontSize="{DynamicResource OverlayBodySize}"
-                                               ToolTipService.ShowDuration="60000" />
-                                </Border>
                                 <controls:ShimmerControl x:Name="AnswerShimmer"
                                                          Margin="0,4,0,4"
                                                          Visibility="Collapsed" />
