@@ -438,7 +438,9 @@ public sealed class AppViewModel : ObservableObject
 
     /// <summary>"No selected text found", pointing at the ways out: select again, copy and use the
     /// clipboard shortcut, or type the text in the lookup field.</summary>
-    public string NoSelectionMessage => string.Format(Strings.OverlayNoSelection, _settingsManager.ClipboardHotkey.DisplayText);
+    public string NoSelectionMessage => _settingsManager.ClipboardHotkey.IsOff
+        ? Strings.OverlayNoSelectionPlain
+        : string.Format(Strings.OverlayNoSelection, _settingsManager.ClipboardHotkey.DisplayText);
 
     /// <summary>Looks up what the user typed in the quick-search box.</summary>
     public async Task SearchAsync(string text)
@@ -912,7 +914,8 @@ public sealed class AppViewModel : ObservableObject
             _streamingClient.BaseUrl = _settingsManager.BaseUrl;
 
             Logger.Info($"Streaming {mode.Name} response from {context.AppName ?? "unknown"}");
-            var prompt = PromptBuilder.Build(context, mode, _settingsManager.UseContext, _settingsManager.ResponseLanguage);
+            var prompt = PromptBuilder.Build(context, mode, _settingsManager.UseContext, _settingsManager.ResponseLanguage,
+                _settingsManager.AnswerLength);
             CurrentMode = mode;
             Phase = OverlayPhase.LoadingStreaming;
 

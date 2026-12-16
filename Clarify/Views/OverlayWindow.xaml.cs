@@ -1754,6 +1754,13 @@ public partial class OverlayWindow : Window
         RaiseSizePreferencesChanged();
     }
 
+    /// <summary>The text size chosen in Settings (as Ctrl + wheel sets it here).</summary>
+    public void SetTextScale(double scale)
+    {
+        _textScale = Math.Clamp(Math.Round(scale, 1), MinTextScale, MaxTextScale);
+        ApplyTextScale();
+    }
+
     private void ApplyTextScale()
     {
         Resources["OverlayReadingSize"] = Math.Round(ReadingFontSize * _textScale, 1);

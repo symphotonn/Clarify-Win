@@ -6,6 +6,9 @@ namespace Clarify.Windows.Services;
 /// <summary>A newer release than the one running: its version, tag (v1.2.0) and page.</summary>
 public sealed record AvailableUpdate(Version Version, string Tag, string Url);
 
+/// <summary>What a check found: whether GitHub could be asked, and the newer release, if any.</summary>
+public sealed record UpdateCheckResult(bool Succeeded, AvailableUpdate? Update);
+
 /// <summary>Asks GitHub for Clarify's latest release and says whether it is newer than the running
 /// version. Nothing is downloaded or installed, and nothing about the user is sent; any failure
 /// (offline, rate limit) just means "no update known", logged.</summary>
@@ -18,7 +21,12 @@ public sealed class UpdateChecker
 
     public UpdateChecker(HttpClient httpClient) => _httpClient = httpClient;
 
-    public async Task<AvailableUpdate?> CheckAsync(Version current, CancellationToken cancellationToken = default)
+    public async Task<AvailableUpdate?> CheckAsync(Version current, CancellationToken cancellationToken = default) =>
+        (await CheckWithResultAsync(current, cancellationToken)).Update;
+
+    /// <summary>Like <see cref="CheckAsync"/>, but says whether the check itself worked (for "Check
+    /// for updates" in Settings, which reports "up to date" or "couldn't check").</summary>
+    public async Task<UpdateCheckResult> CheckWithResultAsync(Version current, CancellationToken cancellationToken = default)
     {
         try
         {
@@ -30,18 +38,18 @@ public sealed class UpdateChecker
             if (!response.IsSuccessStatusCode)
             {
                 Logger.Info($"Update check: HTTP {(int)response.StatusCode}");
-                return null;
+                return new UpdateCheckResult(false, null);
             }
 
             var json = await response.Content.ReadAsStringAsync(cancellationToken);
             var update = ParseRelease(json, current);
             Logger.Info(update is null ? "Update check: up to date" : $"Update check: {update.Tag} is available");
-            return update;
+            return new UpdateCheckResult(true, update);
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
             Logger.Info($"Update check failed: {ex.Message}");
-            return null;
+            return new UpdateCheckResult(false, null);
         }
     }
 

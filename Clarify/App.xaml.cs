@@ -428,11 +428,19 @@ public partial class App : Application
             return;
         }
 
-        _settingsWindow = new SettingsWindow(_settingsManager!, hotkeys =>
-        {
-            TryRegisterHotkeys(hotkeys);
-            return _hotkeyManager?.FailedBindings ?? [];
-        }, RestartApplication);
+        _settingsWindow = new SettingsWindow(_settingsManager!, new SettingsActions(
+            TryRegisterHotkeys: hotkeys =>
+            {
+                TryRegisterHotkeys(hotkeys);
+                return _hotkeyManager?.FailedBindings ?? [];
+            },
+            RestartApp: RestartApplication,
+            OpenHistory: OpenHistory,
+            ClearHistory: ClearHistoryAsync,
+            ResetWindow: ResetOverlayAsync,
+            ApplyTextScale: scale => _overlayWindow?.SetTextScale(scale),
+            CheckForUpdates: CheckForUpdateNowAsync,
+            Version: RunningVersion().ToString(3)));
         _settingsWindow.Closed += (_, _) => _settingsWindow = null;
         _settingsWindow.Show();
     }
@@ -622,6 +630,48 @@ public partial class App : Application
         var hotkey = _settingsManager?.Hotkey.DisplayText ?? string.Empty;
         var onboarding = new OnboardingWindow(hotkey);
         onboarding.ShowDialog();
+    }
+
+    private async Task ClearHistoryAsync()
+    {
+        if (_historyStore is null) return;
+        await _historyStore.ClearAsync();
+        if (_historyWindow is not null)
+            await _historyWindow.RefreshAsync();
+    }
+
+    /// <summary>"Reset window size and position" in Settings: the default size, and opening next to
+    /// the selection again (not where it was last dragged).</summary>
+    private async Task ResetOverlayAsync()
+    {
+        if (_settingsManager is null) return;
+        await _settingsManager.ResetOverlayPlacementsAsync();
+        await _settingsManager.UpdateAsync(s =>
+        {
+            s.OverlayWidth = 0;
+            s.OverlayHeight = 0;
+        });
+        _overlayWindow?.Hide();
+        _overlayWindow?.ApplySizePreferences(new OverlaySizePreferences(0, 0, _settingsManager.Settings.OverlayTextScale));
+    }
+
+    /// <summary>"Check for updates" in Settings: asks GitHub now, and shows a newer release in the
+    /// tray menu as the daily check does.</summary>
+    private async Task<UpdateCheckResult> CheckForUpdateNowAsync()
+    {
+        if (_updateChecker is null)
+            return new UpdateCheckResult(false, null);
+        var result = await _updateChecker.CheckWithResultAsync(RunningVersion());
+        if (result.Update is { } update)
+        {
+            _availableUpdate = update;
+            if (_updateMenuItem is not null)
+            {
+                _updateMenuItem.Header = string.Format(Strings.TrayUpdateAvailable, update.Tag);
+                _updateMenuItem.Visibility = Visibility.Visible;
+            }
+        }
+        return result;
     }
 
     private async Task ResetOverlayPositionAsync()

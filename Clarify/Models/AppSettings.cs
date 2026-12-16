@@ -46,6 +46,9 @@ public sealed class AppSettings
     /// reads whatever language the text is in, so this also changes what is spoken.</summary>
     public string ResponseLanguage { get; set; } = ResponseLanguages.Auto;
 
+    /// <summary>How much Clarify writes for each lookup (on top of each mode's own length).</summary>
+    public AnswerLength AnswerLength { get; set; } = AnswerLength.Normal;
+
     public List<OverlayPlacementState> OverlayPlacements { get; set; } = [];
 
     /// <summary>Overlay width the user resized it to, in DIPs. 0 = default.</summary>

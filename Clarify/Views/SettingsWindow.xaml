@@ -3,38 +3,99 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:res="clr-namespace:Clarify.Windows.Resources"
         Title="{x:Static res:Strings.SettingsTitle}"
-        Width="620" Height="560"
+        Width="760" Height="640"
+        MinWidth="640" MinHeight="480"
         WindowStartupLocation="CenterScreen"
-        ResizeMode="NoResize"
-        Background="{DynamicResource ClarifyBackground}">
+        Background="{DynamicResource ClarifyPage}">
 
+    <!-- Settings apply as they change (no Save button): switches, lists and sliders at once, text
+         fields when you leave them, shortcuts once pressed. Each page is a column of grouped cards;
+         a row has its label (and a short hint) on the left and its control on the right. -->
     <Window.Resources>
-        <!-- Field label above an input. -->
-        <Style x:Key="FieldLabel" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="{StaticResource FontBody}" />
+        <!-- Page title at the top of each page. -->
+        <Style x:Key="PageTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="{StaticResource FontTitle}" />
             <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="{DynamicResource ClarifyBody}" />
-            <Setter Property="Margin" Value="0,0,0,6" />
+            <Setter Property="Foreground" Value="{DynamicResource ClarifyHeadline}" />
+            <Setter Property="Margin" Value="2,0,0,14" />
         </Style>
 
-        <!-- Caption under a field. -->
-        <Style x:Key="FieldHint" TargetType="TextBlock">
+        <!-- Small heading above a card. -->
+        <Style x:Key="SectionLabel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="{StaticResource FontCaption}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource ClarifyTertiary}" />
+            <Setter Property="Margin" Value="14,18,0,6" />
+        </Style>
+
+        <!-- A group of rows. -->
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource ClarifyCard}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ClarifyHairline}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="10" />
+        </Style>
+
+        <!-- One row in a card. -->
+        <Style x:Key="Row" TargetType="Grid">
+            <Setter Property="Margin" Value="14,11,14,11" />
+            <Setter Property="MinHeight" Value="26" />
+        </Style>
+
+        <!-- The hairline between two rows, inset on the left like the rows' text. -->
+        <Style x:Key="RowDivider" TargetType="Border">
+            <Setter Property="Height" Value="1" />
+            <Setter Property="Margin" Value="14,0,0,0" />
+            <Setter Property="Background" Value="{DynamicResource ClarifyHairline}" />
+        </Style>
+
+        <Style x:Key="RowLabel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="{StaticResource FontBody}" />
+            <Setter Property="Foreground" Value="{DynamicResource ClarifyBody}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+
+        <Style x:Key="RowHint" TargetType="TextBlock">
             <Setter Property="FontSize" Value="{StaticResource FontCaption}" />
             <Setter Property="Foreground" Value="{DynamicResource ClarifyTertiary}" />
             <Setter Property="TextWrapping" Value="Wrap" />
-            <Setter Property="Margin" Value="0,4,0,0" />
+            <Setter Property="Margin" Value="0,2,16,0" />
         </Style>
 
-        <!-- Sidebar nav item. -->
+        <!-- A list or box on the right of a row. -->
+        <Style TargetType="Slider" BasedOn="{StaticResource ThemedSlider}" />
+
+        <Style x:Key="RowCombo" TargetType="ComboBox" BasedOn="{StaticResource ThemedComboBox}">
+            <Setter Property="Width" Value="210" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <!-- A shortcut, shown as a key cap. -->
+        <Style x:Key="KeyCap" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource ClarifySurface}" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Padding" Value="10,4" />
+            <Setter Property="MinWidth" Value="90" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <Style x:Key="KeyCapText" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource ClarifyBody}" />
+            <Setter Property="FontSize" Value="{StaticResource FontBody}" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+        </Style>
+
+        <!-- Sidebar item: an icon and a name. -->
         <Style x:Key="SettingsTab" TargetType="TabItem">
             <Setter Property="Foreground" Value="{DynamicResource ClarifyBody}" />
             <Setter Property="FontSize" Value="{StaticResource FontBody}" />
             <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="TabItem">
-                        <Border x:Name="Root" Background="Transparent" CornerRadius="6"
-                                Padding="12,9" Margin="0,2,8,2" SnapsToDevicePixels="True">
+                        <Border x:Name="Root" Background="Transparent" CornerRadius="7"
+                                Padding="10,7" Margin="0,1,0,1" SnapsToDevicePixels="True">
                             <ContentPresenter ContentSource="Header" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
@@ -51,7 +112,15 @@
             </Setter>
         </Style>
 
-        <!-- Sidebar TabControl: nav rail on the left, content on the right. -->
+        <Style x:Key="TabIcon" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Segoe MDL2 Assets" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Width" Value="18" />
+            <Setter Property="Margin" Value="0,1,9,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <!-- Sidebar on the left, the page on the right. -->
         <Style x:Key="SettingsTabs" TargetType="TabControl">
             <Setter Property="Template">
                 <Setter.Value>
@@ -61,14 +130,19 @@
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0" IsItemsHost="True" Width="138" />
-                            <Border Grid.Column="0" Width="1" HorizontalAlignment="Right"
-                                    Background="{DynamicResource ClarifyDivider}" />
-                            <ContentPresenter Grid.Column="1" Margin="20,0,0,0" ContentSource="SelectedContent" />
+                            <StackPanel Grid.Column="0" IsItemsHost="True" Width="170" Margin="12,16,12,12" />
+                            <ContentPresenter Grid.Column="1" ContentSource="SelectedContent" />
                         </Grid>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
+        </Style>
+
+        <!-- A page: scrolls when it's taller than the window. -->
+        <Style x:Key="Page" TargetType="ScrollViewer">
+            <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
+            <Setter Property="Padding" Value="8,22,28,24" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         </Style>
 
         <!-- "Advanced" disclosure. -->
@@ -76,202 +150,143 @@
             <Setter Property="Foreground" Value="{DynamicResource ClarifyTertiary}" />
             <Setter Property="FontSize" Value="{StaticResource FontCaption}" />
             <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Margin" Value="0,4,0,0" />
+        </Style>
+
+        <!-- Placeholder text over an empty text box. -->
+        <Style x:Key="Placeholder" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="{StaticResource FontBody}" />
+            <Setter Property="Foreground" Value="{DynamicResource ClarifyTertiary}" />
+            <Setter Property="Padding" Value="10,0,0,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+            <Setter Property="Opacity" Value="0.6" />
         </Style>
     </Window.Resources>
 
-    <DockPanel Margin="24" KeyboardNavigation.TabNavigation="Cycle">
+    <TabControl x:Name="SettingsTabs" Style="{StaticResource SettingsTabs}" Background="Transparent" BorderThickness="0"
+                KeyboardNavigation.TabNavigation="Cycle">
 
-        <!-- Title (pinned top) -->
-        <TextBlock DockPanel.Dock="Top"
-                   Text="{x:Static res:Strings.SettingsHeading}"
-                   FontSize="{StaticResource FontTitle}"
-                   FontWeight="SemiBold"
-                   Foreground="{DynamicResource ClarifyHeadline}"
-                   Margin="0,0,0,16" />
-
-        <!-- Action bar (pinned bottom) -->
-        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,16,0,0">
-            <Button Content="{x:Static res:Strings.CommonSave}"
-                    Style="{StaticResource PrimaryButton}"
-                    Padding="16,8"
-                    AutomationProperties.Name="{x:Static res:Strings.SettingsSaveName}"
-                    Click="OnSaveClick" />
-            <Button Content="{x:Static res:Strings.CommonResetDefaults}"
-                    Style="{StaticResource SubtleButton}"
-                    Margin="8,0,0,0"
-                    AutomationProperties.Name="{x:Static res:Strings.SettingsResetName}"
-                    Click="OnResetClick" />
-            <TextBlock x:Name="SavedBanner"
-                       Text="{x:Static res:Strings.CommonSaved}"
-                       Foreground="{DynamicResource ClarifySuccess}"
-                       FontWeight="SemiBold"
-                       VerticalAlignment="Center"
-                       Margin="12,0,0,0"
-                       Visibility="Collapsed" />
-        </StackPanel>
-
-        <!-- Categorized settings -->
-        <TabControl x:Name="SettingsTabs" Style="{StaticResource SettingsTabs}" Background="Transparent" BorderThickness="0">
-
-            <!-- ===================== GENERAL ===================== -->
-            <TabItem Style="{StaticResource SettingsTab}" Header="{x:Static res:Strings.SettingsTabGeneral}">
-                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
-                    <StackPanel>
-                        <CheckBox x:Name="AutoStartCheck"
-                                  Content="{x:Static res:Strings.SettingsStartWithWindows}"
-                                  Foreground="{DynamicResource ClarifyBody}"
-                                  FontSize="{StaticResource FontBody}"
-                                  Checked="OnAutoStartChanged"
-                                  Unchecked="OnAutoStartChanged" />
-                        <CheckBox x:Name="CheckForUpdatesCheck"
-                                  Content="{x:Static res:Strings.SettingsCheckForUpdates}"
-                                  Foreground="{DynamicResource ClarifyBody}"
-                                  FontSize="{StaticResource FontBody}"
-                                  Margin="0,16,0,0" />
-                        <TextBlock Text="{x:Static res:Strings.SettingsCheckForUpdatesHint}"
-                                   Style="{StaticResource FieldHint}"
-                                   Margin="24,4,0,0" />
-                        <CheckBox x:Name="HistoryEnabledCheck"
-                                  Content="{x:Static res:Strings.SettingsSaveHistory}"
-                                  Foreground="{DynamicResource ClarifyBody}"
-                                  FontSize="{StaticResource FontBody}"
-                                  Margin="0,16,0,0" />
-                        <TextBlock Text="{x:Static res:Strings.SettingsSaveHistoryHint}"
-                                   Style="{StaticResource FieldHint}"
-                                   Margin="24,4,0,0" />
-                        <CheckBox x:Name="UseContextCheck"
-                                  Content="{x:Static res:Strings.SettingsUseContext}"
-                                  Foreground="{DynamicResource ClarifyBody}"
-                                  FontSize="{StaticResource FontBody}"
-                                  Margin="0,16,0,0" />
-                        <TextBlock Text="{x:Static res:Strings.SettingsUseContextHint}"
-                                   Style="{StaticResource FieldHint}"
-                                   Margin="24,4,0,0" />
-
-                        <TextBlock Text="{x:Static res:Strings.SettingsResponseLanguage}" Style="{StaticResource FieldLabel}" Margin="0,18,0,0" />
-                        <ComboBox x:Name="ResponseLanguageCombo"
-                                  DisplayMemberPath="DisplayName"
-                                  AutomationProperties.Name="{x:Static res:Strings.SettingsResponseLanguage}" />
-                        <TextBlock Text="{x:Static res:Strings.SettingsResponseLanguageHint}"
-                                   Style="{StaticResource FieldHint}" />
-
-                        <TextBlock Text="{x:Static res:Strings.SettingsDisplayLanguage}" Style="{StaticResource FieldLabel}" Margin="0,18,0,0" />
-                        <ComboBox x:Name="DisplayLanguageCombo"
-                                  DisplayMemberPath="DisplayName"
-                                  AutomationProperties.Name="{x:Static res:Strings.SettingsDisplayLanguage}" />
-                        <TextBlock Text="{x:Static res:Strings.SettingsDisplayLanguageHint}"
-                                   Style="{StaticResource FieldHint}" />
-                    </StackPanel>
-                </ScrollViewer>
-            </TabItem>
-
-            <!-- ===================== AI ===================== -->
-            <TabItem Style="{StaticResource SettingsTab}" Header="{x:Static res:Strings.SettingsTabAI}">
-                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
-                    <StackPanel>
-                        <!-- Provider -->
-                        <StackPanel Margin="0,0,0,16">
-                            <TextBlock Text="{x:Static res:Strings.SettingsProvider}" Style="{StaticResource FieldLabel}" />
-                            <ComboBox x:Name="ProviderCombo"
-                                      DisplayMemberPath="Name"
-                                      SelectionChanged="OnProviderChanged"
-                                      AutomationProperties.Name="{x:Static res:Strings.SettingsProvider}" />
-                            <TextBlock x:Name="ProviderNote" Style="{StaticResource FieldHint}" />
-                        </StackPanel>
-
-                        <!-- API Key -->
-                        <StackPanel Margin="0,0,0,16">
-                            <DockPanel>
-                                <TextBlock x:Name="GetKeyLink"
-                                           DockPanel.Dock="Right"
-                                           FontSize="{StaticResource FontCaption}"
-                                           VerticalAlignment="Bottom"
-                                           Margin="0,0,0,6">
-                                    <Hyperlink Click="OnGetKeyClick"
-                                               Foreground="{DynamicResource ClarifyInfo}"
-                                               AutomationProperties.Name="{x:Static res:Strings.SettingsGetKey}">
-                                        <Run Text="{x:Static res:Strings.SettingsGetKey}" />
-                                    </Hyperlink>
-                                </TextBlock>
-                                <TextBlock Text="{x:Static res:Strings.SettingsApiKey}" Style="{StaticResource FieldLabel}" />
-                            </DockPanel>
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <PasswordBox x:Name="ApiKeyBox"
-                                             Style="{StaticResource ThemedPasswordBox}"
-                                             AutomationProperties.Name="{x:Static res:Strings.SettingsApiKey}" />
-                                <Button x:Name="TestApiKeyButton"
-                                        Grid.Column="1"
-                                        Style="{StaticResource SecondaryButton}"
-                                        Content="{x:Static res:Strings.SettingsTest}"
-                                        Margin="8,0,0,0"
-                                        AutomationProperties.Name="{x:Static res:Strings.SettingsTestApiKeyName}"
-                                        Click="OnTestApiKeyClick" />
+        <!-- ===================== GENERAL ===================== -->
+        <TabItem Style="{StaticResource SettingsTab}">
+            <TabItem.Header>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Style="{StaticResource TabIcon}" Text="&#xE713;" />
+                    <TextBlock Text="{x:Static res:Strings.SettingsTabGeneral}" />
+                </StackPanel>
+            </TabItem.Header>
+            <ScrollViewer Style="{StaticResource Page}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource PageTitle}" Text="{x:Static res:Strings.SettingsTabGeneral}" />
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource RowLabel}" VerticalAlignment="Center" Text="{x:Static res:Strings.SettingsStartWithWindows}" />
+                                <CheckBox x:Name="AutoStartCheck" Grid.Column="1" Style="{StaticResource ToggleSwitch}"
+                                          AutomationProperties.Name="{x:Static res:Strings.SettingsStartWithWindows}"
+                                          Checked="OnAutoStartChanged" Unchecked="OnAutoStartChanged" />
                             </Grid>
-                            <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                                <TextBlock x:Name="ApiKeyHint"
-                                           FontSize="{StaticResource FontCaption}"
-                                           Foreground="{DynamicResource ClarifyTertiary}" />
-                                <TextBlock x:Name="ApiKeyTestResult"
-                                           FontSize="{StaticResource FontCaption}"
-                                           Margin="8,0,0,0"
-                                           AutomationProperties.LiveSetting="Polite"
-                                           Visibility="Collapsed" />
+                            <Border Style="{StaticResource RowDivider}" />
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Style="{StaticResource RowLabel}" Text="{x:Static res:Strings.SettingsDisplayLanguage}" />
+                                    <TextBlock Style="{StaticResource RowHint}" Text="{x:Static res:Strings.SettingsDisplayLanguageHint}" />
+                                </StackPanel>
+                                <ComboBox x:Name="DisplayLanguageCombo" Grid.Column="1" Style="{StaticResource RowCombo}"
+                                          DisplayMemberPath="DisplayName"
+                                          AutomationProperties.Name="{x:Static res:Strings.SettingsDisplayLanguage}" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Style="{StaticResource SectionLabel}" Text="{x:Static res:Strings.SettingsSectionUpdates}" />
+                    <Border Style="{StaticResource Card}">
+                        <Grid Style="{StaticResource Row}">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Style="{StaticResource RowLabel}" Text="{x:Static res:Strings.SettingsCheckForUpdates}" />
+                                <TextBlock Style="{StaticResource RowHint}" Text="{x:Static res:Strings.SettingsCheckForUpdatesHint}" />
                             </StackPanel>
-                        </StackPanel>
+                            <CheckBox x:Name="CheckForUpdatesCheck" Grid.Column="1" Style="{StaticResource ToggleSwitch}"
+                                      AutomationProperties.Name="{x:Static res:Strings.SettingsCheckForUpdates}" />
+                        </Grid>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </TabItem>
 
-                        <!-- Model -->
-                        <StackPanel Margin="0,0,0,8">
-                            <TextBlock Text="{x:Static res:Strings.SettingsModel}" Style="{StaticResource FieldLabel}" />
-                            <Grid>
-                                <TextBox x:Name="ModelBox"
-                                         Style="{StaticResource ThemedTextBox}"
-                                         AutomationProperties.Name="{x:Static res:Strings.SettingsModel}" />
-                                <TextBlock x:Name="ModelPlaceholder"
-                                           Text="gpt-4o-mini"
-                                           FontSize="{StaticResource FontBody}"
-                                           Foreground="{DynamicResource ClarifyTertiary}"
-                                           Padding="10,7"
-                                           IsHitTestVisible="False"
-                                           Opacity="0.5">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock">
-                                            <Setter Property="Visibility" Value="Collapsed" />
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding Text, ElementName=ModelBox}" Value="">
-                                                    <Setter Property="Visibility" Value="Visible" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
+        <!-- ===================== AI ===================== -->
+        <TabItem Style="{StaticResource SettingsTab}">
+            <TabItem.Header>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Style="{StaticResource TabIcon}" Text="&#xE8BD;" />
+                    <TextBlock Text="{x:Static res:Strings.SettingsTabAI}" />
+                </StackPanel>
+            </TabItem.Header>
+            <ScrollViewer Style="{StaticResource Page}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource PageTitle}" Text="{x:Static res:Strings.SettingsTabAI}" />
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <!-- Provider -->
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Style="{StaticResource RowLabel}" Text="{x:Static res:Strings.SettingsProvider}" />
+                                    <TextBlock x:Name="ProviderNote" Style="{StaticResource RowHint}" />
+                                </StackPanel>
+                                <ComboBox x:Name="ProviderCombo" Grid.Column="1" Style="{StaticResource RowCombo}"
+                                          DisplayMemberPath="Name"
+                                          SelectionChanged="OnProviderChanged"
+                                          AutomationProperties.Name="{x:Static res:Strings.SettingsProvider}" />
                             </Grid>
-                        </StackPanel>
+                            <Border Style="{StaticResource RowDivider}" />
 
-                        <!-- Advanced: Base URL -->
-                        <Expander x:Name="ApiAdvancedExpander" Style="{StaticResource AdvancedExpander}" Header="{x:Static res:Strings.CommonAdvanced}">
-                            <StackPanel Margin="0,8,0,0">
-                                <TextBlock Text="{x:Static res:Strings.SettingsApiBaseUrl}" Style="{StaticResource FieldLabel}" />
+                            <!-- API key: the box spans the row (keys are long). -->
+                            <StackPanel Margin="14,11,14,11">
+                                <DockPanel Margin="0,0,0,6">
+                                    <TextBlock x:Name="GetKeyLink" DockPanel.Dock="Right" FontSize="{StaticResource FontCaption}" VerticalAlignment="Bottom">
+                                        <Hyperlink Click="OnGetKeyClick" Foreground="{DynamicResource ClarifyInfo}"
+                                                   AutomationProperties.Name="{x:Static res:Strings.SettingsGetKey}">
+                                            <Run Text="{x:Static res:Strings.SettingsGetKey}" />
+                                        </Hyperlink>
+                                    </TextBlock>
+                                    <TextBlock Style="{StaticResource RowLabel}" Text="{x:Static res:Strings.SettingsApiKey}" />
+                                </DockPanel>
                                 <Grid>
-                                    <TextBox x:Name="BaseUrlBox"
-                                             Style="{StaticResource ThemedTextBox}"
-                                             AutomationProperties.Name="{x:Static res:Strings.SettingsApiBaseUrl}" />
-                                    <TextBlock x:Name="BaseUrlPlaceholder"
-                                               Text="https://api.openai.com/v1"
-                                               FontSize="{StaticResource FontBody}"
-                                               Foreground="{DynamicResource ClarifyTertiary}"
-                                               Padding="10,7"
-                                               IsHitTestVisible="False"
-                                               Opacity="0.5">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                    <PasswordBox x:Name="ApiKeyBox" Style="{StaticResource RoundedPasswordBox}"
+                                                 AutomationProperties.Name="{x:Static res:Strings.SettingsApiKey}" />
+                                    <Button x:Name="TestApiKeyButton" Grid.Column="1" Style="{StaticResource CapsuleButton}"
+                                            Content="{x:Static res:Strings.SettingsTest}" Margin="8,0,0,0"
+                                            AutomationProperties.Name="{x:Static res:Strings.SettingsTestApiKeyName}"
+                                            Click="OnTestApiKeyClick" />
+                                </Grid>
+                                <WrapPanel Margin="0,5,0,0">
+                                    <TextBlock x:Name="ApiKeyHint" Style="{StaticResource RowHint}" Margin="0,0,8,0" />
+                                    <TextBlock x:Name="ApiKeyTestResult" FontSize="{StaticResource FontCaption}"
+                                               AutomationProperties.LiveSetting="Polite" Visibility="Collapsed" />
+                                </WrapPanel>
+                            </StackPanel>
+                            <Border Style="{StaticResource RowDivider}" />
+
+                            <!-- Model -->
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Style="{StaticResource RowLabel}" Text="{x:Static res:Strings.SettingsModel}" />
+                                    <TextBlock Style="{StaticResource RowHint}" Text="{x:Static res:Strings.SettingsModelHint}" />
+                                </StackPanel>
+                                <Grid Grid.Column="1" Width="210" VerticalAlignment="Center">
+                                    <TextBox x:Name="ModelBox" Style="{StaticResource RoundedTextBox}"
+                                             AutomationProperties.Name="{x:Static res:Strings.SettingsModel}" />
+                                    <TextBlock x:Name="ModelPlaceholder" Text="gpt-4o-mini">
                                         <TextBlock.Style>
-                                            <Style TargetType="TextBlock">
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource Placeholder}">
                                                 <Setter Property="Visibility" Value="Collapsed" />
                                                 <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding Text, ElementName=BaseUrlBox}" Value="">
+                                                    <DataTrigger Binding="{Binding Text, ElementName=ModelBox}" Value="">
                                                         <Setter Property="Visibility" Value="Visible" />
                                                     </DataTrigger>
                                                 </Style.Triggers>
@@ -279,73 +294,23 @@
                                         </TextBlock.Style>
                                     </TextBlock>
                                 </Grid>
-                                <TextBlock x:Name="BaseUrlHint"
-                                           Text="{x:Static res:Strings.SettingsBaseUrlHint}"
-                                           Style="{StaticResource FieldHint}" />
-                            </StackPanel>
-                        </Expander>
-                    </StackPanel>
-                </ScrollViewer>
-            </TabItem>
+                            </Grid>
+                            <Border Style="{StaticResource RowDivider}" />
 
-            <!-- ===================== VOICE ===================== -->
-            <TabItem Style="{StaticResource SettingsTab}" Header="{x:Static res:Strings.SettingsTabVoice}">
-                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
-                    <StackPanel>
-                        <TextBlock Text="{x:Static res:Strings.SettingsVoiceIntro}"
-                                   Style="{StaticResource FieldHint}"
-                                   Margin="0,0,0,8" />
-
-                        <RadioButton x:Name="VoiceLocalRadio" GroupName="Voice" Margin="0,0,0,6"
-                                     Content="{x:Static res:Strings.SettingsVoiceLocal}"
-                                     Checked="OnVoiceProviderChanged" />
-                        <RadioButton x:Name="VoiceOpenAiRadio" GroupName="Voice" Margin="0,0,0,12"
-                                     Content="{x:Static res:Strings.SettingsVoiceCloud}"
-                                     Checked="OnVoiceProviderChanged" />
-
-                        <!-- Speed applies to both engines (System.Speech rate / OpenAI speed). -->
-                        <TextBlock Text="{x:Static res:Strings.SettingsVoiceSpeed}" Style="{StaticResource FieldLabel}" />
-                        <Slider x:Name="VoiceRateSlider" Minimum="-10" Maximum="10"
-                                TickFrequency="1" IsSnapToTickEnabled="True"
-                                AutomationProperties.Name="{x:Static res:Strings.SettingsSpeakingSpeedName}"
-                                Margin="0,0,0,12" />
-
-                        <!-- Local (device) voice options -->
-                        <StackPanel x:Name="LocalVoicePanel">
-                            <TextBlock Text="{x:Static res:Strings.SettingsVoiceLabel}" Style="{StaticResource FieldLabel}" />
-                            <ComboBox x:Name="LocalVoiceCombo" Margin="0,0,0,12" />
-                            <TextBlock Text="{x:Static res:Strings.SettingsVolume}" Style="{StaticResource FieldLabel}" />
-                            <Slider x:Name="VoiceVolumeSlider" Minimum="0" Maximum="100"
-                                    TickFrequency="10" IsSnapToTickEnabled="True"
-                                    AutomationProperties.Name="{x:Static res:Strings.SettingsVolume}" />
-                        </StackPanel>
-
-                        <!-- Cloud voice options -->
-                        <StackPanel x:Name="OpenAiVoicePanel" Visibility="Collapsed">
-                            <TextBlock Text="{x:Static res:Strings.SettingsVoiceLabel}" Style="{StaticResource FieldLabel}" />
-                            <ComboBox x:Name="OpenAiVoiceCombo" Margin="0,0,0,12" />
-                            <TextBlock Text="{x:Static res:Strings.SettingsQuality}" Style="{StaticResource FieldLabel}" />
-                            <ComboBox x:Name="OpenAiModelCombo" Margin="0,0,0,4" />
-
-                            <!-- Advanced: separate voice endpoint + key -->
-                            <Expander Style="{StaticResource AdvancedExpander}" Header="{x:Static res:Strings.CommonAdvanced}">
-                                <StackPanel Margin="0,8,0,0">
-                                    <TextBlock Text="{x:Static res:Strings.SettingsVoiceEndpoint}" Style="{StaticResource FieldLabel}" />
+                            <!-- Advanced: the service's address -->
+                            <Expander x:Name="ApiAdvancedExpander" Style="{StaticResource AdvancedExpander}"
+                                      Header="{x:Static res:Strings.CommonAdvanced}" Margin="12,9,14,10">
+                                <StackPanel Margin="2,10,0,2">
+                                    <TextBlock Style="{StaticResource RowLabel}" Text="{x:Static res:Strings.SettingsApiBaseUrl}" Margin="0,0,0,6" />
                                     <Grid>
-                                        <TextBox x:Name="VoiceEndpointBox"
-                                                 Style="{StaticResource ThemedTextBox}"
-                                                 AutomationProperties.Name="{x:Static res:Strings.SettingsVoiceEndpoint}" />
-                                        <TextBlock Text="https://api.openai.com/v1"
-                                                   FontSize="{StaticResource FontBody}"
-                                                   Foreground="{DynamicResource ClarifyTertiary}"
-                                                   Padding="10,7"
-                                                   IsHitTestVisible="False"
-                                                   Opacity="0.5">
+                                        <TextBox x:Name="BaseUrlBox" Style="{StaticResource RoundedTextBox}"
+                                                 AutomationProperties.Name="{x:Static res:Strings.SettingsApiBaseUrl}" />
+                                        <TextBlock x:Name="BaseUrlPlaceholder" Text="https://api.openai.com/v1">
                                             <TextBlock.Style>
-                                                <Style TargetType="TextBlock">
+                                                <Style TargetType="TextBlock" BasedOn="{StaticResource Placeholder}">
                                                     <Setter Property="Visibility" Value="Collapsed" />
                                                     <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding Text, ElementName=VoiceEndpointBox}" Value="">
+                                                        <DataTrigger Binding="{Binding Text, ElementName=BaseUrlBox}" Value="">
                                                             <Setter Property="Visibility" Value="Visible" />
                                                         </DataTrigger>
                                                     </Style.Triggers>
@@ -353,252 +318,538 @@
                                             </TextBlock.Style>
                                         </TextBlock>
                                     </Grid>
-                                    <TextBlock Text="{x:Static res:Strings.SettingsVoiceEndpointHint}"
-                                               Style="{StaticResource FieldHint}"
-                                               Margin="0,4,0,12" />
-
-                                    <TextBlock Text="{x:Static res:Strings.SettingsVoiceApiKey}" Style="{StaticResource FieldLabel}" />
-                                    <PasswordBox x:Name="VoiceKeyBox"
-                                                 Style="{StaticResource ThemedPasswordBox}"
-                                                 AutomationProperties.Name="{x:Static res:Strings.SettingsVoiceApiKey}" />
-                                    <TextBlock Text="{x:Static res:Strings.SettingsVoiceKeyHint}"
-                                               Style="{StaticResource FieldHint}" />
+                                    <TextBlock x:Name="BaseUrlHint" Style="{StaticResource RowHint}" Margin="0,5,0,0"
+                                               Text="{x:Static res:Strings.SettingsBaseUrlHint}" />
                                 </StackPanel>
                             </Expander>
                         </StackPanel>
+                    </Border>
 
-                        <CheckBox x:Name="AutoReadCheck"
-                                  Content="{x:Static res:Strings.SettingsAutoRead}"
-                                  Foreground="{DynamicResource ClarifyBody}"
-                                  FontSize="{StaticResource FontBody}"
-                                  Margin="0,16,0,0" />
-                        <TextBlock Text="{x:Static res:Strings.SettingsAutoReadHint}"
-                                   Style="{StaticResource FieldHint}"
-                                   Margin="24,4,0,0" />
-                        <CheckBox x:Name="PrefetchVoiceCheck"
-                                  Content="{x:Static res:Strings.SettingsPrefetch}"
-                                  Foreground="{DynamicResource ClarifyBody}"
-                                  FontSize="{StaticResource FontBody}"
-                                  Margin="0,16,0,0" />
-                        <TextBlock Text="{x:Static res:Strings.SettingsPrefetchHint}"
-                                   Style="{StaticResource FieldHint}"
-                                   Margin="24,4,0,0" />
-
-                        <Button x:Name="PreviewVoiceButton"
-                                Content="{x:Static res:Strings.SettingsPreviewVoice}"
-                                Style="{StaticResource SecondaryButton}"
-                                HorizontalAlignment="Left"
-                                Margin="0,16,0,0"
-                                AutomationProperties.Name="{x:Static res:Strings.SettingsPreviewVoice}"
-                                Click="OnPreviewVoiceClick" />
-                    </StackPanel>
-                </ScrollViewer>
-            </TabItem>
-
-            <!-- ===================== MODES ===================== -->
-            <TabItem Style="{StaticResource SettingsTab}" Header="{x:Static res:Strings.SettingsTabModes}">
-                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
-                    <StackPanel>
-                        <TextBlock Text="{x:Static res:Strings.SettingsModesIntro}"
-                                   Style="{StaticResource FieldHint}"
-                                   Margin="0,0,0,8" />
-                        <Button Content="{x:Static res:Strings.SettingsManageModes}"
-                                Style="{StaticResource SecondaryButton}"
-                                HorizontalAlignment="Left"
-                                AutomationProperties.Name="{x:Static res:Strings.SettingsManageModesName}"
-                                Click="OnManageModesClick" />
-                    </StackPanel>
-                </ScrollViewer>
-            </TabItem>
-
-            <!-- ===================== SHORTCUTS ===================== -->
-            <TabItem Style="{StaticResource SettingsTab}" Header="{x:Static res:Strings.SettingsTabShortcuts}">
-                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
-                    <StackPanel>
-                        <TextBlock Text="{x:Static res:Strings.SettingsTextHotkey}" Style="{StaticResource FieldLabel}" />
-                        <StackPanel Orientation="Horizontal">
-                            <Border Background="{DynamicResource ClarifySurface}"
-                                    CornerRadius="4"
-                                    Padding="12,6"
-                                    BorderBrush="{DynamicResource ClarifyDivider}"
-                                    BorderThickness="1">
-                                <TextBlock x:Name="HotkeyDisplay"
-                                           Foreground="{DynamicResource ClarifyBody}"
-                                           FontSize="{StaticResource FontBody}"
-                                           FontFamily="Consolas" />
-                            </Border>
-                            <Button x:Name="SetHotkeyButton"
-                                    Style="{StaticResource SecondaryButton}"
-                                    Content="{x:Static res:Strings.CommonSet}"
-                                    Margin="8,0,0,0"
-                                    AutomationProperties.Name="{x:Static res:Strings.SettingsSetTextHotkeyName}"
-                                    Click="OnSetHotkeyClick" />
-                        </StackPanel>
-                        <TextBlock x:Name="HotkeyCapture"
-                                   FontSize="{StaticResource FontCaption}"
-                                   Foreground="{DynamicResource ClarifyTertiary}"
-                                   Margin="0,4,0,0"
-                                   Visibility="Collapsed"
-                                   Text="{x:Static res:Strings.SettingsPressKeys}" />
-                        <TextBlock x:Name="HotkeyError"
-                                   FontSize="{StaticResource FontCaption}"
-                                   Foreground="{DynamicResource ClarifyError}"
-                                   Margin="0,4,0,0"
-                                   AutomationProperties.LiveSetting="Assertive"
-                                   Visibility="Collapsed" />
-
-                        <TextBlock Text="{x:Static res:Strings.SettingsScreenshotHotkey}" Style="{StaticResource FieldLabel}" Margin="0,14,0,6" />
-                        <StackPanel Orientation="Horizontal">
-                            <Border Background="{DynamicResource ClarifySurface}"
-                                    CornerRadius="4"
-                                    Padding="12,6"
-                                    BorderBrush="{DynamicResource ClarifyDivider}"
-                                    BorderThickness="1">
-                                <TextBlock x:Name="ScreenshotHotkeyDisplay"
-                                           Foreground="{DynamicResource ClarifyBody}"
-                                           FontSize="{StaticResource FontBody}"
-                                           FontFamily="Consolas" />
-                            </Border>
-                            <Button x:Name="SetScreenshotHotkeyButton"
-                                    Style="{StaticResource SecondaryButton}"
-                                    Content="{x:Static res:Strings.CommonSet}"
-                                    Margin="8,0,0,0"
-                                    AutomationProperties.Name="{x:Static res:Strings.SettingsSetScreenshotHotkeyName}"
-                                    Click="OnSetScreenshotHotkeyClick" />
-                        </StackPanel>
-                        <TextBlock x:Name="ScreenshotHotkeyCapture"
-                                   FontSize="{StaticResource FontCaption}"
-                                   Foreground="{DynamicResource ClarifyTertiary}"
-                                   Margin="0,4,0,0"
-                                   Visibility="Collapsed"
-                                   Text="{x:Static res:Strings.SettingsPressKeys}" />
-                        <TextBlock x:Name="ScreenshotHotkeyError"
-                                   FontSize="{StaticResource FontCaption}"
-                                   Foreground="{DynamicResource ClarifyError}"
-                                   Margin="0,4,0,0"
-                                   AutomationProperties.LiveSetting="Assertive"
-                                   Visibility="Collapsed" />
-
-                        <TextBlock Text="{x:Static res:Strings.SettingsQuickSearchHotkey}" Style="{StaticResource FieldLabel}" Margin="0,14,0,6" />
-                        <StackPanel Orientation="Horizontal">
-                            <Border Background="{DynamicResource ClarifySurface}"
-                                    CornerRadius="4"
-                                    Padding="12,6"
-                                    BorderBrush="{DynamicResource ClarifyDivider}"
-                                    BorderThickness="1">
-                                <TextBlock x:Name="QuickSearchHotkeyDisplay"
-                                           Foreground="{DynamicResource ClarifyBody}"
-                                           FontSize="{StaticResource FontBody}"
-                                           FontFamily="Consolas" />
-                            </Border>
-                            <Button x:Name="SetQuickSearchHotkeyButton"
-                                    Style="{StaticResource SecondaryButton}"
-                                    Content="{x:Static res:Strings.CommonSet}"
-                                    Margin="8,0,0,0"
-                                    AutomationProperties.Name="{x:Static res:Strings.SettingsSetQuickSearchHotkeyName}"
-                                    Click="OnSetQuickSearchHotkeyClick" />
-                        </StackPanel>
-                        <TextBlock x:Name="QuickSearchHotkeyCapture"
-                                   FontSize="{StaticResource FontCaption}"
-                                   Foreground="{DynamicResource ClarifyTertiary}"
-                                   Margin="0,4,0,0"
-                                   Visibility="Collapsed"
-                                   Text="{x:Static res:Strings.SettingsPressKeys}" />
-                        <TextBlock x:Name="QuickSearchHotkeyError"
-                                   FontSize="{StaticResource FontCaption}"
-                                   Foreground="{DynamicResource ClarifyError}"
-                                   Margin="0,4,0,0"
-                                   AutomationProperties.LiveSetting="Assertive"
-                                   Visibility="Collapsed" />
-
-                        <TextBlock Text="{x:Static res:Strings.SettingsQuickSearchPosition}" Style="{StaticResource FieldLabel}" Margin="0,14,0,6" />
-                        <StackPanel Orientation="Horizontal">
-                            <RadioButton x:Name="QuickSearchNearMouse" GroupName="QuickSearchPosition" Margin="0,0,16,0"
-                                         Foreground="{DynamicResource ClarifyBody}"
-                                         Content="{x:Static res:Strings.SettingsQuickSearchNearMouse}" />
-                            <RadioButton x:Name="QuickSearchTopCenter" GroupName="QuickSearchPosition"
-                                         Foreground="{DynamicResource ClarifyBody}"
-                                         Content="{x:Static res:Strings.SettingsQuickSearchTopCenter}" />
-                        </StackPanel>
-
-                        <TextBlock Text="{x:Static res:Strings.SettingsClipboardHotkey}" Style="{StaticResource FieldLabel}" Margin="0,14,0,6" />
-                        <StackPanel Orientation="Horizontal">
-                            <Border Background="{DynamicResource ClarifySurface}"
-                                    CornerRadius="4"
-                                    Padding="12,6"
-                                    BorderBrush="{DynamicResource ClarifyDivider}"
-                                    BorderThickness="1">
-                                <TextBlock x:Name="ClipboardHotkeyDisplay"
-                                           Foreground="{DynamicResource ClarifyBody}"
-                                           FontSize="{StaticResource FontBody}"
-                                           FontFamily="Consolas" />
-                            </Border>
-                            <Button x:Name="SetClipboardHotkeyButton"
-                                    Style="{StaticResource SecondaryButton}"
-                                    Content="{x:Static res:Strings.CommonSet}"
-                                    Margin="8,0,0,0"
-                                    AutomationProperties.Name="{x:Static res:Strings.SettingsSetClipboardHotkeyName}"
-                                    Click="OnSetClipboardHotkeyClick" />
-                        </StackPanel>
-                        <TextBlock x:Name="ClipboardHotkeyCapture"
-                                   FontSize="{StaticResource FontCaption}"
-                                   Foreground="{DynamicResource ClarifyTertiary}"
-                                   Margin="0,4,0,0"
-                                   Visibility="Collapsed"
-                                   Text="{x:Static res:Strings.SettingsPressKeys}" />
-                        <TextBlock x:Name="ClipboardHotkeyError"
-                                   FontSize="{StaticResource FontCaption}"
-                                   Foreground="{DynamicResource ClarifyError}"
-                                   Margin="0,4,0,0"
-                                   AutomationProperties.LiveSetting="Assertive"
-                                   Visibility="Collapsed" />
-                    </StackPanel>
-                </ScrollViewer>
-            </TabItem>
-
-            <!-- ===================== APPEARANCE ===================== -->
-            <TabItem Style="{StaticResource SettingsTab}" Header="{x:Static res:Strings.SettingsTabAppearance}">
-                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
-                    <StackPanel>
-                        <TextBlock Text="{x:Static res:Strings.SettingsTheme}" Style="{StaticResource FieldLabel}" />
-                        <WrapPanel>
-                            <RadioButton x:Name="ThemeSystem" GroupName="Theme" Margin="0,0,16,8"
-                                         Foreground="{DynamicResource ClarifyBody}"
-                                         AutomationProperties.Name="{x:Static res:Strings.ThemeSystemName}">
-                                <StackPanel Orientation="Horizontal">
-                                    <Ellipse Width="12" Height="12" Fill="#1C1C1C" Stroke="#555" StrokeThickness="1" Margin="0,0,6,0" />
-                                    <TextBlock Text="{x:Static res:Strings.ThemeSystem}" />
+                    <TextBlock Style="{StaticResource SectionLabel}" Text="{x:Static res:Strings.SettingsSectionAnswers}" />
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Style="{StaticResource RowLabel}" Text="{x:Static res:Strings.SettingsAnswerLength}" />
+                                    <TextBlock Style="{StaticResource RowHint}" Text="{x:Static res:Strings.SettingsAnswerLengthHint}" />
                                 </StackPanel>
-                            </RadioButton>
-                            <RadioButton x:Name="ThemeLight" GroupName="Theme" Margin="0,0,16,8"
-                                         Foreground="{DynamicResource ClarifyBody}"
-                                         AutomationProperties.Name="{x:Static res:Strings.ThemeLightName}">
-                                <StackPanel Orientation="Horizontal">
-                                    <Ellipse Width="12" Height="12" Fill="#F5F5F7" Stroke="#CCC" StrokeThickness="1" Margin="0,0,6,0" />
-                                    <TextBlock Text="{x:Static res:Strings.ThemeLight}" />
+                                <ComboBox x:Name="AnswerLengthCombo" Grid.Column="1" Style="{StaticResource RowCombo}"
+                                          DisplayMemberPath="Name"
+                                          AutomationProperties.Name="{x:Static res:Strings.SettingsAnswerLength}" />
+                            </Grid>
+                            <Border Style="{StaticResource RowDivider}" />
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Style="{StaticResource RowLabel}" Text="{x:Static res:Strings.SettingsResponseLanguage}" />
+                                    <TextBlock Style="{StaticResource RowHint}" Text="{x:Static res:Strings.SettingsResponseLanguageHint}" />
                                 </StackPanel>
-                            </RadioButton>
-                            <RadioButton x:Name="ThemeDarkViolet" GroupName="Theme" Margin="0,0,16,8"
-                                         Foreground="{DynamicResource ClarifyBody}"
-                                         AutomationProperties.Name="{x:Static res:Strings.ThemeDarkVioletName}">
-                                <StackPanel Orientation="Horizontal">
-                                    <Ellipse Width="12" Height="12" Fill="#7F5AF0" Margin="0,0,6,0" />
-                                    <TextBlock Text="{x:Static res:Strings.ThemeDarkViolet}" />
+                                <ComboBox x:Name="ResponseLanguageCombo" Grid.Column="1" Style="{StaticResource RowCombo}"
+                                          DisplayMemberPath="DisplayName"
+                                          AutomationProperties.Name="{x:Static res:Strings.SettingsResponseLanguage}" />
+                            </Grid>
+                            <Border Style="{StaticResource RowDivider}" />
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Style="{StaticResource RowLabel}" Text="{x:Static res:Strings.SettingsUseContext}" />
+                                    <TextBlock Style="{StaticResource RowHint}" Text="{x:Static res:Strings.SettingsUseContextHint}" />
                                 </StackPanel>
-                            </RadioButton>
-                            <RadioButton x:Name="ThemeWarmCream" GroupName="Theme" Margin="0,0,0,8"
-                                         Foreground="{DynamicResource ClarifyBody}"
-                                         AutomationProperties.Name="{x:Static res:Strings.ThemeWarmCreamName}">
-                                <StackPanel Orientation="Horizontal">
-                                    <Ellipse Width="12" Height="12" Fill="#F582AE" Margin="0,0,6,0" />
-                                    <TextBlock Text="{x:Static res:Strings.ThemeWarmCream}" />
-                                </StackPanel>
-                            </RadioButton>
-                        </WrapPanel>
-                    </StackPanel>
-                </ScrollViewer>
-            </TabItem>
+                                <CheckBox x:Name="UseContextCheck" Grid.Column="1" Style="{StaticResource ToggleSwitch}"
+                                          AutomationProperties.Name="{x:Static res:Strings.SettingsUseContext}" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </TabItem>
 
-        </TabControl>
-    </DockPanel>
+        <!-- ===================== APPEARANCE ===================== -->
+        <TabItem Style="{StaticResource SettingsTab}">
+            <TabItem.Header>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Style="{StaticResource TabIcon}" Text="&#xE790;" />
+                    <TextBlock Text="{x:Static res:Strings.SettingsTabAppearance}" />
+                </StackPanel>
+            </TabItem.Header>
+            <ScrollViewer Style="{StaticResource Page}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource PageTitle}" Text="{x:Static res:Strings.SettingsTabAppearance}" />
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <!-- Theme -->
+                            <StackPanel Margin="14,11,14,9">
+                                <TextBlock Style="{StaticResource RowLabel}" Text="{x:Static res:Strings.SettingsTheme}" Margin="0,0,0,8" />
+                                <WrapPanel>
+                                    <RadioButton x:Name="ThemeSystem" GroupName="Theme" Margin="0,0,18,4" Foreground="{DynamicResource ClarifyBody}"
+                                                 AutomationProperties.Name="{x:Static res:Strings.ThemeSystemName}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Ellipse Width="12" Height="12" Stroke="#888" StrokeThickness="1" Margin="0,0,6,0">
+                                                <Ellipse.Fill>
+                                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                                        <GradientStop Color="#FBFBFC" Offset="0.5" />
+                                                        <GradientStop Color="#1E1E20" Offset="0.5" />
+                                                    </LinearGradientBrush>
+                                                </Ellipse.Fill>
+                                            </Ellipse>
+                                            <TextBlock Text="{x:Static res:Strings.ThemeSystem}" />
+                                        </StackPanel>
+                                    </RadioButton>
+                                    <RadioButton x:Name="ThemeLight" GroupName="Theme" Margin="0,0,18,4" Foreground="{DynamicResource ClarifyBody}"
+                                                 AutomationProperties.Name="{x:Static res:Strings.ThemeLightName}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Ellipse Width="12" Height="12" Fill="#FBFBFC" Stroke="#BBB" StrokeThickness="1" Margin="0,0,6,0" />
+                                            <TextBlock Text="{x:Static res:Strings.ThemeLight}" />
+                                        </StackPanel>
+                                    </RadioButton>
+                                    <RadioButton x:Name="ThemeDarkViolet" GroupName="Theme" Margin="0,0,18,4" Foreground="{DynamicResource ClarifyBody}"
+                                                 AutomationProperties.Name="{x:Static res:Strings.ThemeDarkVioletName}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Ellipse Width="12" Height="12" Fill="#7F5AF0" Margin="0,0,6,0" />
+                                            <TextBlock Text="{x:Static res:Strings.ThemeDarkViolet}" />
+                                        </StackPanel>
+                                    </RadioButton>
+                                    <RadioButton x:Name="ThemeWarmCream" GroupName="Theme" Margin="0,0,0,4" Foreground="{DynamicResource ClarifyBody}"
+                                                 AutomationProperties.Name="{x:Static res:Strings.ThemeWarmCreamName}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Ellipse Width="12" Height="12" Fill="#F582AE" Margin="0,0,6,0" />
+                                            <TextBlock Text="{x:Static res:Strings.ThemeWarmCream}" />
+                                        </StackPanel>
+                                    </RadioButton>
+                                </WrapPanel>
+                            </StackPanel>
+                            <Border Style="{StaticResource RowDivider}" />
+
+                            <!-- Text size, with a sample at that size -->
+                            <StackPanel Margin="14,11,14,13">
+                                <DockPanel>
+                                    <TextBlock x:Name="TextSizeValue" DockPanel.Dock="Right" Style="{StaticResource RowHint}" Margin="0" VerticalAlignment="Center" />
+                                    <StackPanel>
+                                        <TextBlock Style="{StaticResource RowLabel}" Text="{x:Static res:Strings.SettingsTextSize}" />
+                                        <TextBlock Style="{StaticResource RowHint}" Text="{x:Static res:Strings.SettingsTextSizeHint}" />
+                                    </StackPanel>
+                                </DockPanel>
+                                <DockPanel Margin="0,10,0,0">
+                                    <TextBlock DockPanel.Dock="Left" Text="A" FontSize="11" Foreground="{DynamicResource ClarifyTertiary}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                    <TextBlock DockPanel.Dock="Right" Text="A" FontSize="17" Foreground="{DynamicResource ClarifyTertiary}" VerticalAlignment="Center" Margin="10,0,0,0" />
+                                    <Slider x:Name="TextSizeSlider" Minimum="80" Maximum="160" TickFrequency="10"
+                                            IsSnapToTickEnabled="True" VerticalAlignment="Center"
+                                            AutomationProperties.Name="{x:Static res:Strings.SettingsTextSize}" />
+                                </DockPanel>
+                                <Border Background="{DynamicResource ClarifyBackground}" BorderBrush="{DynamicResource ClarifyHairline}"
+                                        BorderThickness="1" CornerRadius="8" Padding="12,10" Margin="0,10,0,0">
+                                    <TextBlock x:Name="TextSizePreview" TextWrapping="Wrap" Foreground="{DynamicResource ClarifyBody}" LineHeight="21">
+                                        <Run Text="{x:Static res:Strings.SettingsTextSizeSampleLabel}" FontWeight="SemiBold" />
+                                        <Run Text="{x:Static res:Strings.SettingsTextSizeSample}" />
+                                    </TextBlock>
+                                </Border>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Style="{StaticResource SectionLabel}" Text="{x:Static res:Strings.SettingsSectionWindow}" />
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource RowLabel}" VerticalAlignment="Center" Text="{x:Static res:Strings.SettingsQuickSearchPosition}" />
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <RadioButton x:Name="QuickSearchNearMouse" GroupName="QuickSearchPosition" Margin="0,0,14,0"
+                                                 Foreground="{DynamicResource ClarifyBody}" Content="{x:Static res:Strings.SettingsQuickSearchNearMouse}" />
+                                    <RadioButton x:Name="QuickSearchTopCenter" GroupName="QuickSearchPosition"
+                                                 Foreground="{DynamicResource ClarifyBody}" Content="{x:Static res:Strings.SettingsQuickSearchTopCenter}" />
+                                </StackPanel>
+                            </Grid>
+                            <Border Style="{StaticResource RowDivider}" />
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Style="{StaticResource RowLabel}" Text="{x:Static res:Strings.SettingsResetWindow}" />
+                                    <TextBlock x:Name="ResetWindowHint" Style="{StaticResource RowHint}" Text="{x:Static res:Strings.SettingsResetWindowHint}" />
+                                </StackPanel>
+                                <Button x:Name="ResetWindowButton" Grid.Column="1" Style="{StaticResource CapsuleButton}" VerticalAlignment="Center"
+                                        Content="{x:Static res:Strings.SettingsReset}" Click="OnResetWindowClick"
+                                        AutomationProperties.Name="{x:Static res:Strings.SettingsResetWindow}" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </TabItem>
+
+        <!-- ===================== VOICE ===================== -->
+        <TabItem Style="{StaticResource SettingsTab}">
+            <TabItem.Header>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Style="{StaticResource TabIcon}" Text="&#xE767;" />
+                    <TextBlock Text="{x:Static res:Strings.SettingsTabVoice}" />
+                </StackPanel>
+            </TabItem.Header>
+            <ScrollViewer Style="{StaticResource Page}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource PageTitle}" Text="{x:Static res:Strings.SettingsTabVoice}" />
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <StackPanel Margin="14,11,14,11">
+                                <TextBlock Style="{StaticResource RowLabel}" Text="{x:Static res:Strings.SettingsVoiceLabel}" />
+                                <TextBlock Style="{StaticResource RowHint}" Text="{x:Static res:Strings.SettingsVoiceIntro}" Margin="0,2,0,8" />
+                                <RadioButton x:Name="VoiceLocalRadio" GroupName="Voice" Margin="0,0,0,6" Foreground="{DynamicResource ClarifyBody}"
+                                             Content="{x:Static res:Strings.SettingsVoiceLocal}" Checked="OnVoiceProviderChanged" />
+                                <RadioButton x:Name="VoiceOpenAiRadio" GroupName="Voice" Foreground="{DynamicResource ClarifyBody}"
+                                             Content="{x:Static res:Strings.SettingsVoiceCloud}" Checked="OnVoiceProviderChanged" />
+                            </StackPanel>
+                            <Border Style="{StaticResource RowDivider}" />
+
+                            <!-- Speed applies to both engines. -->
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource RowLabel}" VerticalAlignment="Center" Text="{x:Static res:Strings.SettingsVoiceSpeed}" />
+                                <Slider x:Name="VoiceRateSlider" Grid.Column="1" Width="210" Minimum="-10" Maximum="10"
+                                        TickFrequency="1" IsSnapToTickEnabled="True" VerticalAlignment="Center"
+                                        AutomationProperties.Name="{x:Static res:Strings.SettingsSpeakingSpeedName}" />
+                            </Grid>
+
+                            <!-- This device's voices -->
+                            <StackPanel x:Name="LocalVoicePanel">
+                                <Border Style="{StaticResource RowDivider}" />
+                                <Grid Style="{StaticResource Row}">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                    <TextBlock Style="{StaticResource RowLabel}" VerticalAlignment="Center" Text="{x:Static res:Strings.SettingsVoiceLabel}" />
+                                    <ComboBox x:Name="LocalVoiceCombo" Grid.Column="1" Style="{StaticResource RowCombo}"
+                                              AutomationProperties.Name="{x:Static res:Strings.SettingsVoiceLabel}" />
+                                </Grid>
+                                <Border Style="{StaticResource RowDivider}" />
+                                <Grid Style="{StaticResource Row}">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                    <TextBlock Style="{StaticResource RowLabel}" VerticalAlignment="Center" Text="{x:Static res:Strings.SettingsVolume}" />
+                                    <Slider x:Name="VoiceVolumeSlider" Grid.Column="1" Width="210" Minimum="0" Maximum="100"
+                                            TickFrequency="10" IsSnapToTickEnabled="True" VerticalAlignment="Center"
+                                            AutomationProperties.Name="{x:Static res:Strings.SettingsVolume}" />
+                                </Grid>
+                            </StackPanel>
+
+                            <!-- Cloud voices -->
+                            <StackPanel x:Name="OpenAiVoicePanel" Visibility="Collapsed">
+                                <Border Style="{StaticResource RowDivider}" />
+                                <Grid Style="{StaticResource Row}">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                    <TextBlock Style="{StaticResource RowLabel}" VerticalAlignment="Center" Text="{x:Static res:Strings.SettingsVoiceLabel}" />
+                                    <ComboBox x:Name="OpenAiVoiceCombo" Grid.Column="1" Style="{StaticResource RowCombo}"
+                                              AutomationProperties.Name="{x:Static res:Strings.SettingsVoiceLabel}" />
+                                </Grid>
+                                <Border Style="{StaticResource RowDivider}" />
+                                <Grid Style="{StaticResource Row}">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                    <TextBlock Style="{StaticResource RowLabel}" VerticalAlignment="Center" Text="{x:Static res:Strings.SettingsQuality}" />
+                                    <ComboBox x:Name="OpenAiModelCombo" Grid.Column="1" Style="{StaticResource RowCombo}"
+                                              AutomationProperties.Name="{x:Static res:Strings.SettingsQuality}" />
+                                </Grid>
+                                <Border Style="{StaticResource RowDivider}" />
+                                <Expander Style="{StaticResource AdvancedExpander}" Header="{x:Static res:Strings.CommonAdvanced}" Margin="12,9,14,10">
+                                    <StackPanel Margin="2,10,0,2">
+                                        <TextBlock Style="{StaticResource RowLabel}" Text="{x:Static res:Strings.SettingsVoiceEndpoint}" Margin="0,0,0,6" />
+                                        <Grid>
+                                            <TextBox x:Name="VoiceEndpointBox" Style="{StaticResource RoundedTextBox}"
+                                                     AutomationProperties.Name="{x:Static res:Strings.SettingsVoiceEndpoint}" />
+                                            <TextBlock Text="https://api.openai.com/v1">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock" BasedOn="{StaticResource Placeholder}">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding Text, ElementName=VoiceEndpointBox}" Value="">
+                                                                <Setter Property="Visibility" Value="Visible" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </Grid>
+                                        <TextBlock Style="{StaticResource RowHint}" Margin="0,5,0,12" Text="{x:Static res:Strings.SettingsVoiceEndpointHint}" />
+                                        <TextBlock Style="{StaticResource RowLabel}" Text="{x:Static res:Strings.SettingsVoiceApiKey}" Margin="0,0,0,6" />
+                                        <PasswordBox x:Name="VoiceKeyBox" Style="{StaticResource RoundedPasswordBox}"
+                                                     AutomationProperties.Name="{x:Static res:Strings.SettingsVoiceApiKey}" />
+                                        <TextBlock Style="{StaticResource RowHint}" Margin="0,5,0,0" Text="{x:Static res:Strings.SettingsVoiceKeyHint}" />
+                                    </StackPanel>
+                                </Expander>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource Card}" Margin="0,16,0,0">
+                        <StackPanel>
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Style="{StaticResource RowLabel}" Text="{x:Static res:Strings.SettingsAutoRead}" />
+                                    <TextBlock Style="{StaticResource RowHint}" Text="{x:Static res:Strings.SettingsAutoReadHint}" />
+                                </StackPanel>
+                                <CheckBox x:Name="AutoReadCheck" Grid.Column="1" Style="{StaticResource ToggleSwitch}"
+                                          AutomationProperties.Name="{x:Static res:Strings.SettingsAutoRead}" />
+                            </Grid>
+                            <Border Style="{StaticResource RowDivider}" />
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Style="{StaticResource RowLabel}" Text="{x:Static res:Strings.SettingsPrefetch}" />
+                                    <TextBlock Style="{StaticResource RowHint}" Text="{x:Static res:Strings.SettingsPrefetchHint}" />
+                                </StackPanel>
+                                <CheckBox x:Name="PrefetchVoiceCheck" Grid.Column="1" Style="{StaticResource ToggleSwitch}"
+                                          AutomationProperties.Name="{x:Static res:Strings.SettingsPrefetch}" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <Button x:Name="PreviewVoiceButton" Style="{StaticResource CapsuleButton}" HorizontalAlignment="Left" Margin="0,14,0,0"
+                            Content="{x:Static res:Strings.SettingsPreviewVoice}"
+                            AutomationProperties.Name="{x:Static res:Strings.SettingsPreviewVoice}"
+                            Click="OnPreviewVoiceClick" />
+                </StackPanel>
+            </ScrollViewer>
+        </TabItem>
+
+        <!-- ===================== MODES ===================== -->
+        <TabItem Style="{StaticResource SettingsTab}">
+            <TabItem.Header>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Style="{StaticResource TabIcon}" Text="&#xE8FD;" />
+                    <TextBlock Text="{x:Static res:Strings.SettingsTabModes}" />
+                </StackPanel>
+            </TabItem.Header>
+            <ScrollViewer Style="{StaticResource Page}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource PageTitle}" Text="{x:Static res:Strings.SettingsTabModes}" />
+                    <Border Style="{StaticResource Card}">
+                        <Grid Style="{StaticResource Row}">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                            <TextBlock Style="{StaticResource RowHint}" FontSize="{StaticResource FontBody}" Margin="0,0,16,0" VerticalAlignment="Center"
+                                       Text="{x:Static res:Strings.SettingsModesIntro}" />
+                            <Button Grid.Column="1" Style="{StaticResource CapsuleButton}" VerticalAlignment="Center"
+                                    Content="{x:Static res:Strings.SettingsManageModes}"
+                                    AutomationProperties.Name="{x:Static res:Strings.SettingsManageModesName}"
+                                    Click="OnManageModesClick" />
+                        </Grid>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </TabItem>
+
+        <!-- ===================== SHORTCUTS ===================== -->
+        <TabItem Style="{StaticResource SettingsTab}">
+            <TabItem.Header>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Style="{StaticResource TabIcon}" Text="&#xE765;" />
+                    <TextBlock Text="{x:Static res:Strings.SettingsTabShortcuts}" />
+                </StackPanel>
+            </TabItem.Header>
+            <ScrollViewer Style="{StaticResource Page}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource PageTitle}" Text="{x:Static res:Strings.SettingsTabShortcuts}" />
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel Grid.IsSharedSizeScope="True">
+                            <!-- Explain the selection (always on: it's what Clarify is for) -->
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Style="{StaticResource RowLabel}" Text="{x:Static res:Strings.SettingsTextHotkey}" />
+                                    <TextBlock x:Name="HotkeyCapture" Style="{StaticResource RowHint}" Visibility="Collapsed" Text="{x:Static res:Strings.SettingsPressKeys}" />
+                                    <TextBlock x:Name="HotkeyError" Style="{StaticResource RowHint}" Foreground="{DynamicResource ClarifyError}"
+                                               AutomationProperties.LiveSetting="Assertive" Visibility="Collapsed" />
+                                </StackPanel>
+                                <Grid Grid.Column="1" VerticalAlignment="Center">
+                                    <Grid.ColumnDefinitions><ColumnDefinition SharedSizeGroup="Key" /><ColumnDefinition Width="Auto" /><ColumnDefinition SharedSizeGroup="Clear" /></Grid.ColumnDefinitions>
+                                    <Border Style="{StaticResource KeyCap}" HorizontalAlignment="Stretch"><TextBlock x:Name="HotkeyDisplay" Style="{StaticResource KeyCapText}" /></Border>
+                                    <Button x:Name="SetHotkeyButton" Grid.Column="1" Style="{StaticResource CapsuleButton}" Content="{x:Static res:Strings.CommonSet}" Margin="8,0,0,0"
+                                            AutomationProperties.Name="{x:Static res:Strings.SettingsSetTextHotkeyName}" Click="OnSetHotkeyClick" />
+                                    <Border Grid.Column="2" Margin="6,0,0,0" Padding="10,0" />
+                                </Grid>
+                            </Grid>
+                            <Border Style="{StaticResource RowDivider}" />
+                            <!-- Screenshot -->
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Style="{StaticResource RowLabel}" Text="{x:Static res:Strings.SettingsScreenshotHotkey}" />
+                                    <TextBlock x:Name="ScreenshotHotkeyCapture" Style="{StaticResource RowHint}" Visibility="Collapsed" Text="{x:Static res:Strings.SettingsPressKeys}" />
+                                    <TextBlock x:Name="ScreenshotHotkeyError" Style="{StaticResource RowHint}" Foreground="{DynamicResource ClarifyError}"
+                                               AutomationProperties.LiveSetting="Assertive" Visibility="Collapsed" />
+                                </StackPanel>
+                                <Grid Grid.Column="1" VerticalAlignment="Center">
+                                    <Grid.ColumnDefinitions><ColumnDefinition SharedSizeGroup="Key" /><ColumnDefinition Width="Auto" /><ColumnDefinition SharedSizeGroup="Clear" /></Grid.ColumnDefinitions>
+                                    <Border Style="{StaticResource KeyCap}" HorizontalAlignment="Stretch"><TextBlock x:Name="ScreenshotHotkeyDisplay" Style="{StaticResource KeyCapText}" /></Border>
+                                    <Button x:Name="SetScreenshotHotkeyButton" Grid.Column="1" Style="{StaticResource CapsuleButton}" Content="{x:Static res:Strings.CommonSet}" Margin="8,0,0,0"
+                                            AutomationProperties.Name="{x:Static res:Strings.SettingsSetScreenshotHotkeyName}" Click="OnSetScreenshotHotkeyClick" />
+                                    <Button x:Name="ClearScreenshotHotkeyButton" Style="{StaticResource SubtleButton}" Grid.Column="2" Margin="6,0,0,0" Padding="10,0"
+                                            Content="{x:Static res:Strings.SettingsTurnOff}" Click="OnClearHotkeyClick" Tag="Screenshot" />
+                                </Grid>
+                            </Grid>
+                            <Border Style="{StaticResource RowDivider}" />
+                            <!-- Quick search -->
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Style="{StaticResource RowLabel}" Text="{x:Static res:Strings.SettingsQuickSearchHotkey}" />
+                                    <TextBlock x:Name="QuickSearchHotkeyCapture" Style="{StaticResource RowHint}" Visibility="Collapsed" Text="{x:Static res:Strings.SettingsPressKeys}" />
+                                    <TextBlock x:Name="QuickSearchHotkeyError" Style="{StaticResource RowHint}" Foreground="{DynamicResource ClarifyError}"
+                                               AutomationProperties.LiveSetting="Assertive" Visibility="Collapsed" />
+                                </StackPanel>
+                                <Grid Grid.Column="1" VerticalAlignment="Center">
+                                    <Grid.ColumnDefinitions><ColumnDefinition SharedSizeGroup="Key" /><ColumnDefinition Width="Auto" /><ColumnDefinition SharedSizeGroup="Clear" /></Grid.ColumnDefinitions>
+                                    <Border Style="{StaticResource KeyCap}" HorizontalAlignment="Stretch"><TextBlock x:Name="QuickSearchHotkeyDisplay" Style="{StaticResource KeyCapText}" /></Border>
+                                    <Button x:Name="SetQuickSearchHotkeyButton" Grid.Column="1" Style="{StaticResource CapsuleButton}" Content="{x:Static res:Strings.CommonSet}" Margin="8,0,0,0"
+                                            AutomationProperties.Name="{x:Static res:Strings.SettingsSetQuickSearchHotkeyName}" Click="OnSetQuickSearchHotkeyClick" />
+                                    <Button x:Name="ClearQuickSearchHotkeyButton" Style="{StaticResource SubtleButton}" Grid.Column="2" Margin="6,0,0,0" Padding="10,0"
+                                            Content="{x:Static res:Strings.SettingsTurnOff}" Click="OnClearHotkeyClick" Tag="QuickSearch" />
+                                </Grid>
+                            </Grid>
+                            <Border Style="{StaticResource RowDivider}" />
+                            <!-- Explain copied text -->
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Style="{StaticResource RowLabel}" Text="{x:Static res:Strings.SettingsClipboardHotkey}" />
+                                    <TextBlock x:Name="ClipboardHotkeyCapture" Style="{StaticResource RowHint}" Visibility="Collapsed" Text="{x:Static res:Strings.SettingsPressKeys}" />
+                                    <TextBlock x:Name="ClipboardHotkeyError" Style="{StaticResource RowHint}" Foreground="{DynamicResource ClarifyError}"
+                                               AutomationProperties.LiveSetting="Assertive" Visibility="Collapsed" />
+                                </StackPanel>
+                                <Grid Grid.Column="1" VerticalAlignment="Center">
+                                    <Grid.ColumnDefinitions><ColumnDefinition SharedSizeGroup="Key" /><ColumnDefinition Width="Auto" /><ColumnDefinition SharedSizeGroup="Clear" /></Grid.ColumnDefinitions>
+                                    <Border Style="{StaticResource KeyCap}" HorizontalAlignment="Stretch"><TextBlock x:Name="ClipboardHotkeyDisplay" Style="{StaticResource KeyCapText}" /></Border>
+                                    <Button x:Name="SetClipboardHotkeyButton" Grid.Column="1" Style="{StaticResource CapsuleButton}" Content="{x:Static res:Strings.CommonSet}" Margin="8,0,0,0"
+                                            AutomationProperties.Name="{x:Static res:Strings.SettingsSetClipboardHotkeyName}" Click="OnSetClipboardHotkeyClick" />
+                                    <Button x:Name="ClearClipboardHotkeyButton" Style="{StaticResource SubtleButton}" Grid.Column="2" Margin="6,0,0,0" Padding="10,0"
+                                            Content="{x:Static res:Strings.SettingsTurnOff}" Click="OnClearHotkeyClick" Tag="Clipboard" />
+                                </Grid>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                    <TextBlock Style="{StaticResource RowHint}" Margin="14,8,0,0" Text="{x:Static res:Strings.SettingsShortcutsHint}" />
+                </StackPanel>
+            </ScrollViewer>
+        </TabItem>
+
+        <!-- ===================== PRIVACY ===================== -->
+        <TabItem Style="{StaticResource SettingsTab}">
+            <TabItem.Header>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Style="{StaticResource TabIcon}" Text="&#xE72E;" />
+                    <TextBlock Text="{x:Static res:Strings.SettingsTabPrivacy}" />
+                </StackPanel>
+            </TabItem.Header>
+            <ScrollViewer Style="{StaticResource Page}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource PageTitle}" Text="{x:Static res:Strings.SettingsTabPrivacy}" />
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Style="{StaticResource RowLabel}" Text="{x:Static res:Strings.SettingsSaveHistory}" />
+                                    <TextBlock Style="{StaticResource RowHint}" Text="{x:Static res:Strings.SettingsSaveHistoryHint}" />
+                                </StackPanel>
+                                <CheckBox x:Name="HistoryEnabledCheck" Grid.Column="1" Style="{StaticResource ToggleSwitch}"
+                                          AutomationProperties.Name="{x:Static res:Strings.SettingsSaveHistory}" />
+                            </Grid>
+                            <Border Style="{StaticResource RowDivider}" />
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Style="{StaticResource RowLabel}" Text="{x:Static res:Strings.SettingsHistoryLabel}" />
+                                    <TextBlock x:Name="HistoryClearedText" Style="{StaticResource RowHint}" Foreground="{DynamicResource ClarifySuccess}"
+                                               Text="{x:Static res:Strings.SettingsHistoryCleared}" Visibility="Collapsed" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Button Style="{StaticResource CapsuleButton}" Content="{x:Static res:Strings.SettingsOpenHistory}" Click="OnOpenHistoryClick" />
+                                    <Button Style="{StaticResource CapsuleButton}" Content="{x:Static res:Strings.SettingsClearHistory}" Margin="8,0,0,0"
+                                            Foreground="{DynamicResource ClarifyError}" Click="OnClearHistoryClick" />
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Style="{StaticResource SectionLabel}" Text="{x:Static res:Strings.SettingsSectionData}" />
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel Margin="14,12,14,12">
+                            <DockPanel Margin="0,0,0,10">
+                                <TextBlock DockPanel.Dock="Left" Style="{StaticResource TabIcon}" Foreground="{DynamicResource ClarifyTertiary}" Text="&#xE8BD;" VerticalAlignment="Top" Margin="0,2,10,0" />
+                                <TextBlock Style="{StaticResource RowLabel}" Text="{x:Static res:Strings.SettingsDataAi}" />
+                            </DockPanel>
+                            <DockPanel Margin="0,0,0,10">
+                                <TextBlock DockPanel.Dock="Left" Style="{StaticResource TabIcon}" Foreground="{DynamicResource ClarifyTertiary}" Text="&#xE72E;" VerticalAlignment="Top" Margin="0,2,10,0" />
+                                <TextBlock Style="{StaticResource RowLabel}" Text="{x:Static res:Strings.SettingsDataKeys}" />
+                            </DockPanel>
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Left" Style="{StaticResource TabIcon}" Foreground="{DynamicResource ClarifyTertiary}" Text="&#xE946;" VerticalAlignment="Top" Margin="0,2,10,0" />
+                                <TextBlock Style="{StaticResource RowLabel}" Text="{x:Static res:Strings.SettingsDataUpdates}" />
+                            </DockPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </TabItem>
+
+        <!-- ===================== ABOUT ===================== -->
+        <TabItem Style="{StaticResource SettingsTab}">
+            <TabItem.Header>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Style="{StaticResource TabIcon}" Text="&#xE946;" />
+                    <TextBlock Text="{x:Static res:Strings.SettingsTabAbout}" />
+                </StackPanel>
+            </TabItem.Header>
+            <ScrollViewer Style="{StaticResource Page}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource PageTitle}" Text="{x:Static res:Strings.SettingsTabAbout}" />
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Style="{StaticResource RowLabel}" Text="Clarify" FontWeight="SemiBold" />
+                                    <TextBlock x:Name="VersionText" Style="{StaticResource RowHint}" />
+                                    <TextBlock x:Name="UpdateResultText" Style="{StaticResource RowHint}" Visibility="Collapsed"
+                                               AutomationProperties.LiveSetting="Polite" />
+                                </StackPanel>
+                                <Button x:Name="CheckUpdatesButton" Grid.Column="1" Style="{StaticResource CapsuleButton}" VerticalAlignment="Center"
+                                        Content="{x:Static res:Strings.SettingsCheckNow}" Click="OnCheckUpdatesClick" />
+                            </Grid>
+                            <Border Style="{StaticResource RowDivider}" />
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Style="{StaticResource RowLabel}" Text="{x:Static res:Strings.SettingsLogs}" />
+                                    <TextBlock Style="{StaticResource RowHint}" Text="{x:Static res:Strings.SettingsLogsHint}" />
+                                </StackPanel>
+                                <Button Grid.Column="1" Style="{StaticResource CapsuleButton}" VerticalAlignment="Center"
+                                        Content="{x:Static res:Strings.SettingsOpenLogs}" Click="OnOpenLogsClick" />
+                            </Grid>
+                            <Border Style="{StaticResource RowDivider}" />
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Style="{StaticResource RowLabel}" Text="{x:Static res:Strings.SettingsProject}" />
+                                    <TextBlock Style="{StaticResource RowHint}" Text="{x:Static res:Strings.SettingsProjectHint}" />
+                                </StackPanel>
+                                <Button Grid.Column="1" Style="{StaticResource CapsuleButton}" VerticalAlignment="Center"
+                                        Content="GitHub" Click="OnOpenProjectClick" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource Card}" Margin="0,16,0,0">
+                        <Grid Style="{StaticResource Row}">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Style="{StaticResource RowLabel}" Text="{x:Static res:Strings.SettingsResetAll}" />
+                                <TextBlock Style="{StaticResource RowHint}" Text="{x:Static res:Strings.SettingsResetAllHint}" />
+                            </StackPanel>
+                            <Button Grid.Column="1" Style="{StaticResource CapsuleButton}" VerticalAlignment="Center"
+                                    Foreground="{DynamicResource ClarifyError}"
+                                    Content="{x:Static res:Strings.SettingsResetEllipsis}" Click="OnResetAllClick" />
+                        </Grid>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </TabItem>
+
+    </TabControl>
 </Window>

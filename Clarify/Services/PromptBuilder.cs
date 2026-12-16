@@ -37,7 +37,8 @@ public static class PromptBuilder
     private static readonly Regex CamelCaseRegex = new(@"^[a-z]+(?:[A-Z][a-z0-9]+)+$", RegexOptions.Compiled);
     private static readonly Regex PascalCaseRegex = new(@"^[A-Z][a-z0-9]+(?:[A-Z][a-z0-9]+)+$", RegexOptions.Compiled);
 
-    public static PromptParts Build(ContextInfo context, ReaderMode mode, bool useContext = true, string? responseLanguage = null)
+    public static PromptParts Build(ContextInfo context, ReaderMode mode, bool useContext = true, string? responseLanguage = null,
+        AnswerLength answerLength = AnswerLength.Normal)
     {
         if (context.CaptureKind == CaptureKind.Screenshot)
             return BuildScreenshot(context, responseLanguage);
@@ -47,10 +48,15 @@ public static class PromptBuilder
 
         var instructions = BuildInstructions(context, mode, intent, useContext, responseLanguage);
         var input = BuildInput(context, mode, intent, useContext);
+        var lengthConstraint = AnswerLengthConstraint(answerLength);
+        if (lengthConstraint is not null)
+            input += "\n\n" + lengthConstraint;
 
         var maxTokens = ReaderModeDefaults.MaxTokensFor(mode.Length);
         if (selectedWordCount <= 4)
             maxTokens = Math.Min(maxTokens, 96);
+        if (answerLength == AnswerLength.Detailed)
+            maxTokens *= 2; // room for the fuller answer
 
         return new PromptParts(instructions, input, maxTokens);
     }
@@ -147,6 +153,11 @@ public static class PromptBuilder
         {
             parts.Insert(3, "Treat the selection on its own; no surrounding context is provided.");
         }
+
+        // Asked to use the context, but none could be read (some apps don't expose the text around a
+        // selection): the model must not pretend it has seen how the word is used.
+        if (useContext && context.CaptureKind != CaptureKind.Screenshot && !HasAnyContext(context))
+            parts.Add("No surrounding text could be read, so you don't know how the selection is used here. Never say \"in this context\" or imply you have seen the source. Give its most common meaning; if it has another common sense, add it briefly (e.g. \"also: ...\").");
 
         if (useContext && intent == ExplanationIntent.IdentifierLookup)
             parts.Add("If the selection looks like an identifier or term, use the nearby context to resolve which one it is.");
@@ -258,6 +269,12 @@ public static class PromptBuilder
         return segments.Count == 0 ? "unknown" : string.Join(" | ", segments);
     }
 
+    /// <summary>Whether any text around the selection was captured (the "occurrence" and "lines"
+    /// views include the selection itself, so they never count on their own).</summary>
+    private static bool HasAnyContext(ContextInfo context) =>
+        Trimmed(context.SurroundingTextBefore) is not null ||
+        Trimmed(context.SurroundingTextAfter) is not null;
+
     private static string ContextQualitySummary(ContextInfo context)
     {
         if (context.IsConversationContext)
@@ -306,6 +323,14 @@ public static class PromptBuilder
 
         yield return "Constraint: end with a complete sentence, not a fragment.";
     }
+
+    /// <summary>The reader's answer-length preference, as a constraint (none for Normal).</summary>
+    private static string? AnswerLengthConstraint(AnswerLength length) => length switch
+    {
+        AnswerLength.Short => "Constraint: the reader prefers very short answers. Use the fewest words that still answer it; drop anything optional.",
+        AnswerLength.Detailed => "Constraint: the reader prefers more detail. You may write about twice as much as usual: a fuller explanation, or one more example. Stay clear and plain.",
+        _ => null
+    };
 
     /// <summary>A strong "answer in this language" directive, or null for Auto (mirror the source).</summary>
     private static string? LanguageDirective(string? responseLanguage)

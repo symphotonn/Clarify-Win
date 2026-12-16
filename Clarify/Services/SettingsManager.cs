@@ -51,6 +51,7 @@ public sealed class SettingsManager
     public HotkeyBinding QuickSearchHotkey => _settings.QuickSearchHotkey ?? HotkeyBinding.QuickSearchDefault;
     public HotkeyBinding ClipboardHotkey => _settings.ClipboardHotkey ?? HotkeyBinding.ClipboardDefault;
     public HotkeySet Hotkeys => new(Hotkey, ScreenshotHotkey, QuickSearchHotkey, ClipboardHotkey);
+    public AnswerLength AnswerLength => _settings.AnswerLength;
     public bool QuickSearchAtTopCenter => _settings.QuickSearchAtTopCenter;
     public bool HistoryEnabled => _settings.HistoryEnabled;
     public bool UseContext => _settings.UseContext;

@@ -29,6 +29,14 @@ public sealed class ClarifyTheme
     /// <summary>The selected segment of a segmented control: raised above the track.</summary>
     public Color SegmentThumb => IsDark ? Color.FromArgb(0x52, 0xFF, 0xFF, 0xFF) : Colors.White;
 
+    /// <summary>A grouped card in Settings: a little lighter than the page behind it.</summary>
+    public Color Card => IsDark ? Color.FromArgb(0x12, 0xFF, 0xFF, 0xFF) : Colors.White;
+
+    /// <summary>The Settings page behind its cards: a touch darker than the background (light themes).</summary>
+    public Color Page => IsDark
+        ? Background
+        : Color.FromRgb((byte)(Background.R * 0.955), (byte)(Background.G * 0.955), (byte)(Background.B * 0.96));
+
     /// <summary>The window's edge: a hairline that only just separates it from what's behind.</summary>
     public Color Hairline => IsDark ? Color.FromArgb(0x29, 0xFF, 0xFF, 0xFF) : Color.FromArgb(0x1A, 0x00, 0x00, 0x00);
 
@@ -159,6 +167,8 @@ public static class ThemeManager
         AddBrush("ClarifyDivider", theme.Divider);
         AddBrush("ClarifySegmentThumb", theme.SegmentThumb);
         AddBrush("ClarifyHairline", theme.Hairline);
+        AddBrush("ClarifyCard", theme.Card);
+        AddBrush("ClarifyPage", theme.Page);
 
         return dict;
     }

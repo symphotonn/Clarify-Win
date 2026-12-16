@@ -42,6 +42,39 @@ public sealed class PromptBuilderTests
     }
 
     [Fact]
+    public void Build_AnswerLength_AddsAConstraint_AndRoomForDetail()
+    {
+        var mode = Mode(ReaderModeDefaults.ExplainId);
+        var normal = PromptBuilder.Build(Context, mode);
+        var shortAnswer = PromptBuilder.Build(Context, mode, answerLength: AnswerLength.Short);
+        var detailed = PromptBuilder.Build(Context, mode, answerLength: AnswerLength.Detailed);
+
+        Assert.DoesNotContain("prefers", normal.Input);
+        Assert.Contains("prefers very short answers", shortAnswer.Input);
+        Assert.Contains("prefers more detail", detailed.Input);
+        Assert.Equal(normal.MaxOutputTokens * 2, detailed.MaxOutputTokens);
+    }
+
+    [Fact]
+    public void Build_WithoutAnyContext_ForbidsClaimingIt()
+    {
+        var bare = Context with
+        {
+            SelectedText = "sported",
+            SurroundingTextBefore = null,
+            SurroundingTextAfter = null,
+            CaptureMethod = CaptureMethod.Clipboard,
+            ContextConfidence = ContextConfidence.SelectionOnly
+        };
+
+        var without = PromptBuilder.Build(bare, Mode(ReaderModeDefaults.ExplainId));
+        var with = PromptBuilder.Build(Context with { SelectedText = "sported" }, Mode(ReaderModeDefaults.ExplainId));
+
+        Assert.Contains("Never say \"in this context\"", without.Instructions);
+        Assert.DoesNotContain("Never say \"in this context\"", with.Instructions);
+    }
+
+    [Fact]
     public void Build_UseContextToggle_ChangesGroundingInstructions()
     {
         var withCtx = PromptBuilder.Build(Context, Mode(ReaderModeDefaults.ExplainId), useContext: true);
