@@ -55,7 +55,7 @@ public sealed class AppViewModelTests : IDisposable
     [InlineData("The committee postponed the vote until every member had read the full report.", true, null)]
     [InlineData("entropy", false, null)]
     [InlineData("entropy", true, "no-context")]
-    [InlineData("entropy", true, "title-only")]
+    [InlineData("entropy", true, "title-only")] // no note: the answer fits the document named
     public async Task ConfidenceHint_ShowsOnlyForShortSelections_WithContextOn(string selected, bool useContext, string? expected)
     {
         Directory.CreateDirectory(_tempDirectory);
@@ -85,8 +85,7 @@ public sealed class AppViewModelTests : IDisposable
 
         var (label, detail) = expected switch
         {
-            null => ((string?)null, (string?)null),
-            "title-only" => (Strings.OverlayHintTitleOnlyLabel, Strings.OverlayHintTitleOnly),
+            null or "title-only" => ((string?)null, (string?)null),
             _ => (Strings.OverlayHintNoContextLabel, Strings.OverlayHintNoContext)
         };
         Assert.Equal(detail, viewModel.ConfidenceHint);
@@ -413,7 +412,7 @@ public sealed class AppViewModelTests : IDisposable
 
         await viewModel.HandleHotkeyAsync();
 
-        Assert.Equal(Strings.OverlayHintTitleOnly, viewModel.ConfidenceHint);
+        Assert.Null(viewModel.ConfidenceHint); // a document title is known: no note
         Assert.Contains("Edge", viewModel.SourceBadge);
         Assert.True(viewModel.CanSpeakSelection);
     }

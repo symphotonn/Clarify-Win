@@ -422,6 +422,4 @@ Open Settings now?</value></data>
   <data name="SettingsResetEllipsis" xml:space="preserve"><value>Reset…</value></data>
   <data name="SettingsResetAllConfirm" xml:space="preserve"><value>Reset all settings to their defaults? Your AI provider and API keys are kept.</value></data>
   <data name="OverlayNoSelectionPlain" xml:space="preserve"><value>No selected text found. Select some text and press the shortcut again, or type it above.</value></data>
-  <data name="OverlayHintTitleOnlyLabel" xml:space="preserve"><value>based on the title</value></data>
-  <data name="OverlayHintTitleOnly" xml:space="preserve"><value>Couldn't read the sentence around your selection, so this meaning is based on the document's title.</value></data>
 </root>
