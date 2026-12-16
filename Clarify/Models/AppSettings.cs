@@ -124,16 +124,27 @@ public sealed class AppSettings
         }
     }
 
-    /// <summary>OpenAI-compatible API base URL (include the version segment, e.g. .../v1).
-    /// Empty = the public OpenAI endpoint. Lets users point at Azure, OpenRouter, Ollama, etc.</summary>
+    /// <summary>The API service (see <see cref="ApiProviders"/>): "openai", "anthropic", "gemini",
+    /// "openrouter" or "custom". Empty in settings saved before providers existed; then it is
+    /// worked out from <see cref="BaseUrl"/> (see <see cref="EffectiveProvider"/>).</summary>
+    public string Provider { get; set; } = string.Empty;
+
+    /// <summary>Keys for the providers not in use, by provider id, so switching back and forth in
+    /// Settings doesn't lose one. The key in use is <see cref="ApiKey"/>.</summary>
+    public Dictionary<string, string> OtherProviderKeys { get; set; } = new();
+
+    /// <summary>API base URL (include the version segment, e.g. .../v1). Empty = the provider's own
+    /// address. For Custom, the address of any OpenAI-compatible service (Azure, Ollama, etc.).</summary>
     public string BaseUrl { get; set; } = string.Empty;
+
+    public ApiProvider EffectiveProvider => ApiProviders.Find(Provider) ?? ApiProviders.Infer(BaseUrl);
 
     public string EffectiveApiKey =>
         !string.IsNullOrWhiteSpace(ApiKey)
             ? ApiKey
             : Environment.GetEnvironmentVariable("OPENAI_API_KEY") ?? string.Empty;
 
-    /// <summary>Resolved base URL (setting, else CLARIFY_BASE_URL, else public OpenAI), trailing slash trimmed.</summary>
+    /// <summary>Resolved base URL (setting, else CLARIFY_BASE_URL, else the provider's address), trailing slash trimmed.</summary>
     public string EffectiveBaseUrl
     {
         get
@@ -142,7 +153,7 @@ public sealed class AppSettings
                 ? BaseUrl
                 : Environment.GetEnvironmentVariable("CLARIFY_BASE_URL");
             if (string.IsNullOrWhiteSpace(url))
-                url = "https://api.openai.com/v1";
+                url = EffectiveProvider.IsCustom ? ApiProviders.OpenAI.BaseUrl : EffectiveProvider.BaseUrl;
             return url.Trim().TrimEnd('/');
         }
     }
@@ -154,7 +165,7 @@ public sealed class AppSettings
     public string EffectiveModelName =>
         !string.IsNullOrWhiteSpace(ModelName)
             ? ModelName
-            : Environment.GetEnvironmentVariable("CLARIFY_MODEL") ?? "gpt-4o-mini";
+            : Environment.GetEnvironmentVariable("CLARIFY_MODEL") ?? EffectiveProvider.DefaultModel;
 
     public bool ApiKeyFromEnvironment =>
         string.IsNullOrWhiteSpace(ApiKey) &&

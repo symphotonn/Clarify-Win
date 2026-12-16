@@ -10,7 +10,10 @@ using Clarify.Windows.Models;
 
 namespace Clarify.Windows.Services;
 
-public class OpenAIStreamingClient : IDisposable
+/// <summary>Streams answers from the configured API. OpenAI-compatible services (OpenAI, Gemini,
+/// OpenRouter, custom) get chat completions; Anthropic's address gets the native Messages API (see
+/// OpenAIStreamingClient.Anthropic.cs).</summary>
+public partial class OpenAIStreamingClient : IDisposable
 {
     private readonly HttpClient _httpClient;
     private readonly bool _ownsHttpClient;
@@ -46,7 +49,7 @@ public class OpenAIStreamingClient : IDisposable
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, $"{BaseUrl}/models");
             if (!string.IsNullOrWhiteSpace(apiKey))
-                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
+                SetAuthHeaders(request, BaseUrl, apiKey);
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
             using var response = await _httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cts.Token);
             // We only care that the connection is now pooled; the status/body are irrelevant.
@@ -65,6 +68,10 @@ public class OpenAIStreamingClient : IDisposable
         int maxOutputTokens,
         CancellationToken cancellationToken)
     {
+        if (Models.ApiProviders.IsAnthropicEndpoint(BaseUrl))
+            return StreamAnthropicAsync(apiKey, model, instructions,
+                [new { role = "user", content = input }], maxOutputTokens, cancellationToken);
+
         var messages = new object[]
         {
             new { role = "system", content = instructions },
@@ -84,6 +91,10 @@ public class OpenAIStreamingClient : IDisposable
         int maxOutputTokens,
         CancellationToken cancellationToken)
     {
+        if (Models.ApiProviders.IsAnthropicEndpoint(BaseUrl))
+            return StreamAnthropicAsync(apiKey, model, instructions,
+                [AnthropicImageMessage(input, imageMimeType, imageBytes)], maxOutputTokens, cancellationToken);
+
         var dataUrl = $"data:{imageMimeType};base64,{Convert.ToBase64String(imageBytes)}";
         var messages = new object[]
         {
@@ -115,6 +126,12 @@ public class OpenAIStreamingClient : IDisposable
         IReadOnlyList<ConversationMessage> messages,
         CancellationToken cancellationToken)
     {
+        if (Models.ApiProviders.IsAnthropicEndpoint(BaseUrl))
+        {
+            var (system, turns) = AnthropicChat(messages);
+            return StreamAnthropicAsync(apiKey, model, system, turns, ChatMaxOutputTokens, cancellationToken);
+        }
+
         var payload = messages.Select(message => new
         {
             role = message.Role.ToString().ToLowerInvariant(),
@@ -149,9 +166,11 @@ public class OpenAIStreamingClient : IDisposable
         {
             ["model"] = model,
             ["messages"] = messages,
-            ["stream"] = true,
-            ["store"] = false
+            ["stream"] = true
         };
+        // Don't let OpenAI keep the request; other services don't know the field.
+        if (IsOpenAiEndpoint(baseUrl))
+            body["store"] = false;
 
         var knownReasoningModel = IsReasoningModel(model);
         if (knownReasoningModel || reasoningProfile)
@@ -171,11 +190,13 @@ public class OpenAIStreamingClient : IDisposable
     }
 
     private static readonly Regex GptGenerationPattern = new(@"^gpt-(\d+)", RegexOptions.Compiled);
+    private static readonly Regex GeminiGenerationPattern = new(@"^gemini-(\d+)", RegexOptions.Compiled);
     private static readonly Regex OSeriesPattern = new(@"^o\d", RegexOptions.Compiled);
 
-    /// <summary>True for OpenAI reasoning models: the o-series (o1, o3, o4-mini…) and gpt-5 or any
-    /// later generation (gpt-5.4-mini, gpt-6-luna…), including provider-prefixed ids such as
-    /// <c>openai/o3-mini</c> (OpenRouter). The <c>-chat</c> variants are classic chat models.</summary>
+    /// <summary>True for reasoning models: OpenAI's o-series (o1, o3, o4-mini…) and gpt-5 or any
+    /// later generation (gpt-5.4-mini, gpt-6-luna…), and Gemini 3 or later, including
+    /// provider-prefixed ids such as <c>openai/o3-mini</c> (OpenRouter). The <c>-chat</c> variants
+    /// are classic chat models.</summary>
     public static bool IsReasoningModel(string? model)
     {
         if (string.IsNullOrWhiteSpace(model))
@@ -193,7 +214,12 @@ public class OpenAIStreamingClient : IDisposable
             return true;
 
         var gpt = GptGenerationPattern.Match(name);
-        return gpt.Success && int.TryParse(gpt.Groups[1].Value, out var generation) && generation >= 5;
+        if (gpt.Success)
+            return int.TryParse(gpt.Groups[1].Value, out var generation) && generation >= 5;
+
+        // Gemini 3 and later always think, and their thinking counts against the output budget.
+        var gemini = GeminiGenerationPattern.Match(name);
+        return gemini.Success && int.TryParse(gemini.Groups[1].Value, out var geminiGeneration) && geminiGeneration >= 3;
     }
 
     /// <summary>True when a 400 says the model rejected the classic sampling parameters
@@ -257,40 +283,14 @@ public class OpenAIStreamingClient : IDisposable
                 yield break;
             }
 
-            await using var stream = await httpResponse.Content.ReadAsStreamAsync(cancellationToken);
-            using var reader = new StreamReader(stream);
-
-            while (!reader.EndOfStream && !cancellationToken.IsCancellationRequested)
+            await foreach (var payload in ReadSseDataAsync(httpResponse, cancellationToken))
             {
-                string? line;
-                bool networkError = false;
-                try
-                {
-                    line = await reader.ReadLineAsync(cancellationToken);
-                }
-                catch (IOException ex)
-                {
-                    Logger.Error($"Stream read failed: {ex.Message}");
-                    networkError = true;
-                    line = null;
-                }
-                catch (HttpRequestException ex)
-                {
-                    Logger.Error($"Stream connection lost: {ex.Message}");
-                    networkError = true;
-                    line = null;
-                }
-
-                if (networkError)
+                if (payload is null)
                 {
                     yield return new ErrorEvent("Connection lost. Check your network and try again.");
                     yield break;
                 }
 
-                if (string.IsNullOrWhiteSpace(line) || !line.StartsWith("data: ", StringComparison.Ordinal))
-                    continue;
-
-                var payload = line["data: ".Length..].Trim();
                 if (payload == "[DONE]")
                 {
                     yield return new DoneEvent(CompletionStopReason.Stop);
@@ -374,7 +374,7 @@ public class OpenAIStreamingClient : IDisposable
         CancellationToken cancellationToken)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, $"{BaseUrl}/chat/completions");
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
+        SetAuthHeaders(request, BaseUrl, apiKey);
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("text/event-stream"));
         request.Content = new StringContent(JsonSerializer.Serialize(requestBody), Encoding.UTF8, "application/json");
 
