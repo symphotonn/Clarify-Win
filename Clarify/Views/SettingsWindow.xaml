@@ -842,6 +842,16 @@
                                 <Button Grid.Column="1" Style="{StaticResource CapsuleButton}" VerticalAlignment="Center"
                                         Content="GitHub" Click="OnOpenProjectClick" />
                             </Grid>
+                            <Border Style="{StaticResource RowDivider}" />
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Style="{StaticResource RowLabel}" Text="{x:Static res:Strings.SettingsReport}" />
+                                    <TextBlock Style="{StaticResource RowHint}" Text="{x:Static res:Strings.SettingsReportHint}" />
+                                </StackPanel>
+                                <Button Grid.Column="1" Style="{StaticResource CapsuleButton}" VerticalAlignment="Center"
+                                        Content="{x:Static res:Strings.SettingsReportButton}" Click="OnReportClick" />
+                            </Grid>
                         </StackPanel>
                     </Border>
 

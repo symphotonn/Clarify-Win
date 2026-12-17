@@ -3,6 +3,7 @@ using System.Net.Http;
 using System.Text;
 using System.Text.Json;
 using Clarify.Windows.Models;
+using Clarify.Windows.Resources;
 using Clarify.Windows.Services;
 using Xunit;
 
@@ -99,8 +100,8 @@ public sealed class OpenAIStreamingClientTests
     [Fact]
     public void TranslateHttpError_AppendsProviderDetail()
     {
-        Assert.Equal("API error (400).", OpenAIStreamingClient.TranslateHttpError(400));
-        Assert.Equal("API error (400).\nUnsupported parameter", OpenAIStreamingClient.TranslateHttpError(400, "Unsupported parameter"));
+        Assert.Equal(string.Format(Strings.ApiErrorOther, 400), OpenAIStreamingClient.TranslateHttpError(400));
+        Assert.Equal(string.Format(Strings.ApiErrorOther, 400) + "\nUnsupported parameter", OpenAIStreamingClient.TranslateHttpError(400, "Unsupported parameter"));
         Assert.DoesNotContain("OpenAI", OpenAIStreamingClient.TranslateHttpError(503));
     }
 
@@ -192,6 +193,52 @@ public sealed class OpenAIStreamingClientTests
 
         Assert.Single(handler.Bodies);
         Assert.Contains("Invalid image data", Assert.IsType<ErrorEvent>(Assert.Single(events)).Message);
+    }
+
+    [Fact]
+    public async Task StreamAsync_BusyService_IsRetried_UntilItAnswers()
+    {
+        var busy = (HttpStatusCode.ServiceUnavailable, "{\"error\":{\"message\":\"This model is currently experiencing high demand.\"}}");
+        var handler = new SequenceHandler(busy, busy,
+            (HttpStatusCode.OK, "data: {\"choices\":[{\"delta\":{\"content\":\"Hi\"}}]}\n\ndata: [DONE]\n\n"));
+        using var client = new OpenAIStreamingClient(new HttpClient(handler)) { BaseUrl = OpenAiUrl, BusyRetryDelays = [TimeSpan.Zero, TimeSpan.Zero] };
+
+        var events = new List<StreamEvent>();
+        await foreach (var item in client.StreamAsync("key", "gpt-4o-mini", "sys", "hi", 140, CancellationToken.None))
+            events.Add(item);
+
+        Assert.Equal(3, handler.Bodies.Count);
+        Assert.Equal("Hi", Assert.IsType<DeltaEvent>(events[0]).Text);
+    }
+
+    [Fact]
+    public async Task StreamAsync_StillBusyAfterRetries_SaysTheServiceIsBusy()
+    {
+        var handler = new SequenceHandler((HttpStatusCode.ServiceUnavailable, "{\"error\":{\"message\":\"high demand\"}}"));
+        using var client = new OpenAIStreamingClient(new HttpClient(handler)) { BaseUrl = OpenAiUrl, BusyRetryDelays = [TimeSpan.Zero, TimeSpan.Zero] };
+
+        var events = new List<StreamEvent>();
+        await foreach (var item in client.StreamAsync("key", "gpt-4o-mini", "sys", "hi", 140, CancellationToken.None))
+            events.Add(item);
+
+        Assert.Equal(3, handler.Bodies.Count); // the first try and two retries
+        var message = Assert.IsType<ErrorEvent>(Assert.Single(events)).Message;
+        Assert.StartsWith(Strings.ApiErrorBusy, message);
+        Assert.Contains("high demand", message);
+    }
+
+    [Fact]
+    public async Task StreamAsync_QuotaError_IsNotRetried()
+    {
+        var handler = new SequenceHandler((HttpStatusCode.TooManyRequests, "{\"error\":{\"message\":\"You exceeded your current quota\"}}"));
+        using var client = new OpenAIStreamingClient(new HttpClient(handler)) { BaseUrl = OpenAiUrl, BusyRetryDelays = [TimeSpan.Zero, TimeSpan.Zero] };
+
+        var events = new List<StreamEvent>();
+        await foreach (var item in client.StreamAsync("key", "gpt-4o-mini", "sys", "hi", 140, CancellationToken.None))
+            events.Add(item);
+
+        Assert.Single(handler.Bodies);
+        Assert.StartsWith(Strings.ApiErrorQuota, Assert.IsType<ErrorEvent>(Assert.Single(events)).Message);
     }
 
     private sealed class SequenceHandler(params (HttpStatusCode Status, string Body)[] responses) : HttpMessageHandler

@@ -758,6 +758,8 @@ public partial class SettingsWindow : Window
 
     private void OnOpenProjectClick(object sender, RoutedEventArgs e) => OpenUrl(ProjectUrl);
 
+    private void OnReportClick(object sender, RoutedEventArgs e) => OpenUrl(ProjectUrl + "/issues/new/choose");
+
     private void OnShowTutorialClick(object sender, RoutedEventArgs e) => _actions.ShowTutorial?.Invoke();
 
     private static void OpenUrl(string target)

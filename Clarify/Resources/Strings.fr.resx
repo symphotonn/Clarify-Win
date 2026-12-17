@@ -444,4 +444,22 @@ Ouvrir les paramètres maintenant ?</value></data>
   <data name="OnboardingTrySentence" xml:space="preserve"><value>Les smartphones sont devenus omniprésents, même dans les villages les plus reculés.</value></data>
   <data name="OnboardingTryWord" xml:space="preserve"><value>omniprésents</value></data>
   <data name="OnboardingBetterModel" xml:space="preserve"><value>Pour des réponses meilleures et plus rapides, choisissez un autre modèle.</value></data>
+  <data name="ApiErrorKey" xml:space="preserve"><value>Votre clé d’API n’a pas fonctionné. Vérifiez-la dans Réglages → IA.</value></data>
+  <data name="ApiErrorForbidden" xml:space="preserve"><value>Le service d’IA a refusé l’accès. Vérifiez votre clé et le modèle dans Réglages → IA.</value></data>
+  <data name="ApiErrorNotFound" xml:space="preserve"><value>Introuvable. Vérifiez le nom du modèle et l’adresse dans Réglages → IA.</value></data>
+  <data name="ApiErrorQuota" xml:space="preserve"><value>Trop de requêtes, ou votre quota est épuisé. Attendez une minute et réessayez, ou vérifiez votre forfait auprès du service d’IA.</value></data>
+  <data name="ApiErrorBusy" xml:space="preserve"><value>Le service d’IA est surchargé. Réessayez dans un instant, ou choisissez un autre modèle dans Réglages → IA.</value></data>
+  <data name="ApiErrorOther" xml:space="preserve"><value>Le service d’IA a renvoyé une erreur ({0}).</value></data>
+  <data name="ApiErrorConnection" xml:space="preserve"><value>Connexion impossible. Vérifiez votre connexion Internet et réessayez.</value></data>
+  <data name="ApiErrorTimeout" xml:space="preserve"><value>Le service d’IA a mis trop de temps à répondre. Réessayez.</value></data>
+  <data name="ApiErrorConnectionLost" xml:space="preserve"><value>La connexion a été interrompue. Réessayez.</value></data>
+  <data name="ApiErrorGeneric" xml:space="preserve"><value>Le service d’IA a signalé une erreur.</value></data>
+  <data name="ApiKeyMissing" xml:space="preserve"><value>Pas encore de clé d’API. Clic droit sur l’icône Clarify dans la zone de notification, puis Réglages → IA.</value></data>
+  <data name="ApiNoAnswer" xml:space="preserve"><value>Aucune réponse reçue. Réessayez, ou vérifiez votre clé et le modèle dans Réglages → IA.</value></data>
+  <data name="CaptureNoAccess" xml:space="preserve"><value>Clarify n’a pas pu lire la fenêtre active.</value></data>
+  <data name="CaptureUnsupported" xml:space="preserve"><value>Cette application ne laisse pas Clarify lire la sélection. Copiez le texte et utilisez le raccourci du presse-papiers, ou tapez-le ci-dessus.</value></data>
+  <data name="CaptureClipboardBusy" xml:space="preserve"><value>Le presse-papiers est utilisé par une autre application. Fermez tout gestionnaire de presse-papiers et réessayez.</value></data>
+  <data name="SettingsReport" xml:space="preserve"><value>Signaler un problème ou proposer une idée</value></data>
+  <data name="SettingsReportHint" xml:space="preserve"><value>Ouvre un court formulaire sur GitHub (un compte gratuit est nécessaire).</value></data>
+  <data name="SettingsReportButton" xml:space="preserve"><value>Signaler</value></data>
 </root>

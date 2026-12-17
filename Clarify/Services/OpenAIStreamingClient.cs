@@ -7,6 +7,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Clarify.Windows.Models;
+using Clarify.Windows.Resources;
 
 namespace Clarify.Windows.Services;
 
@@ -294,7 +295,7 @@ public partial class OpenAIStreamingClient : IDisposable
             {
                 if (payload is null)
                 {
-                    yield return new ErrorEvent("Connection lost. Check your network and try again.");
+                    yield return new ErrorEvent(Strings.ApiErrorConnectionLost);
                     yield break;
                 }
 
@@ -375,30 +376,63 @@ public partial class OpenAIStreamingClient : IDisposable
 
     /// <summary>Sends one streaming chat request. Returns the response (headers read, body not yet
     /// consumed) or a user-facing error message when the request never got an HTTP answer.</summary>
-    private async Task<(HttpResponseMessage? Response, string? Error)> SendChatRequestAsync(
+    private Task<(HttpResponseMessage? Response, string? Error)> SendChatRequestAsync(
         string apiKey,
         object requestBody,
         CancellationToken cancellationToken)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Post, $"{BaseUrl}/chat/completions");
-        SetAuthHeaders(request, BaseUrl, apiKey);
-        request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("text/event-stream"));
-        request.Content = new StringContent(JsonSerializer.Serialize(requestBody), Encoding.UTF8, "application/json");
+        var json = JsonSerializer.Serialize(requestBody);
+        return SendStreamingRequestAsync(() =>
+        {
+            var request = new HttpRequestMessage(HttpMethod.Post, $"{BaseUrl}/chat/completions");
+            SetAuthHeaders(request, BaseUrl, apiKey);
+            request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("text/event-stream"));
+            request.Content = new StringContent(json, Encoding.UTF8, "application/json");
+            return request;
+        }, cancellationToken);
+    }
 
-        try
+    /// <summary>How long to wait before each retry of a request the service turned away as busy
+    /// (overloaded or briefly down). Settable so tests don't wait.</summary>
+    public IReadOnlyList<TimeSpan> BusyRetryDelays { get; set; } = [TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(2.5)];
+
+    /// <summary>"Busy" answers worth a retry: overloaded (503, Anthropic's 529), a gateway error, or a
+    /// brief server error. Not 429, which usually means a quota that waiting a second won't fix.</summary>
+    public static bool IsBusyStatus(int statusCode) => statusCode is 500 or 502 or 503 or 504 or 529;
+
+    /// <summary>Sends a streaming request, retrying a busy answer after <see cref="BusyRetryDelays"/>.
+    /// Returns the response (headers read, body not yet consumed) or a user-facing error message
+    /// when the request never got an HTTP answer.</summary>
+    private async Task<(HttpResponseMessage? Response, string? Error)> SendStreamingRequestAsync(
+        Func<HttpRequestMessage> makeRequest,
+        CancellationToken cancellationToken)
+    {
+        for (var attempt = 0; ; attempt++)
         {
-            var response = await _httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
-            return (response, null);
-        }
-        catch (HttpRequestException ex)
-        {
-            Logger.Error($"HTTP request failed: {ex.Message}");
-            return (null, "Connection failed. Check your network and try again.");
-        }
-        catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
-        {
-            Logger.Warn("Request timed out");
-            return (null, "Request timed out. Try again.");
+            using var request = makeRequest();
+            HttpResponseMessage response;
+            try
+            {
+                response = await _httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+            }
+            catch (HttpRequestException ex)
+            {
+                Logger.Error($"HTTP request failed: {ex.Message}");
+                return (null, Strings.ApiErrorConnection);
+            }
+            catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
+            {
+                Logger.Warn("Request timed out");
+                return (null, Strings.ApiErrorTimeout);
+            }
+
+            var status = (int)response.StatusCode;
+            if (!IsBusyStatus(status) || attempt >= BusyRetryDelays.Count)
+                return (response, null);
+
+            Logger.Warn($"API busy (HTTP {status}); retrying in {BusyRetryDelays[attempt].TotalSeconds:0.#} s");
+            response.Dispose();
+            await Task.Delay(BusyRetryDelays[attempt], cancellationToken);
         }
     }
 
@@ -411,12 +445,12 @@ public partial class OpenAIStreamingClient : IDisposable
     {
         var summary = statusCode switch
         {
-            401 => "Invalid API key. Check your key in Settings.",
-            403 => "The API refused access. Check your key's permissions and the model name.",
-            404 => "Not found. Check the API Base URL and model name in Settings.",
-            429 => "Rate limited or out of quota. Wait a moment and try again.",
-            >= 500 and <= 599 => "The API service is having issues. Try again shortly.",
-            _ => $"API error ({statusCode})."
+            401 => Strings.ApiErrorKey,
+            403 => Strings.ApiErrorForbidden,
+            404 => Strings.ApiErrorNotFound,
+            429 => Strings.ApiErrorQuota,
+            _ when IsBusyStatus(statusCode) || statusCode is >= 500 and <= 599 => Strings.ApiErrorBusy,
+            _ => string.Format(Strings.ApiErrorOther, statusCode)
         };
 
         return string.IsNullOrWhiteSpace(detail) ? summary : $"{summary}\n{detail}";

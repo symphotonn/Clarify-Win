@@ -7,6 +7,7 @@ using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
 using Clarify.Windows.Models;
+using Clarify.Windows.Resources;
 
 namespace Clarify.Windows.Services;
 
@@ -128,7 +129,7 @@ public partial class OpenAIStreamingClient
                 return new AnthropicEvent(null, null, true, null);
 
             case "error":
-                return new AnthropicEvent(null, null, false, ExtractErrorDetail(json) ?? "The API reported an error.");
+                return new AnthropicEvent(null, null, false, ExtractErrorDetail(json) ?? Strings.ApiErrorGeneric);
 
             default:
                 return default;
@@ -184,7 +185,7 @@ public partial class OpenAIStreamingClient
         {
             if (payload is null)
             {
-                yield return new ErrorEvent("Connection lost. Check your network and try again.");
+                yield return new ErrorEvent(Strings.ApiErrorConnectionLost);
                 yield break;
             }
 
@@ -218,31 +219,20 @@ public partial class OpenAIStreamingClient
         }
     }
 
-    private async Task<(HttpResponseMessage? Response, string? Error)> SendAnthropicRequestAsync(
+    private Task<(HttpResponseMessage? Response, string? Error)> SendAnthropicRequestAsync(
         string apiKey,
         object requestBody,
         CancellationToken cancellationToken)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Post, $"{BaseUrl}/messages");
-        SetAuthHeaders(request, BaseUrl, apiKey);
-        request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("text/event-stream"));
-        request.Content = new StringContent(JsonSerializer.Serialize(requestBody), Encoding.UTF8, "application/json");
-
-        try
+        var json = JsonSerializer.Serialize(requestBody);
+        return SendStreamingRequestAsync(() =>
         {
-            var response = await _httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
-            return (response, null);
-        }
-        catch (HttpRequestException ex)
-        {
-            Logger.Error($"HTTP request failed: {ex.Message}");
-            return (null, "Connection failed. Check your network and try again.");
-        }
-        catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
-        {
-            Logger.Warn("Request timed out");
-            return (null, "Request timed out. Try again.");
-        }
+            var request = new HttpRequestMessage(HttpMethod.Post, $"{BaseUrl}/messages");
+            SetAuthHeaders(request, BaseUrl, apiKey);
+            request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("text/event-stream"));
+            request.Content = new StringContent(json, Encoding.UTF8, "application/json");
+            return request;
+        }, cancellationToken);
     }
 
     /// <summary>The <c>data:</c> payloads of a server-sent event stream, in order; null once if the

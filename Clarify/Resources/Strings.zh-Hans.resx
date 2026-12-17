@@ -444,4 +444,22 @@
   <data name="OnboardingTrySentence" xml:space="preserve"><value>如今，智能手机在最偏远的村庄里也已司空见惯。</value></data>
   <data name="OnboardingTryWord" xml:space="preserve"><value>司空见惯</value></data>
   <data name="OnboardingBetterModel" xml:space="preserve"><value>想要更好、更快的回答，可以换一个模型。</value></data>
+  <data name="ApiErrorKey" xml:space="preserve"><value>API 密钥无效。请在“设置 → AI”中检查。</value></data>
+  <data name="ApiErrorForbidden" xml:space="preserve"><value>AI 服务拒绝了访问。请在“设置 → AI”中检查密钥和模型。</value></data>
+  <data name="ApiErrorNotFound" xml:space="preserve"><value>未找到。请在“设置 → AI”中检查模型名称和地址。</value></data>
+  <data name="ApiErrorQuota" xml:space="preserve"><value>请求过多，或额度已用完。请稍等一分钟再试，或检查 AI 服务的套餐。</value></data>
+  <data name="ApiErrorBusy" xml:space="preserve"><value>AI 服务正忙。请稍后再试，或在“设置 → AI”中换一个模型。</value></data>
+  <data name="ApiErrorOther" xml:space="preserve"><value>AI 服务返回了错误（{0}）。</value></data>
+  <data name="ApiErrorConnection" xml:space="preserve"><value>无法连接。请检查网络后重试。</value></data>
+  <data name="ApiErrorTimeout" xml:space="preserve"><value>AI 服务响应超时。请重试。</value></data>
+  <data name="ApiErrorConnectionLost" xml:space="preserve"><value>连接中断。请重试。</value></data>
+  <data name="ApiErrorGeneric" xml:space="preserve"><value>AI 服务报告了错误。</value></data>
+  <data name="ApiKeyMissing" xml:space="preserve"><value>还没有 API 密钥。右键点击托盘中的 Clarify 图标，然后打开“设置 → AI”。</value></data>
+  <data name="ApiNoAnswer" xml:space="preserve"><value>没有收到回答。请重试，或在“设置 → AI”中检查密钥和模型。</value></data>
+  <data name="CaptureNoAccess" xml:space="preserve"><value>Clarify 无法读取当前窗口。</value></data>
+  <data name="CaptureUnsupported" xml:space="preserve"><value>此应用不允许 Clarify 读取所选文字。请复制文字后使用剪贴板快捷键，或在上方输入。</value></data>
+  <data name="CaptureClipboardBusy" xml:space="preserve"><value>剪贴板正被其他应用占用。请关闭剪贴板管理工具后重试。</value></data>
+  <data name="SettingsReport" xml:space="preserve"><value>报告问题或提出建议</value></data>
+  <data name="SettingsReportHint" xml:space="preserve"><value>在 GitHub 上打开一个简短表单（需要免费账号）。</value></data>
+  <data name="SettingsReportButton" xml:space="preserve"><value>反馈</value></data>
 </root>

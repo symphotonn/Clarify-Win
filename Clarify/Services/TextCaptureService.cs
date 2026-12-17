@@ -1,4 +1,5 @@
 using Clarify.Windows.Models;
+using Clarify.Windows.Resources;
 
 namespace Clarify.Windows.Services;
 
@@ -42,7 +43,7 @@ public class TextCaptureService
                 request.AnchorX,
                 request.AnchorY,
                 CaptureErrorKind.Unsupported,
-                "Clarify could not access the current window.");
+                Strings.CaptureNoAccess);
         }
 
         // Per-step timings go to the log, to see which step makes a slow app slow.
@@ -90,7 +91,7 @@ public class TextCaptureService
                 request.AnchorX,
                 request.AnchorY,
                 CaptureErrorKind.ClipboardLocked,
-                clipboardSelection.FailureMessage ?? "Clipboard is in use by another app.");
+                clipboardSelection.FailureMessage ?? Strings.CaptureClipboardBusy);
         }
 
         if (clipboardSelection?.FailureKind == CaptureErrorKind.NoSelection)
@@ -108,7 +109,7 @@ public class TextCaptureService
             ? CaptureErrorKind.Unsupported
             : CaptureErrorKind.NoSelection;
         var message = errorKind == CaptureErrorKind.Unsupported
-            ? "This app does not expose readable text selection yet. Try selecting text in another app."
+            ? Strings.CaptureUnsupported
             : "No selected text found. Select some text and press the shortcut again, or type it above.";
 
         return ContextInfo.EmptyError(request.AppName, request.WindowTitle, request.AnchorX, request.AnchorY, errorKind, message);

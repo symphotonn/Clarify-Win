@@ -444,4 +444,22 @@
   <data name="OnboardingTrySentence" xml:space="preserve"><value>スマートフォンは今や、辺境の村にまで遍在している。</value></data>
   <data name="OnboardingTryWord" xml:space="preserve"><value>遍在</value></data>
   <data name="OnboardingBetterModel" xml:space="preserve"><value>より良く速い回答には、別のモデルを選べます。</value></data>
+  <data name="ApiErrorKey" xml:space="preserve"><value>API キーが使えませんでした。設定 → AI で確認してください。</value></data>
+  <data name="ApiErrorForbidden" xml:space="preserve"><value>AI サービスにアクセスを拒否されました。設定 → AI でキーとモデルを確認してください。</value></data>
+  <data name="ApiErrorNotFound" xml:space="preserve"><value>見つかりません。設定 → AI でモデル名とアドレスを確認してください。</value></data>
+  <data name="ApiErrorQuota" xml:space="preserve"><value>リクエストが多すぎるか、利用枠を使い切りました。1 分ほど待って再試行するか、AI サービスのプランを確認してください。</value></data>
+  <data name="ApiErrorBusy" xml:space="preserve"><value>AI サービスが混み合っています。少し待って再試行するか、設定 → AI で別のモデルを選んでください。</value></data>
+  <data name="ApiErrorOther" xml:space="preserve"><value>AI サービスがエラーを返しました（{0}）。</value></data>
+  <data name="ApiErrorConnection" xml:space="preserve"><value>接続できませんでした。インターネット接続を確認して再試行してください。</value></data>
+  <data name="ApiErrorTimeout" xml:space="preserve"><value>AI サービスの応答に時間がかかりすぎました。再試行してください。</value></data>
+  <data name="ApiErrorConnectionLost" xml:space="preserve"><value>接続が切れました。再試行してください。</value></data>
+  <data name="ApiErrorGeneric" xml:space="preserve"><value>AI サービスがエラーを報告しました。</value></data>
+  <data name="ApiKeyMissing" xml:space="preserve"><value>API キーがまだありません。通知領域の Clarify アイコンを右クリックし、設定 → AI を開いてください。</value></data>
+  <data name="ApiNoAnswer" xml:space="preserve"><value>回答が返ってきませんでした。再試行するか、設定 → AI でキーとモデルを確認してください。</value></data>
+  <data name="CaptureNoAccess" xml:space="preserve"><value>現在のウィンドウを読み取れませんでした。</value></data>
+  <data name="CaptureUnsupported" xml:space="preserve"><value>このアプリでは選択した文字を読み取れません。文字をコピーしてクリップボードのショートカットを使うか、上に入力してください。</value></data>
+  <data name="CaptureClipboardBusy" xml:space="preserve"><value>クリップボードが別のアプリで使用中です。クリップボード管理アプリを閉じて再試行してください。</value></data>
+  <data name="SettingsReport" xml:space="preserve"><value>問題の報告・アイデアの提案</value></data>
+  <data name="SettingsReportHint" xml:space="preserve"><value>GitHub の短いフォームを開きます（無料アカウントが必要です）。</value></data>
+  <data name="SettingsReportButton" xml:space="preserve"><value>報告</value></data>
 </root>
