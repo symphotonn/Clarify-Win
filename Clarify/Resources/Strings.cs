@@ -355,6 +355,7 @@ public static class Strings
     public static string OnboardingTryLocked => Get(nameof(OnboardingTryLocked));
     public static string OnboardingTrySentence => Get(nameof(OnboardingTrySentence));
     public static string OnboardingTryWord => Get(nameof(OnboardingTryWord));
+    public static string OnboardingBetterModel => Get(nameof(OnboardingBetterModel));
     public static string OnboardingStep2Title => Get(nameof(OnboardingStep2Title));
     public static string OnboardingStep2Body => Get(nameof(OnboardingStep2Body));
     public static string OnboardingStep3Title => Get(nameof(OnboardingStep3Title));

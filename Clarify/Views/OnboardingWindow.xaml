@@ -106,8 +106,11 @@
                     <DockPanel x:Name="ConnectedPanel" Visibility="Collapsed">
                         <Button DockPanel.Dock="Right" Style="{StaticResource CapsuleButton}" VerticalAlignment="Center"
                                 Margin="12,0,0,0" Content="{x:Static res:Strings.OnboardingChange}" Click="OnOtherProviderClick" />
-                        <TextBlock x:Name="ConnectedText" Style="{StaticResource StepTitle}" VerticalAlignment="Center"
-                                   Foreground="{DynamicResource ClarifySuccess}" />
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock x:Name="ConnectedText" Style="{StaticResource StepTitle}"
+                                       Foreground="{DynamicResource ClarifySuccess}" />
+                            <TextBlock Style="{StaticResource StepBody}" Text="{x:Static res:Strings.OnboardingBetterModel}" />
+                        </StackPanel>
                     </DockPanel>
                 </StackPanel>
             </DockPanel>

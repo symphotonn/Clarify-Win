@@ -253,7 +253,7 @@
   <data name="AboutHotkey" xml:space="preserve"><value>ホットキー：  {0}</value></data>
 
   <!-- ===== Onboarding ===== -->
-  <data name="OnboardingBody" xml:space="preserve"><value>読んでいる画面を離れずに、どんな単語や文章も理解できます。</value></data>
+  <data name="OnboardingBody" xml:space="preserve"><value>読んでいるその場で、どんな文章も理解できます。</value></data>
 
   <!-- ===== History ===== -->
   <data name="HistoryLoading" xml:space="preserve"><value>読み込み中…</value></data>
@@ -415,32 +415,33 @@
   <data name="SettingsResetAllConfirm" xml:space="preserve"><value>すべての設定を既定に戻しますか？AI サービスと API キーは残ります。</value></data>
   <data name="OverlayNoSelectionPlain" xml:space="preserve"><value>選択された文字が見つかりません。文字を選んでもう一度ショートカットを押すか、上に入力してください。</value></data>
   <data name="OnboardingStep2Title" xml:space="preserve"><value>文字を選んで、次を押す：</value></data>
-  <data name="OnboardingStep2Body" xml:space="preserve"><value>ブラウザ、PDF、Word、Zotero、ターミナルなど、どのアプリでも使えます。説明は文字のすぐ横に表示されます。</value></data>
+  <data name="OnboardingStep2Body" xml:space="preserve"><value>どのアプリでも使えます。</value></data>
   <data name="OnboardingStep3Title" xml:space="preserve"><value>ほかの調べ方</value></data>
-  <data name="OnboardingQuickSearch" xml:space="preserve"><value>単語やフレーズを入力して調べる</value></data>
-  <data name="OnboardingScreenshot" xml:space="preserve"><value>画面の一部を説明（グラフ、数式、画像）</value></data>
-  <data name="OnboardingClipboard" xml:space="preserve"><value>どのアプリでも、コピーした文字を説明</value></data>
-  <data name="OnboardingInAnswer" xml:space="preserve"><value>回答では、1〜9 で「説明」「簡単に」「要約」を切り替え、Enter で続けて質問、Esc で閉じます。</value></data>
-  <data name="OnboardingTray" xml:space="preserve"><value>Clarify は時計の近くの通知領域で動きます。アイコンを右クリックすると、設定、履歴、このガイドを開けます。</value></data>
+  <data name="OnboardingQuickSearch" xml:space="preserve"><value>単語を入力して調べる</value></data>
+  <data name="OnboardingScreenshot" xml:space="preserve"><value>画面の一部を説明</value></data>
+  <data name="OnboardingClipboard" xml:space="preserve"><value>コピーした文字を説明</value></data>
+  <data name="OnboardingInAnswer" xml:space="preserve"><value>回答では、1〜9 でモード切替、Enter で質問、Esc で閉じます。</value></data>
+  <data name="OnboardingTray" xml:space="preserve"><value>Clarify は通知領域にあります。右クリックで設定を開けます。</value></data>
   <data name="OnboardingGotIt" xml:space="preserve"><value>OK</value></data>
   <data name="OnboardingLater" xml:space="preserve"><value>あとで</value></data>
   <data name="TrayHowTo" xml:space="preserve"><value>Clarify の使い方</value></data>
   <data name="SettingsHowToHint" xml:space="preserve"><value>ショートカットの 1 ページガイドです。</value></data>
   <data name="SettingsShowGuide" xml:space="preserve"><value>表示</value></data>
   <data name="OnboardingKeyTitle" xml:space="preserve"><value>無料の AI キーを取得</value></data>
-  <data name="OnboardingKeyBody" xml:space="preserve"><value>Google の Gemini キーは無料で、カード登録も不要です。Google でログインし、「Create API key」を選んでコピーしてください。</value></data>
+  <data name="OnboardingKeyBody" xml:space="preserve"><value>Google から無料で取得でき、カード登録も不要です。</value></data>
   <data name="OnboardingGetKey" xml:space="preserve"><value>キーを取得</value></data>
   <data name="OnboardingPasteKey" xml:space="preserve"><value>ここにキーを貼り付け</value></data>
   <data name="OnboardingChecking" xml:space="preserve"><value>キーを確認しています…</value></data>
-  <data name="OnboardingKeyUnknown" xml:space="preserve"><value>このキーは認識できません。別のサービスの場合は、下から選んでください。</value></data>
-  <data name="OnboardingKeyInvalid" xml:space="preserve"><value>{0} がこのキーを受け付けませんでした。すべてコピーされているか確認してください。</value></data>
+  <data name="OnboardingKeyUnknown" xml:space="preserve"><value>このキーは認識できません。</value></data>
+  <data name="OnboardingKeyInvalid" xml:space="preserve"><value>{0} がこのキーを受け付けませんでした。もう一度すべてコピーしてください。</value></data>
   <data name="OnboardingKeyUnreachable" xml:space="preserve"><value>{0} に接続できませんでした。接続を確認して、もう一度キーを貼り付けてください。</value></data>
   <data name="OnboardingKeyError" xml:space="preserve"><value>{0} からエラーが返されました（{1}）。少し待ってから、もう一度貼り付けてください。</value></data>
   <data name="OnboardingOtherProvider" xml:space="preserve"><value>OpenAI、Claude などを使う</value></data>
   <data name="OnboardingConnectedTo" xml:space="preserve"><value>✓ {0} に接続済み</value></data>
   <data name="OnboardingChange" xml:space="preserve"><value>変更</value></data>
-  <data name="OnboardingTryBody" xml:space="preserve"><value>ここで試せます。下の語はすでに選択されています。</value></data>
-  <data name="OnboardingTryLocked" xml:space="preserve"><value>キーを入れると、ここで試せます。</value></data>
+  <data name="OnboardingTryBody" xml:space="preserve"><value>下の語で試してみましょう。</value></data>
+  <data name="OnboardingTryLocked" xml:space="preserve"><value>先にキーを入れてください。</value></data>
   <data name="OnboardingTrySentence" xml:space="preserve"><value>スマートフォンは今や、辺境の村にまで遍在している。</value></data>
   <data name="OnboardingTryWord" xml:space="preserve"><value>遍在</value></data>
+  <data name="OnboardingBetterModel" xml:space="preserve"><value>より良い回答には、別のモデルを選べます。</value></data>
 </root>

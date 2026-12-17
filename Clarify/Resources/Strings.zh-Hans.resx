@@ -253,7 +253,7 @@
   <data name="AboutHotkey" xml:space="preserve"><value>快捷键：  {0}</value></data>
 
   <!-- ===== Onboarding ===== -->
-  <data name="OnboardingBody" xml:space="preserve"><value>不离开正在阅读的内容，就能读懂任何单词或段落。</value></data>
+  <data name="OnboardingBody" xml:space="preserve"><value>在阅读时，随时读懂任何文字。</value></data>
 
   <!-- ===== History ===== -->
   <data name="HistoryLoading" xml:space="preserve"><value>加载中…</value></data>
@@ -415,32 +415,33 @@
   <data name="SettingsResetAllConfirm" xml:space="preserve"><value>将所有设置恢复为默认值？AI 服务和 API 密钥会保留。</value></data>
   <data name="OverlayNoSelectionPlain" xml:space="preserve"><value>未找到选中的文字。请选中文字后再按快捷键，或在上方输入。</value></data>
   <data name="OnboardingStep2Title" xml:space="preserve"><value>选中文字，然后按</value></data>
-  <data name="OnboardingStep2Body" xml:space="preserve"><value>适用于任何应用：浏览器、PDF、Word、Zotero、终端。解释会显示在文字旁边。</value></data>
+  <data name="OnboardingStep2Body" xml:space="preserve"><value>适用于任何应用。</value></data>
   <data name="OnboardingStep3Title" xml:space="preserve"><value>更多查询方式</value></data>
-  <data name="OnboardingQuickSearch" xml:space="preserve"><value>输入单词或短语查询</value></data>
-  <data name="OnboardingScreenshot" xml:space="preserve"><value>解释屏幕的一部分（图表、公式、图片）</value></data>
-  <data name="OnboardingClipboard" xml:space="preserve"><value>解释在任何应用中复制的文字</value></data>
-  <data name="OnboardingInAnswer" xml:space="preserve"><value>在回答中：按 1–9 切换“解释”“简化”“总结”，按 Enter 继续提问，按 Esc 关闭。</value></data>
-  <data name="OnboardingTray" xml:space="preserve"><value>Clarify 在时钟旁的托盘中运行。右键点击图标可打开设置、历史记录和本指南。</value></data>
+  <data name="OnboardingQuickSearch" xml:space="preserve"><value>输入词语查询</value></data>
+  <data name="OnboardingScreenshot" xml:space="preserve"><value>解释屏幕的一部分</value></data>
+  <data name="OnboardingClipboard" xml:space="preserve"><value>解释复制的文字</value></data>
+  <data name="OnboardingInAnswer" xml:space="preserve"><value>回答中：1–9 切换模式，Enter 追问，Esc 关闭。</value></data>
+  <data name="OnboardingTray" xml:space="preserve"><value>Clarify 在托盘中，右键点击可打开设置。</value></data>
   <data name="OnboardingGotIt" xml:space="preserve"><value>知道了</value></data>
   <data name="OnboardingLater" xml:space="preserve"><value>稍后</value></data>
   <data name="TrayHowTo" xml:space="preserve"><value>如何使用 Clarify</value></data>
   <data name="SettingsHowToHint" xml:space="preserve"><value>一页的快捷键指南。</value></data>
   <data name="SettingsShowGuide" xml:space="preserve"><value>显示</value></data>
   <data name="OnboardingKeyTitle" xml:space="preserve"><value>获取免费的 AI 密钥</value></data>
-  <data name="OnboardingKeyBody" xml:space="preserve"><value>Google 的 Gemini 密钥免费，无需绑定银行卡。用 Google 账号登录，选择“Create API key”，然后复制密钥。</value></data>
+  <data name="OnboardingKeyBody" xml:space="preserve"><value>由 Google 免费提供，无需银行卡。</value></data>
   <data name="OnboardingGetKey" xml:space="preserve"><value>获取密钥</value></data>
   <data name="OnboardingPasteKey" xml:space="preserve"><value>在此粘贴密钥</value></data>
   <data name="OnboardingChecking" xml:space="preserve"><value>正在检查密钥…</value></data>
-  <data name="OnboardingKeyUnknown" xml:space="preserve"><value>Clarify 无法识别此密钥。如使用其他服务，请在下方选择。</value></data>
-  <data name="OnboardingKeyInvalid" xml:space="preserve"><value>{0} 未接受此密钥。请检查是否完整复制。</value></data>
+  <data name="OnboardingKeyUnknown" xml:space="preserve"><value>无法识别此密钥。</value></data>
+  <data name="OnboardingKeyInvalid" xml:space="preserve"><value>{0} 未接受此密钥。请重新完整复制。</value></data>
   <data name="OnboardingKeyUnreachable" xml:space="preserve"><value>无法连接到 {0}。请检查网络后重新粘贴密钥。</value></data>
   <data name="OnboardingKeyError" xml:space="preserve"><value>{0} 返回了错误（{1}）。请稍后重新粘贴密钥。</value></data>
   <data name="OnboardingOtherProvider" xml:space="preserve"><value>使用 OpenAI、Claude 或其他服务</value></data>
   <data name="OnboardingConnectedTo" xml:space="preserve"><value>✓ 已连接到 {0}</value></data>
   <data name="OnboardingChange" xml:space="preserve"><value>更改</value></data>
-  <data name="OnboardingTryBody" xml:space="preserve"><value>在这里试试：下面的一个词已经选中。</value></data>
-  <data name="OnboardingTryLocked" xml:space="preserve"><value>填好密钥后，就可以在这里试用。</value></data>
+  <data name="OnboardingTryBody" xml:space="preserve"><value>用下面的词试试。</value></data>
+  <data name="OnboardingTryLocked" xml:space="preserve"><value>请先填入密钥。</value></data>
   <data name="OnboardingTrySentence" xml:space="preserve"><value>如今，智能手机在最偏远的村庄里也已司空见惯。</value></data>
   <data name="OnboardingTryWord" xml:space="preserve"><value>司空见惯</value></data>
+  <data name="OnboardingBetterModel" xml:space="preserve"><value>想要更好的回答，可以换一个模型。</value></data>
 </root>
