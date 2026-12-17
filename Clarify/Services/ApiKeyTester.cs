@@ -31,7 +31,14 @@ public static class ApiKeyTester
 
             var status = (int)response.StatusCode;
             if (response.IsSuccessStatusCode)
+            {
+                Logger.Info($"Key check for {provider.Id}: OK");
                 return (ApiKeyTestOutcome.Valid, status);
+            }
+
+            // The service's own words (never the key) say why, e.g. a key type it doesn't take.
+            var detail = await response.Content.ReadAsStringAsync(cancellationToken);
+            Logger.Warn($"Key check for {provider.Id}: {status} {(detail.Length > 300 ? detail[..300] : detail).ReplaceLineEndings(" ")}");
             // Google answers a wrong key with 400 ("API key not valid").
             if (status is 401 or 403 || (status == 400 && provider.Id == ApiProviders.GeminiId))
                 return (ApiKeyTestOutcome.Invalid, status);
@@ -41,8 +48,9 @@ public static class ApiKeyTester
         {
             throw;
         }
-        catch
+        catch (Exception ex)
         {
+            Logger.Warn($"Key check for {provider.Id} failed: {ex.Message}");
             return (ApiKeyTestOutcome.Unreachable, 0);
         }
     }

@@ -11,6 +11,7 @@ public sealed class ApiKeyTesterTests
     private const string Pad = "0123456789abcdefghijklmnop";
 
     [Theory]
+    [InlineData("AQ.Ab8RN6" + Pad, ApiProviders.GeminiId)]
     [InlineData("AIzaSyD" + Pad, ApiProviders.GeminiId)]
     [InlineData("sk-ant-api03-" + Pad, ApiProviders.AnthropicId)]
     [InlineData("sk-or-v1-" + Pad, ApiProviders.OpenRouterId)]
