@@ -160,7 +160,7 @@ public static class PromptBuilder
         if (useContext && context.CaptureKind != CaptureKind.Screenshot && !HasAnyContext(context))
         {
             parts.Add(HasSourceTitle(context)
-                ? "The sentence around the selection could not be read; only the source's title is known (see Source). Give the sense most likely in that kind of text, and name the field in a few words (e.g. \"In investing: ...\"). Never say \"in this context\" or imply you have seen the sentence."
+                ? "The sentence around the selection could not be read; only the source's title is known (see Source). Give the sense most likely in that kind of text, and mention the field briefly inside the meaning (e.g. \"in investing, ...\"), keeping the answer's usual labels and layout. Never say \"in this context\" or imply you have seen the sentence."
                 : "No surrounding text could be read, so you don't know how the selection is used here. Never say \"in this context\" or imply you have seen the source. Give its most common meaning; if it has another common sense, add it briefly (e.g. \"also: ...\").");
         }
 

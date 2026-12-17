@@ -5,7 +5,7 @@ using Clarify.Windows.Resources;
 
 namespace Clarify.Windows.Views.Controls;
 
-/// <summary>Details of the looked-up text, shown under the lookup field: its pronunciation, a
+/// <summary>Details of the looked-up text, shown under the lookup field: a
 /// quiet note (such as "general meaning", explained on hover), and, for a passage too long for the
 /// field, "Show passage" to read all of it. Collapses itself when there is nothing to show.</summary>
 public partial class SourceTextView : UserControl
@@ -46,7 +46,7 @@ public partial class SourceTextView : UserControl
                text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length > 8;
     }
 
-    public void SetText(string? text, string? pronunciation, string? note = null, string? noteDetail = null)
+    public void SetText(string? text, string? note = null, string? noteDetail = null)
     {
         text = text?.Trim() ?? string.Empty;
         if (text != _text)
@@ -54,13 +54,8 @@ public partial class SourceTextView : UserControl
         _text = text;
 
         DetailsText.Inlines.Clear();
-        if (!string.IsNullOrWhiteSpace(pronunciation))
-            DetailsText.Inlines.Add(new Run(pronunciation.Trim()));
         if (!string.IsNullOrWhiteSpace(note))
         {
-            // The separator stays upright; only the note is in italics.
-            if (DetailsText.Inlines.Count > 0)
-                DetailsText.Inlines.Add(new Run(" · "));
             // Non-breaking, so the note wraps as one piece.
             DetailsText.Inlines.Add(new Run(note.Replace(' ', ' ')) { FontStyle = FontStyles.Italic });
         }

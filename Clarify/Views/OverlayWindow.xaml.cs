@@ -49,7 +49,6 @@ public partial class OverlayWindow : Window
     private bool _clampQueued;
     private double _textScale = 1.0;
     private bool _isPinned;
-    private string? _pronunciation;
 
     private AppViewModel? _viewModel;
     private bool _isNonActivating = true;
@@ -765,14 +764,7 @@ public partial class OverlayWindow : Window
     {
         if (_viewModel is null) return;
 
-        // A leading pronunciation line moves up next to the quoted word.
-        var answer = AnswerFormatter.Format(_viewModel.ExplanationText, liftPronunciation: true);
-        ExplanationBlock.Show(answer, showCursor: _cursorVisible);
-        if (answer.Pronunciation != _pronunciation)
-        {
-            _pronunciation = answer.Pronunciation;
-            SyncSourceText();
-        }
+        ExplanationBlock.Show(AnswerFormatter.Format(_viewModel.ExplanationText), showCursor: _cursorVisible);
     }
 
     private void ShowCopyFeedback()
@@ -1689,7 +1681,7 @@ public partial class OverlayWindow : Window
             _moreButton.Tag = activeInOverflow ? "active" : null;
     }
 
-    /// <summary>Shows the looked-up text in the lookup field, and its details (pronunciation, notes,
+    /// <summary>Shows the looked-up text in the lookup field, and its details (notes,
     /// "Show passage") above the explanation and at the top of the chat.</summary>
     private void SyncSourceText()
     {
@@ -1701,7 +1693,7 @@ public partial class OverlayWindow : Window
             : null;
 
         // Each collapses itself when it has nothing to show.
-        ResultSource.SetText(text, _pronunciation, _viewModel.ConfidenceHintLabel, _viewModel.ConfidenceHint);
+        ResultSource.SetText(text, _viewModel.ConfidenceHintLabel, _viewModel.ConfidenceHint);
         SyncLookupField();
     }
 
@@ -1749,7 +1741,7 @@ public partial class OverlayWindow : Window
     {
         Resources["OverlayReadingSize"] = Math.Round(ReadingFontSize * _textScale, 1);
         Resources["OverlayBodySize"] = Math.Round(BodyFontSize * _textScale, 1);
-        Resources["OverlayDetailSize"] = Math.Round(DetailFontSize * _textScale, 1); // the pronunciation line
+        Resources["OverlayDetailSize"] = Math.Round(DetailFontSize * _textScale, 1); // the note under the field
         Dispatcher.BeginInvoke(ApplyLookupLayout, DispatcherPriority.Loaded); // lines got taller or shorter
     }
 

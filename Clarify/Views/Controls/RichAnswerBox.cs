@@ -23,7 +23,7 @@ public sealed class RichAnswerBox : RichTextBox
 
     private static readonly FontFamily CodeFont = new("Cascadia Mono, Consolas");
 
-    private FormattedAnswer _answer = new([], null);
+    private FormattedAnswer _answer = new([]);
     private bool _showCursor;
 
     public RichAnswerBox()
@@ -98,9 +98,6 @@ public sealed class RichAnswerBox : RichTextBox
                 paragraph.TextIndent = -Math.Round(size * 0.85);
                 paragraph.Inlines.Add(new Run("•  "));
             }
-
-            if (line.IsMuted)
-                paragraph.SetResourceReference(TextElement.ForegroundProperty, "ClarifyTertiary");
 
             foreach (var span in line.Spans)
             {
