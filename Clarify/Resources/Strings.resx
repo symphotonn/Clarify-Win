@@ -257,7 +257,7 @@ Open Settings now?</value></data>
   <data name="AboutHotkey" xml:space="preserve"><value>Hotkey:  {0}</value></data>
 
   <!-- ===== Onboarding ===== -->
-  <data name="OnboardingBody" xml:space="preserve"><value>Understand any word or passage without leaving what you're reading.</value></data>
+  <data name="OnboardingBody" xml:space="preserve"><value>Understand any text, right where you read it.</value></data>
 
   <!-- ===== History ===== -->
   <data name="HistoryLoading" xml:space="preserve"><value>Loading...</value></data>
@@ -419,32 +419,33 @@ Open Settings now?</value></data>
   <data name="SettingsResetAllConfirm" xml:space="preserve"><value>Reset all settings to their defaults? Your AI provider and API keys are kept.</value></data>
   <data name="OverlayNoSelectionPlain" xml:space="preserve"><value>No selected text found. Select some text and press the shortcut again, or type it above.</value></data>
   <data name="OnboardingStep2Title" xml:space="preserve"><value>Select text, then press</value></data>
-  <data name="OnboardingStep2Body" xml:space="preserve"><value>Works in any app: browsers, PDFs, Word, Zotero, terminals. The explanation appears next to your text.</value></data>
+  <data name="OnboardingStep2Body" xml:space="preserve"><value>Works in any app.</value></data>
   <data name="OnboardingStep3Title" xml:space="preserve"><value>More ways to look things up</value></data>
-  <data name="OnboardingQuickSearch" xml:space="preserve"><value>Type a word or phrase to look up</value></data>
-  <data name="OnboardingScreenshot" xml:space="preserve"><value>Explain part of the screen (charts, formulas, images)</value></data>
-  <data name="OnboardingClipboard" xml:space="preserve"><value>Explain text you copied, in any app</value></data>
-  <data name="OnboardingInAnswer" xml:space="preserve"><value>In the answer: press 1–9 to switch between Explain, Simplify and Summarize, Enter to ask a follow-up, Esc to close.</value></data>
-  <data name="OnboardingTray" xml:space="preserve"><value>Clarify runs in the tray, near the clock. Right-click its icon for Settings, History and this guide.</value></data>
+  <data name="OnboardingQuickSearch" xml:space="preserve"><value>Type a word to look up</value></data>
+  <data name="OnboardingScreenshot" xml:space="preserve"><value>Explain part of the screen</value></data>
+  <data name="OnboardingClipboard" xml:space="preserve"><value>Explain copied text</value></data>
+  <data name="OnboardingInAnswer" xml:space="preserve"><value>In an answer: 1–9 switch modes, Enter asks more, Esc closes.</value></data>
+  <data name="OnboardingTray" xml:space="preserve"><value>Clarify lives in the tray. Right-click it for Settings.</value></data>
   <data name="OnboardingGotIt" xml:space="preserve"><value>Got it</value></data>
   <data name="OnboardingLater" xml:space="preserve"><value>Later</value></data>
   <data name="TrayHowTo" xml:space="preserve"><value>How to use Clarify</value></data>
   <data name="SettingsHowToHint" xml:space="preserve"><value>A one-page guide to the shortcuts.</value></data>
   <data name="SettingsShowGuide" xml:space="preserve"><value>Show</value></data>
   <data name="OnboardingKeyTitle" xml:space="preserve"><value>Get a free AI key</value></data>
-  <data name="OnboardingKeyBody" xml:space="preserve"><value>Google’s Gemini key is free and needs no card. Sign in with Google, choose “Create API key”, and copy it.</value></data>
+  <data name="OnboardingKeyBody" xml:space="preserve"><value>Free from Google, no card needed.</value></data>
   <data name="OnboardingGetKey" xml:space="preserve"><value>Get free key</value></data>
   <data name="OnboardingPasteKey" xml:space="preserve"><value>Paste your key here</value></data>
   <data name="OnboardingChecking" xml:space="preserve"><value>Checking the key…</value></data>
-  <data name="OnboardingKeyUnknown" xml:space="preserve"><value>Clarify doesn’t recognize this key. For another service, choose it below.</value></data>
-  <data name="OnboardingKeyInvalid" xml:space="preserve"><value>{0} didn’t accept this key. Check that it was copied in full.</value></data>
+  <data name="OnboardingKeyUnknown" xml:space="preserve"><value>Clarify doesn’t recognize this key.</value></data>
+  <data name="OnboardingKeyInvalid" xml:space="preserve"><value>{0} didn’t accept this key. Copy it again in full.</value></data>
   <data name="OnboardingKeyUnreachable" xml:space="preserve"><value>Couldn’t reach {0}. Check your connection, then paste the key again.</value></data>
   <data name="OnboardingKeyError" xml:space="preserve"><value>{0} answered with an error ({1}). Paste the key again in a moment.</value></data>
   <data name="OnboardingOtherProvider" xml:space="preserve"><value>Use OpenAI, Claude or another service</value></data>
   <data name="OnboardingConnectedTo" xml:space="preserve"><value>✓ Connected to {0}</value></data>
   <data name="OnboardingChange" xml:space="preserve"><value>Change</value></data>
-  <data name="OnboardingTryBody" xml:space="preserve"><value>Try it here: a word below is already selected.</value></data>
-  <data name="OnboardingTryLocked" xml:space="preserve"><value>Once your key is in, you can try it here.</value></data>
+  <data name="OnboardingTryBody" xml:space="preserve"><value>Try it on the word below.</value></data>
+  <data name="OnboardingTryLocked" xml:space="preserve"><value>Add your key first.</value></data>
   <data name="OnboardingTrySentence" xml:space="preserve"><value>Smartphones have become ubiquitous, even in the most remote villages.</value></data>
   <data name="OnboardingTryWord" xml:space="preserve"><value>ubiquitous</value></data>
+  <data name="OnboardingBetterModel" xml:space="preserve"><value>For better and faster answers, choose another model.</value></data>
 </root>

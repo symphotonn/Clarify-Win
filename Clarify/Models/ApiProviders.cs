@@ -61,7 +61,7 @@ public static class ApiProviders
     }
 
     /// <summary>The provider a pasted key belongs to, from how it starts: <c>sk-ant-</c> Claude,
-    /// <c>sk-or-</c> OpenRouter, <c>AIza</c> Google, any other <c>sk-</c> OpenAI. Null when it
+    /// <c>sk-or-</c> OpenRouter, <c>AQ.</c> or <c>AIza</c> Google, any other <c>sk-</c> OpenAI. Null when it
     /// matches none (a custom service's key, or not a key at all).</summary>
     public static ApiProvider? DetectFromKey(string? key)
     {
@@ -70,7 +70,8 @@ public static class ApiProviders
             return null;
         if (k.StartsWith("sk-ant-", StringComparison.Ordinal)) return Anthropic;
         if (k.StartsWith("sk-or-", StringComparison.Ordinal)) return OpenRouter;
-        if (k.StartsWith("AIza", StringComparison.Ordinal)) return Gemini;
+        // Google's keys: "AQ." auth keys (every new AI Studio key since May 2026) and older "AIza" ones.
+        if (k.StartsWith("AQ.", StringComparison.Ordinal) || k.StartsWith("AIza", StringComparison.Ordinal)) return Gemini;
         if (k.StartsWith("sk-", StringComparison.Ordinal)) return OpenAI;
         return null;
     }
