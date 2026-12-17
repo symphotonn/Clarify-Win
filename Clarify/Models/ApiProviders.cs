@@ -60,6 +60,21 @@ public static class ApiProviders
                ?? Custom;
     }
 
+    /// <summary>The provider a pasted key belongs to, from how it starts: <c>sk-ant-</c> Claude,
+    /// <c>sk-or-</c> OpenRouter, <c>AIza</c> Google, any other <c>sk-</c> OpenAI. Null when it
+    /// matches none (a custom service's key, or not a key at all).</summary>
+    public static ApiProvider? DetectFromKey(string? key)
+    {
+        var k = key?.Trim() ?? string.Empty;
+        if (k.Length < 20 || k.Any(char.IsWhiteSpace))
+            return null;
+        if (k.StartsWith("sk-ant-", StringComparison.Ordinal)) return Anthropic;
+        if (k.StartsWith("sk-or-", StringComparison.Ordinal)) return OpenRouter;
+        if (k.StartsWith("AIza", StringComparison.Ordinal)) return Gemini;
+        if (k.StartsWith("sk-", StringComparison.Ordinal)) return OpenAI;
+        return null;
+    }
+
     /// <summary>True when the address is Anthropic's API, which gets the native Messages protocol.</summary>
     public static bool IsAnthropicEndpoint(string? baseUrl) =>
         Uri.TryCreate(baseUrl, UriKind.Absolute, out var uri) &&

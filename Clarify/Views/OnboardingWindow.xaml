@@ -9,8 +9,9 @@
         ResizeMode="NoResize"
         Background="{DynamicResource ClarifyPage}">
 
-    <!-- A short guide: connect an AI, the main shortcut, the other ways in, and where Clarify
-         lives. Shown on first run, and from the tray menu or Settings → About any time. -->
+    <!-- A short guide: a key (pasted right here), the main shortcut tried on a sample sentence, the
+         other ways in, and where Clarify lives. Shown on first run, and from the tray menu or
+         Settings → About any time. -->
     <Window.Resources>
         <Style x:Key="Card" TargetType="Border">
             <Setter Property="Background" Value="{DynamicResource ClarifyCard}" />
@@ -70,24 +71,49 @@
                    FontSize="{StaticResource FontReading}" Foreground="{DynamicResource ClarifyBody}"
                    TextWrapping="Wrap" Margin="0,6,0,20" />
 
-        <!-- 1. Connect an AI -->
+        <!-- 1. A key: get Google's free one, paste it here, and it's checked and saved. Once a key
+             is in, just which service it is, and a way to change it. -->
         <Border Style="{StaticResource Card}">
             <DockPanel>
                 <Border Style="{StaticResource StepNumber}"><TextBlock Style="{StaticResource StepNumberText}" Text="1" /></Border>
-                <Button x:Name="SetUpButton" DockPanel.Dock="Right" Style="{StaticResource CapsulePrimaryButton}"
-                        VerticalAlignment="Center" Margin="12,0,0,0"
-                        Content="{x:Static res:Strings.OnboardingSetUp}" Click="OnSetUpClick" />
-                <TextBlock x:Name="ConnectedText" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,0,0"
-                           Foreground="{DynamicResource ClarifySuccess}" FontSize="{StaticResource FontBody}"
-                           Text="{x:Static res:Strings.OnboardingConnected}" Visibility="Collapsed" />
                 <StackPanel>
-                    <TextBlock Style="{StaticResource StepTitle}" Text="{x:Static res:Strings.OnboardingStep1Title}" />
-                    <TextBlock Style="{StaticResource StepBody}" Text="{x:Static res:Strings.OnboardingStep1Body}" />
+                    <StackPanel x:Name="KeyPanel">
+                        <DockPanel>
+                            <Button x:Name="GetKeyButton" DockPanel.Dock="Right" Style="{StaticResource CapsulePrimaryButton}"
+                                    VerticalAlignment="Top" Margin="12,0,0,0"
+                                    Content="{x:Static res:Strings.OnboardingGetKey}" Click="OnGetKeyClick" />
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource StepTitle}" Text="{x:Static res:Strings.OnboardingKeyTitle}" />
+                                <TextBlock Style="{StaticResource StepBody}" Text="{x:Static res:Strings.OnboardingKeyBody}" />
+                            </StackPanel>
+                        </DockPanel>
+                        <Grid Margin="0,12,0,0">
+                            <PasswordBox x:Name="KeyBox" Style="{StaticResource RoundedPasswordBox}"
+                                         AutomationProperties.Name="{x:Static res:Strings.OnboardingPasteKey}"
+                                         PasswordChanged="OnKeyChanged" />
+                            <TextBlock x:Name="KeyPlaceholder" Text="{x:Static res:Strings.OnboardingPasteKey}"
+                                       FontSize="{StaticResource FontBody}" Foreground="{DynamicResource ClarifyTertiary}"
+                                       Padding="10,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False" Opacity="0.7" />
+                        </Grid>
+                        <TextBlock x:Name="KeyStatus" FontSize="{StaticResource FontCaption}" TextWrapping="Wrap"
+                                   Margin="2,6,0,0" Visibility="Collapsed" AutomationProperties.LiveSetting="Polite" />
+                        <TextBlock FontSize="{StaticResource FontCaption}" Margin="2,8,0,0">
+                            <Hyperlink Click="OnOtherProviderClick" Foreground="{DynamicResource ClarifyInfo}">
+                                <Run Text="{x:Static res:Strings.OnboardingOtherProvider}" />
+                            </Hyperlink>
+                        </TextBlock>
+                    </StackPanel>
+                    <DockPanel x:Name="ConnectedPanel" Visibility="Collapsed">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource CapsuleButton}" VerticalAlignment="Center"
+                                Margin="12,0,0,0" Content="{x:Static res:Strings.OnboardingChange}" Click="OnOtherProviderClick" />
+                        <TextBlock x:Name="ConnectedText" Style="{StaticResource StepTitle}" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource ClarifySuccess}" />
+                    </DockPanel>
                 </StackPanel>
             </DockPanel>
         </Border>
 
-        <!-- 2. The main shortcut -->
+        <!-- 2. The main shortcut, tried right here on a sample sentence (dimmed until a key is in). -->
         <Border Style="{StaticResource Card}">
             <DockPanel>
                 <Border Style="{StaticResource StepNumber}"><TextBlock Style="{StaticResource StepNumberText}" Text="2" /></Border>
@@ -99,7 +125,23 @@
                             <TextBlock x:Name="HotkeyText" Foreground="{DynamicResource ClarifyHeadline}" FontWeight="SemiBold" />
                         </Border>
                     </WrapPanel>
-                    <TextBlock Style="{StaticResource StepBody}" Text="{x:Static res:Strings.OnboardingStep2Body}" />
+                    <TextBlock x:Name="TryHint" Style="{StaticResource StepBody}" />
+                    <TextBox x:Name="SampleBox" IsReadOnly="True" IsReadOnlyCaretVisible="False" TextWrapping="Wrap"
+                             Margin="0,8,0,0" Padding="10,8" BorderThickness="0"
+                             Background="{DynamicResource ClarifySurface}" Foreground="{DynamicResource ClarifyBody}"
+                             FontFamily="{DynamicResource AppFontFamily}" FontSize="{StaticResource FontReading}"
+                             SelectionBrush="{DynamicResource ClarifyInfo}" SelectionOpacity="0.35"
+                             IsInactiveSelectionHighlightEnabled="True" FocusVisualStyle="{x:Null}">
+                        <TextBox.Template>
+                            <ControlTemplate TargetType="TextBox">
+                                <Border Background="{TemplateBinding Background}" CornerRadius="7">
+                                    <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" Focusable="False"
+                                                  HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Hidden" />
+                                </Border>
+                            </ControlTemplate>
+                        </TextBox.Template>
+                    </TextBox>
+                    <TextBlock Style="{StaticResource StepBody}" Margin="0,8,0,0" Text="{x:Static res:Strings.OnboardingStep2Body}" />
                 </StackPanel>
             </DockPanel>
         </Border>
