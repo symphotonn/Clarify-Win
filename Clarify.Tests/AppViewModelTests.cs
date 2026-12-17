@@ -228,6 +228,22 @@ public sealed class AppViewModelTests : IDisposable
         Assert.Equal(OverlayPhase.Result, viewModel.Phase);
     }
 
+    [Fact]
+    public async Task GuideSample_ExplainsTheSelectedWord_InItsSentence_WithoutCapturing()
+    {
+        var (viewModel, client, capture, _) = await CreateAsync(Captured("selected", "some", "page text"));
+        const string sentence = "Smartphones have become ubiquitous, even in the most remote villages.";
+
+        await viewModel.ExplainGuideSampleAsync(sentence, sentence.IndexOf("ubiquitous"), "ubiquitous".Length);
+
+        Assert.Equal(0, capture.CallCount);
+        Assert.Single(client.Requests);
+        Assert.Equal("ubiquitous", viewModel.SelectedFullText);
+        Assert.Contains("Smartphones have become", client.Requests[0].Input);
+        Assert.Contains("remote villages", client.Requests[0].Input);
+        Assert.Equal(OverlayPhase.Result, viewModel.Phase);
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("   ")]

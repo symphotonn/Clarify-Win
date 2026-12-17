@@ -135,7 +135,7 @@ public partial class App : Application
                 ShowHotkeyConflict();
             }
 
-            // First run: the short guide, whose first step opens Settings to add an API key.
+            // First run: the short guide, where a key is pasted and the shortcut tried.
             if (string.IsNullOrWhiteSpace(_settingsManager.ApiKey))
                 ShowTutorial();
 
@@ -326,6 +326,14 @@ public partial class App : Application
         {
             if (_viewModel is null)
                 return;
+
+            // The main shortcut while the guide is in front: explain its sample sentence.
+            if (e.Command == HotkeyCommand.TextExplain && _tutorialWindow is { IsActive: true, CanTrySample: true } guide)
+            {
+                var (sentence, start, length) = guide.SampleSelection;
+                _ = _viewModel.ExplainGuideSampleAsync(sentence, start, length);
+                return;
+            }
 
             _ = e.Command switch
             {
@@ -625,7 +633,8 @@ public partial class App : Application
     }
 
     /// <summary>"How to use Clarify": on first run, from the tray menu and from Settings → About.
-    /// "Set up" in it opens Settings on the AI page.</summary>
+    /// A key pasted in it is saved; "another service" or "Change" in it opens Settings on the AI
+    /// page. Not modal, so the answer to the sample sentence can be used while it's open.</summary>
     private void ShowTutorial()
     {
         if (_settingsManager is null) return;
@@ -635,13 +644,51 @@ public partial class App : Application
             return;
         }
 
-        _tutorialWindow = new OnboardingWindow(_settingsManager.Hotkeys, !string.IsNullOrWhiteSpace(_settingsManager.ApiKey));
-        var setUp = _tutorialWindow.ShowDialog() == true;
-        _tutorialWindow = null;
-        if (setUp)
+        var connected = string.IsNullOrWhiteSpace(_settingsManager.ApiKey) ? null : _settingsManager.Provider;
+        var window = new OnboardingWindow(_settingsManager.Hotkeys, connected, SaveGuideKeyAsync);
+        _tutorialWindow = window;
+        window.Closed += (_, _) =>
         {
-            OpenSettings();
-            _settingsWindow?.ShowAiPage();
+            if (_tutorialWindow == window)
+                _tutorialWindow = null;
+            if (window.SetUpRequested)
+            {
+                OpenSettings();
+                _settingsWindow?.ShowAiPage();
+            }
+        };
+        window.Show();
+        window.Activate();
+    }
+
+    /// <summary>Saves a key that worked in the guide, for its service. A key already saved for
+    /// another service is kept for it (as switching in Settings does), and that service's model
+    /// and address are cleared so the new one's defaults apply.</summary>
+    private async Task SaveGuideKeyAsync(ApiProvider provider, string key)
+    {
+        if (_settingsManager is null) return;
+        // Settings, if open, would save its own (older) key when it closes later: close it first,
+        // so that save comes before this one.
+        _settingsWindow?.Close();
+        await _settingsManager.UpdateAsync(s =>
+        {
+            var current = s.EffectiveProvider;
+            if (current.Id != provider.Id)
+            {
+                if (!string.IsNullOrWhiteSpace(s.ApiKey))
+                    s.OtherProviderKeys[current.Id] = s.ApiKey;
+                s.ModelName = string.Empty;
+                s.BaseUrl = string.Empty;
+            }
+            s.OtherProviderKeys.Remove(provider.Id);
+            s.Provider = provider.Id;
+            s.ApiKey = key;
+        });
+        Logger.Info($"Key saved from the guide for {provider.Id}");
+        if (_streamingClient is not null)
+        {
+            _streamingClient.BaseUrl = _settingsManager.BaseUrl;
+            _ = _streamingClient.WarmupAsync(_settingsManager.ApiKey);
         }
     }
 

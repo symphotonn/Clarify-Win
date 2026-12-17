@@ -414,10 +414,6 @@ Ouvrir les paramètres maintenant ?</value></data>
   <data name="SettingsResetEllipsis" xml:space="preserve"><value>Réinitialiser…</value></data>
   <data name="SettingsResetAllConfirm" xml:space="preserve"><value>Remettre tous les réglages par défaut ? Votre service d'IA et vos clés d'API sont conservés.</value></data>
   <data name="OverlayNoSelectionPlain" xml:space="preserve"><value>Aucun texte sélectionné. Sélectionnez du texte et appuyez à nouveau sur le raccourci, ou tapez-le ci-dessus.</value></data>
-  <data name="OnboardingStep1Title" xml:space="preserve"><value>Connectez une IA</value></data>
-  <data name="OnboardingStep1Body" xml:space="preserve"><value>Choisissez un service et collez sa clé. Google Gemini propose une offre gratuite.</value></data>
-  <data name="OnboardingSetUp" xml:space="preserve"><value>Configurer</value></data>
-  <data name="OnboardingConnected" xml:space="preserve"><value>✓ Connecté</value></data>
   <data name="OnboardingStep2Title" xml:space="preserve"><value>Sélectionnez du texte, puis appuyez sur</value></data>
   <data name="OnboardingStep2Body" xml:space="preserve"><value>Fonctionne dans toutes les applications : navigateurs, PDF, Word, Zotero, terminaux. L'explication apparaît à côté du texte.</value></data>
   <data name="OnboardingStep3Title" xml:space="preserve"><value>D'autres façons de chercher</value></data>
@@ -431,4 +427,20 @@ Ouvrir les paramètres maintenant ?</value></data>
   <data name="TrayHowTo" xml:space="preserve"><value>Comment utiliser Clarify</value></data>
   <data name="SettingsHowToHint" xml:space="preserve"><value>Un guide d'une page sur les raccourcis.</value></data>
   <data name="SettingsShowGuide" xml:space="preserve"><value>Afficher</value></data>
+  <data name="OnboardingKeyTitle" xml:space="preserve"><value>Obtenez une clé d’IA gratuite</value></data>
+  <data name="OnboardingKeyBody" xml:space="preserve"><value>La clé Gemini de Google est gratuite, sans carte bancaire. Connectez-vous avec Google, choisissez « Create API key » et copiez-la.</value></data>
+  <data name="OnboardingGetKey" xml:space="preserve"><value>Obtenir la clé</value></data>
+  <data name="OnboardingPasteKey" xml:space="preserve"><value>Collez votre clé ici</value></data>
+  <data name="OnboardingChecking" xml:space="preserve"><value>Vérification de la clé…</value></data>
+  <data name="OnboardingKeyUnknown" xml:space="preserve"><value>Clarify ne reconnaît pas cette clé. Pour un autre service, choisissez-le ci-dessous.</value></data>
+  <data name="OnboardingKeyInvalid" xml:space="preserve"><value>{0} n’a pas accepté cette clé. Vérifiez qu’elle a été copiée en entier.</value></data>
+  <data name="OnboardingKeyUnreachable" xml:space="preserve"><value>Impossible de joindre {0}. Vérifiez votre connexion, puis collez la clé à nouveau.</value></data>
+  <data name="OnboardingKeyError" xml:space="preserve"><value>{0} a répondu par une erreur ({1}). Collez la clé à nouveau dans un instant.</value></data>
+  <data name="OnboardingOtherProvider" xml:space="preserve"><value>Utiliser OpenAI, Claude ou un autre service</value></data>
+  <data name="OnboardingConnectedTo" xml:space="preserve"><value>✓ Connecté à {0}</value></data>
+  <data name="OnboardingChange" xml:space="preserve"><value>Modifier</value></data>
+  <data name="OnboardingTryBody" xml:space="preserve"><value>Essayez ici : un mot ci-dessous est déjà sélectionné.</value></data>
+  <data name="OnboardingTryLocked" xml:space="preserve"><value>Une fois votre clé ajoutée, vous pourrez essayer ici.</value></data>
+  <data name="OnboardingTrySentence" xml:space="preserve"><value>Les smartphones sont devenus omniprésents, même dans les villages les plus reculés.</value></data>
+  <data name="OnboardingTryWord" xml:space="preserve"><value>omniprésents</value></data>
 </root>

@@ -8,33 +8,38 @@ floating window, without leaving what you're reading.
   <img src="docs/images/chat.png" width="420" alt="A follow-up chat about a passage, in the dark theme">
 </p>
 
-## Install
+## Try it in 2 minutes
 
-1. Download **`Clarify-Windows-<version>-Setup.exe`** from the
-   [latest release](https://github.com/symphotonn/Clarify-Win/releases/latest).
-   (Prefer no installer? The `.zip` next to it is a portable copy: unzip and run `Clarify.exe`.)
-2. Run it. Windows may show **“Windows protected your PC”**, because the installer isn't
-   code-signed. Click **More info → Run anyway**.
-3. That's it: it installs for your user only (no admin rights) and needs nothing else, not even .NET.
+1. **[Download Clarify for Windows](https://github.com/symphotonn/Clarify-Win/releases/latest/download/Clarify-Windows-Setup.exe)** and run it.
+   Windows may say **“Windows protected your PC”**, because the installer isn't code-signed:
+   click **More info → Run anyway**. It installs for your user only, with no admin rights and
+   nothing else to install.
+2. In the guide that opens, click **Get free key**. Sign in with Google, choose
+   **Create API key** and copy it. Google's Gemini key is free and needs no card.
+3. Paste the key in the guide. Clarify recognizes it and checks it.
+4. A word in the guide is already selected: press **Ctrl+Shift+Space**. Now do the same in
+   any app.
+
+<img src="docs/images/guide.png" width="400" alt="The “Welcome to Clarify” guide: get a free key and paste it, then try the shortcut on a sample sentence">
 
 Clarify runs in the system tray, near the clock. Right-click its icon for Settings, History and
-**How to use Clarify**.
+**How to use Clarify**. Prefer no installer? The `.zip` on the
+[latest release](https://github.com/symphotonn/Clarify-Win/releases/latest) is a portable copy:
+unzip it and run `Clarify.exe`.
 
-## Get started
+### Using another AI service
 
-On first launch a short guide opens. Click **Set up**, choose a provider and paste its API key:
+You can paste a key from OpenAI, Anthropic Claude or OpenRouter in the guide too: Clarify
+recognizes it by how it starts. To pick a model, or to use another service, open
+**Settings → AI**:
 
 | Provider | Get a key | Default model |
 | --- | --- | --- |
+| Google Gemini (free tier) | [aistudio.google.com](https://aistudio.google.com/apikey) | gemini-3.5-flash-lite |
 | OpenAI | [platform.openai.com](https://platform.openai.com/api-keys) | gpt-4o-mini |
 | Anthropic Claude | [platform.claude.com](https://platform.claude.com/keys/api-keys) | claude-haiku-5-5 |
-| Google Gemini (has a free tier) | [aistudio.google.com](https://aistudio.google.com/apikey) | gemini-3.5-flash-lite |
 | OpenRouter (many companies' models) | [openrouter.ai](https://openrouter.ai/keys) | openai/gpt-4o-mini |
 | Custom | any OpenAI-compatible service, such as Ollama or LM Studio; set its address under **Advanced** | |
-
-Press **Test** to check the key. Then select some text in any app and press **Ctrl+Shift+Space**.
-
-<img src="docs/images/guide.png" width="400" alt="The “Welcome to Clarify” guide: connect an AI, select text and press the shortcut, more ways to look things up">
 
 ## What you can do
 

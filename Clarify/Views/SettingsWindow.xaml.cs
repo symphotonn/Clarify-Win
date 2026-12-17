@@ -646,23 +646,14 @@ public partial class SettingsWindow : Window
         {
             // Reuse the normalization (env fallback, trailing-slash trim) from the model.
             var baseUrl = new AppSettings { Provider = _shownProvider.Id, BaseUrl = BaseUrlBox.Text.Trim() }.EffectiveBaseUrl;
-            // OpenRouter lists its models to anyone, so ask about the key itself there.
-            var path = _shownProvider.Id == ApiProviders.OpenRouterId ? "key" : "models";
-            using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
-            using var request = new HttpRequestMessage(HttpMethod.Get, $"{baseUrl}/{path}");
-            OpenAIStreamingClient.SetAuthHeaders(request, baseUrl, apiKey);
-            using var response = await client.SendAsync(request);
-
-            if (response.IsSuccessStatusCode)
-                ShowApiKeyTestResult(Strings.SettingsApiKeyValid, true);
-            else if ((int)response.StatusCode is 401 or 403)
-                ShowApiKeyTestResult(Strings.SettingsApiKeyInvalid, false);
-            else
-                ShowApiKeyTestResult(string.Format(Strings.SettingsApiError, (int)response.StatusCode), false);
-        }
-        catch
-        {
-            ShowApiKeyTestResult(Strings.SettingsConnectionFailed, false);
+            var (outcome, status) = await ApiKeyTester.TestAsync(_shownProvider, baseUrl, apiKey);
+            ShowApiKeyTestResult(outcome switch
+            {
+                ApiKeyTestOutcome.Valid => Strings.SettingsApiKeyValid,
+                ApiKeyTestOutcome.Invalid => Strings.SettingsApiKeyInvalid,
+                ApiKeyTestOutcome.OtherError => string.Format(Strings.SettingsApiError, status),
+                _ => Strings.SettingsConnectionFailed
+            }, outcome == ApiKeyTestOutcome.Valid);
         }
         finally
         {

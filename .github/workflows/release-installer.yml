@@ -74,8 +74,12 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        # The unversioned copy gives the README a link that always downloads the newest
+        # installer: releases/latest/download/Clarify-Windows-Setup.exe
         run: |
+          cp "publish/Clarify-Windows-${{ steps.ver.outputs.version }}-Setup.exe" "publish/Clarify-Windows-Setup.exe"
           gh release upload "${{ steps.ver.outputs.tag }}" \
             "publish/Clarify-Windows-${{ steps.ver.outputs.version }}-Setup.exe" \
+            "publish/Clarify-Windows-Setup.exe" \
             "publish/Clarify-Windows-${{ steps.ver.outputs.version }}-win-x64.zip" \
             --clobber

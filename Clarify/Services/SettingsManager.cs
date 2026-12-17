@@ -42,6 +42,7 @@ public sealed class SettingsManager
     public AppSettings Settings => _settings;
 
     public string ApiKey => _settings.EffectiveApiKey;
+    public ApiProvider Provider => _settings.EffectiveProvider;
     public string BaseUrl => _settings.EffectiveBaseUrl;
     public string ModelName => _settings.EffectiveModelName;
     public string ThemeName => _settings.ThemeName;

@@ -414,6 +414,51 @@ public sealed class AppViewModel : ObservableObject
         await _activeRequest;
     }
 
+    /// <summary>The guide's "try it" step: the main shortcut pressed while the guide is in front
+    /// explains the words selected in its sample sentence, read straight from the guide (capturing
+    /// from Clarify's own window would go through the clipboard for nothing).</summary>
+    public async Task ExplainGuideSampleAsync(string sentence, int start, int length)
+    {
+        if (IsBusy && Phase is OverlayPhase.LoadingPreToken or OverlayPhase.LoadingStreaming)
+        {
+            _requestCts?.Cancel();
+            return;
+        }
+
+        var request = CaptureRequestFactory.CreateForegroundRequest();
+        var context = WithPartSelected(new ContextInfo(
+            CaptureKind: CaptureKind.TextSelection,
+            SelectedText: sentence,
+            AppName: request.AppName,
+            WindowTitle: null,
+            SurroundingTextBefore: null,
+            SurroundingTextAfter: null,
+            CaptureMethod: CaptureMethod.UiAutomation,
+            ContextConfidence: ContextConfidence.Full,
+            AnchorX: request.AnchorX,
+            AnchorY: request.AnchorY), sentence, start, length);
+        if (context is null)
+            return;
+
+        await CancelAndDrainActiveRequestAsync();
+        _requestCts = new CancellationTokenSource();
+        IsQuickSearch = false;
+        CurrentMode = _settingsManager.ResolveDefaultMode();
+        StopSpeech();
+        _speechService.ClearCache();
+        QuotedText = null;
+        Logger.Info("Hotkey pressed in the guide");
+
+        _currentContext = context;
+        RaiseContextChanged();
+        WarmConnection();
+        PrepareForRequest(OverlayPhase.LoadingPreToken);
+        OverlayShowRequested?.Invoke(this, EventArgs.Empty);
+
+        _activeRequest = RunPromptAsync(_currentContext, CurrentMode, _requestCts.Token);
+        await _activeRequest;
+    }
+
     /// <summary>The most copied text one lookup sends (a few pages). A whole log file left on the
     /// clipboard would otherwise go to the API in full, and be laid out in the overlay.</summary>
     public const int MaxCopiedChars = 6000;

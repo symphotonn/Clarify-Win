@@ -414,10 +414,6 @@
   <data name="SettingsResetEllipsis" xml:space="preserve"><value>重置…</value></data>
   <data name="SettingsResetAllConfirm" xml:space="preserve"><value>将所有设置恢复为默认值？AI 服务和 API 密钥会保留。</value></data>
   <data name="OverlayNoSelectionPlain" xml:space="preserve"><value>未找到选中的文字。请选中文字后再按快捷键，或在上方输入。</value></data>
-  <data name="OnboardingStep1Title" xml:space="preserve"><value>连接 AI</value></data>
-  <data name="OnboardingStep1Body" xml:space="preserve"><value>选择服务并粘贴密钥。Google Gemini 有免费额度。</value></data>
-  <data name="OnboardingSetUp" xml:space="preserve"><value>设置</value></data>
-  <data name="OnboardingConnected" xml:space="preserve"><value>✓ 已连接</value></data>
   <data name="OnboardingStep2Title" xml:space="preserve"><value>选中文字，然后按</value></data>
   <data name="OnboardingStep2Body" xml:space="preserve"><value>适用于任何应用：浏览器、PDF、Word、Zotero、终端。解释会显示在文字旁边。</value></data>
   <data name="OnboardingStep3Title" xml:space="preserve"><value>更多查询方式</value></data>
@@ -431,4 +427,20 @@
   <data name="TrayHowTo" xml:space="preserve"><value>如何使用 Clarify</value></data>
   <data name="SettingsHowToHint" xml:space="preserve"><value>一页的快捷键指南。</value></data>
   <data name="SettingsShowGuide" xml:space="preserve"><value>显示</value></data>
+  <data name="OnboardingKeyTitle" xml:space="preserve"><value>获取免费的 AI 密钥</value></data>
+  <data name="OnboardingKeyBody" xml:space="preserve"><value>Google 的 Gemini 密钥免费，无需绑定银行卡。用 Google 账号登录，选择“Create API key”，然后复制密钥。</value></data>
+  <data name="OnboardingGetKey" xml:space="preserve"><value>获取密钥</value></data>
+  <data name="OnboardingPasteKey" xml:space="preserve"><value>在此粘贴密钥</value></data>
+  <data name="OnboardingChecking" xml:space="preserve"><value>正在检查密钥…</value></data>
+  <data name="OnboardingKeyUnknown" xml:space="preserve"><value>Clarify 无法识别此密钥。如使用其他服务，请在下方选择。</value></data>
+  <data name="OnboardingKeyInvalid" xml:space="preserve"><value>{0} 未接受此密钥。请检查是否完整复制。</value></data>
+  <data name="OnboardingKeyUnreachable" xml:space="preserve"><value>无法连接到 {0}。请检查网络后重新粘贴密钥。</value></data>
+  <data name="OnboardingKeyError" xml:space="preserve"><value>{0} 返回了错误（{1}）。请稍后重新粘贴密钥。</value></data>
+  <data name="OnboardingOtherProvider" xml:space="preserve"><value>使用 OpenAI、Claude 或其他服务</value></data>
+  <data name="OnboardingConnectedTo" xml:space="preserve"><value>✓ 已连接到 {0}</value></data>
+  <data name="OnboardingChange" xml:space="preserve"><value>更改</value></data>
+  <data name="OnboardingTryBody" xml:space="preserve"><value>在这里试试：下面的一个词已经选中。</value></data>
+  <data name="OnboardingTryLocked" xml:space="preserve"><value>填好密钥后，就可以在这里试用。</value></data>
+  <data name="OnboardingTrySentence" xml:space="preserve"><value>如今，智能手机在最偏远的村庄里也已司空见惯。</value></data>
+  <data name="OnboardingTryWord" xml:space="preserve"><value>司空见惯</value></data>
 </root>
