@@ -459,4 +459,7 @@ Ouvrir les paramètres maintenant ?</value></data>
   <data name="CaptureNoAccess" xml:space="preserve"><value>Clarify n’a pas pu lire la fenêtre active.</value></data>
   <data name="CaptureUnsupported" xml:space="preserve"><value>Cette application ne laisse pas Clarify lire la sélection. Copiez le texte et utilisez le raccourci du presse-papiers, ou tapez-le ci-dessus.</value></data>
   <data name="CaptureClipboardBusy" xml:space="preserve"><value>Le presse-papiers est utilisé par une autre application. Fermez tout gestionnaire de presse-papiers et réessayez.</value></data>
+  <data name="SettingsReport" xml:space="preserve"><value>Signaler un problème ou proposer une idée</value></data>
+  <data name="SettingsReportHint" xml:space="preserve"><value>Ouvre un court formulaire sur GitHub (un compte gratuit est nécessaire).</value></data>
+  <data name="SettingsReportButton" xml:space="preserve"><value>Signaler</value></data>
 </root>

@@ -459,4 +459,7 @@
   <data name="CaptureNoAccess" xml:space="preserve"><value>現在のウィンドウを読み取れませんでした。</value></data>
   <data name="CaptureUnsupported" xml:space="preserve"><value>このアプリでは選択した文字を読み取れません。文字をコピーしてクリップボードのショートカットを使うか、上に入力してください。</value></data>
   <data name="CaptureClipboardBusy" xml:space="preserve"><value>クリップボードが別のアプリで使用中です。クリップボード管理アプリを閉じて再試行してください。</value></data>
+  <data name="SettingsReport" xml:space="preserve"><value>問題の報告・アイデアの提案</value></data>
+  <data name="SettingsReportHint" xml:space="preserve"><value>GitHub の短いフォームを開きます（無料アカウントが必要です）。</value></data>
+  <data name="SettingsReportButton" xml:space="preserve"><value>報告</value></data>
 </root>

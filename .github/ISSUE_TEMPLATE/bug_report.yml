@@ -1,0 +1,35 @@
+name: Something doesn't work
+description: Clarify shows an error, gives a wrong answer, or doesn't react.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead? A screenshot helps.
+    validations:
+      required: true
+  - type: input
+    id: app
+    attributes:
+      label: Which app were you reading in?
+      placeholder: e.g. Chrome, Word, a PDF reader, Zotero, Windows Terminal
+  - type: input
+    id: version
+    attributes:
+      label: Clarify version
+      description: Settings → About.
+      placeholder: e.g. 1.1.2
+  - type: dropdown
+    id: provider
+    attributes:
+      label: AI service
+      options: [Google Gemini, OpenAI, Anthropic Claude, OpenRouter, Other / custom, Not set up yet]
+  - type: textarea
+    id: log
+    attributes:
+      label: Log (optional)
+      description: >
+        Settings → About → Logs → Open folder, then attach or paste today's file. It never contains your
+        API key or the text you selected, but it does list the names of apps you used Clarify in.
+      render: text

@@ -459,4 +459,7 @@
   <data name="CaptureNoAccess" xml:space="preserve"><value>Clarify 无法读取当前窗口。</value></data>
   <data name="CaptureUnsupported" xml:space="preserve"><value>此应用不允许 Clarify 读取所选文字。请复制文字后使用剪贴板快捷键，或在上方输入。</value></data>
   <data name="CaptureClipboardBusy" xml:space="preserve"><value>剪贴板正被其他应用占用。请关闭剪贴板管理工具后重试。</value></data>
+  <data name="SettingsReport" xml:space="preserve"><value>报告问题或提出建议</value></data>
+  <data name="SettingsReportHint" xml:space="preserve"><value>在 GitHub 上打开一个简短表单（需要免费账号）。</value></data>
+  <data name="SettingsReportButton" xml:space="preserve"><value>反馈</value></data>
 </root>

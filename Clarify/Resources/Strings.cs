@@ -370,6 +370,9 @@ public static class Strings
     public static string CaptureNoAccess => Get(nameof(CaptureNoAccess));
     public static string CaptureUnsupported => Get(nameof(CaptureUnsupported));
     public static string CaptureClipboardBusy => Get(nameof(CaptureClipboardBusy));
+    public static string SettingsReport => Get(nameof(SettingsReport));
+    public static string SettingsReportHint => Get(nameof(SettingsReportHint));
+    public static string SettingsReportButton => Get(nameof(SettingsReportButton));
     public static string OnboardingBetterModel => Get(nameof(OnboardingBetterModel));
     public static string OnboardingStep2Title => Get(nameof(OnboardingStep2Title));
     public static string OnboardingStep2Body => Get(nameof(OnboardingStep2Body));

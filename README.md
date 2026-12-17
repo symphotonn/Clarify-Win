@@ -5,6 +5,10 @@
 Select text in any app, press a shortcut, and get a plain-language explanation in a small
 floating window, without leaving what you're reading.
 
+Free and open source, for Windows 10 and 11 (64-bit). Works with Google Gemini (free key),
+OpenAI, Anthropic Claude, OpenRouter or a model on your own PC. In English, French, Japanese and
+Chinese, and it answers in your language.
+
 <p>
   <img src="docs/images/word.png" width="420" alt="Clarify explaining the word “ubiquitous”: its pronunciation, meaning and an example">
   <img src="docs/images/chat.png" width="420" alt="A follow-up chat about a passage, in the dark theme">
@@ -83,7 +87,7 @@ Changes apply as you make them. The pages:
   write in plain words, such as “give the pronunciation, the meaning and one example”.
 - **Shortcuts**: change any shortcut, or turn off the ones you don't use.
 - **Privacy**: keep or clear the history, and what is sent where.
-- **About**: version, check for updates, logs, reset all settings.
+- **About**: version, check for updates, logs, report a problem, reset all settings.
 
 <img src="docs/images/settings.png" width="560" alt="Settings, AI page: provider, API key, model, answer length, answer language">
 
@@ -113,6 +117,8 @@ free tier. Reading aloud with a device voice is free; cloud voices are billed by
   Clarify tells you at startup; choose another one in Settings → Shortcuts.
 - **An error appears instead of an answer.** The message includes your provider's reason (for
   example an invalid key, a wrong model name, or no credit left).
+- **"The AI service is busy right now".** Free models are sometimes overloaded. Clarify already
+  tried again twice; wait a moment, or choose another model in Settings → AI.
 - **"General meaning" appears under the word.** That app didn't share the text around your
   selection, so Clarify gave the word's usual meaning. Select the whole sentence instead to get an
   answer that fits it. (When the window title names the document, such as a book in Zotero, Clarify
@@ -146,6 +152,12 @@ installer/        Inno Setup script for the installer
 docs/images/      Screenshots used in this README
 .github/          Release workflow: builds the installer and zip for each version tag
 ```
+
+## Feedback
+
+Found a bug or have an idea? [Open an issue](https://github.com/symphotonn/Clarify-Win/issues/new/choose)
+(or Settings → About → **Report**). A short description and, for a bug, today's log from
+Settings → About → Logs help most. The log never contains your API key or the text you selected.
 
 ## License
 
