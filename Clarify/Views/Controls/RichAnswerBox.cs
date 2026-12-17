@@ -23,7 +23,7 @@ public sealed class RichAnswerBox : RichTextBox
 
     private static readonly FontFamily CodeFont = new("Cascadia Mono, Consolas");
 
-    private FormattedAnswer _answer = new([], null);
+    private FormattedAnswer _answer = new([]);
     private bool _showCursor;
 
     public RichAnswerBox()
@@ -33,6 +33,16 @@ public sealed class RichAnswerBox : RichTextBox
         document.SetBinding(FlowDocument.FontSizeProperty, new Binding(nameof(FontSize)) { Source = this });
         document.SetBinding(FlowDocument.ForegroundProperty, new Binding(nameof(Foreground)) { Source = this });
         Document = document;
+        // The text box puts 5px of padding back on its document; the text should line up with the
+        // rest of the window.
+        System.ComponentModel.DependencyPropertyDescriptor
+            .FromProperty(FlowDocument.PagePaddingProperty, typeof(FlowDocument))
+            .AddValueChanged(document, (_, _) =>
+            {
+                if (document.PagePadding != new Thickness(0))
+                    document.PagePadding = new Thickness(0);
+            });
+        document.PagePadding = new Thickness(0);
     }
 
     /// <summary>Raw answer text; formatted on every change. Bind this for chat bubbles.</summary>
@@ -88,9 +98,6 @@ public sealed class RichAnswerBox : RichTextBox
                 paragraph.TextIndent = -Math.Round(size * 0.85);
                 paragraph.Inlines.Add(new Run("•  "));
             }
-
-            if (line.IsMuted)
-                paragraph.SetResourceReference(TextElement.ForegroundProperty, "ClarifyTertiary");
 
             foreach (var span in line.Spans)
             {

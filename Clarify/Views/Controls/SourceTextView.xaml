@@ -1,7 +1,7 @@
 <UserControl x:Class="Clarify.Windows.Views.Controls.SourceTextView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <!-- The line under the lookup field: the pronunciation, a quiet note such as "general meaning",
+    <!-- The line under the lookup field: a quiet note such as "general meaning",
          and for a passage (too long for the field) a "Show passage" link that opens all of it in a
          small scrollable, selectable box. The looked-up text itself is in the field above. -->
     <StackPanel>
@@ -11,7 +11,8 @@
                        VerticalAlignment="Center"
                        Margin="0,0,10,0"
                        Foreground="{DynamicResource ClarifyTertiary}"
-                       FontSize="{StaticResource FontCaption}" />
+                       FontFamily="{DynamicResource AppFontFamily}"
+                       FontSize="{DynamicResource OverlayDetailSize}" />
             <Button x:Name="ToggleButton"
                     Style="{StaticResource SubtleButton}"
                     Padding="0"

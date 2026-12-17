@@ -25,6 +25,12 @@ public partial class App : Application
 
     private Mutex? _instanceMutex;
     private TaskbarIcon? _trayIcon;
+    private UpdateChecker? _updateChecker;
+    private AvailableUpdate? _availableUpdate;
+    private System.Windows.Controls.MenuItem? _updateMenuItem;
+    private OnboardingWindow? _tutorialWindow;
+    private System.Windows.Threading.DispatcherTimer? _updateTimer;
+    private DateTime _lastUpdateCheckUtc = DateTime.MinValue;
     private string? _unavailableHotkey;
     private HotkeyManager? _hotkeyManager;
     private ClipboardWatcher? _clipboardWatcher;
@@ -129,16 +135,15 @@ public partial class App : Application
                 ShowHotkeyConflict();
             }
 
-            // First-run: welcome the user, then open Settings to add an API key.
+            // First run: the short guide, whose first step opens Settings to add an API key.
             if (string.IsNullOrWhiteSpace(_settingsManager.ApiKey))
-            {
-                ShowOnboarding();
-                OpenSettings();
-            }
+                ShowTutorial();
 
             // Warm the API connection now so the first explanation skips the TLS handshake.
             _streamingClient.BaseUrl = _settingsManager.BaseUrl;
             _ = _streamingClient.WarmupAsync(_settingsManager.ApiKey);
+
+            StartUpdateChecks();
 
             Logger.Info("Clarify started successfully");
         }
@@ -163,6 +168,66 @@ public partial class App : Application
         };
         _trayIcon.ForceCreate();
         _trayIcon.TrayMouseDoubleClick += (_, _) => OpenSettings();
+        _trayIcon.TrayBalloonTipClicked += (_, _) => OpenUpdatePage();
+    }
+
+    /// <summary>Checks for a newer release 20 s after startup (not to slow it down), then once a
+    /// day while Clarify runs, if the setting is on.</summary>
+    private void StartUpdateChecks()
+    {
+        _updateChecker = new UpdateChecker(new HttpClient { Timeout = TimeSpan.FromSeconds(15) });
+        _updateTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(20) };
+        _updateTimer.Tick += async (_, _) =>
+        {
+            _updateTimer.Interval = TimeSpan.FromHours(1);
+            await CheckForUpdateAsync();
+        };
+        _updateTimer.Start();
+    }
+
+    private async Task CheckForUpdateAsync()
+    {
+        if (_updateChecker is null || _settingsManager is null || !_settingsManager.Settings.CheckForUpdates ||
+            DateTime.UtcNow - _lastUpdateCheckUtc < TimeSpan.FromHours(23))
+            return;
+        _lastUpdateCheckUtc = DateTime.UtcNow;
+
+        var update = await _updateChecker.CheckAsync(RunningVersion());
+        if (update is null)
+            return;
+
+        _availableUpdate = update;
+        if (_updateMenuItem is not null)
+        {
+            _updateMenuItem.Header = string.Format(Strings.TrayUpdateAvailable, update.Tag);
+            _updateMenuItem.Visibility = Visibility.Visible;
+        }
+
+        // A notification once per release; the tray menu item stays until Clarify is updated.
+        if (_settingsManager.Settings.LastNotifiedUpdate != update.Tag)
+        {
+            _trayIcon?.ShowNotification(string.Format(Strings.NotifyUpdateTitle, update.Tag), Strings.NotifyUpdateBody);
+            await _settingsManager.UpdateAsync(s => s.LastNotifiedUpdate = update.Tag);
+        }
+    }
+
+    /// <summary>The running version. CLARIFY_PRETEND_VERSION overrides it, to try the update notice.</summary>
+    private static Version RunningVersion() =>
+        Version.TryParse(Environment.GetEnvironmentVariable("CLARIFY_PRETEND_VERSION"), out var pretend)
+            ? pretend
+            : System.Reflection.Assembly.GetExecutingAssembly().GetName().Version ?? new Version(0, 0, 0);
+
+    private void OpenUpdatePage()
+    {
+        var url = _availableUpdate?.Url ?? UpdateChecker.ReleasesPage;
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            Logger.Warn($"Could not open {url}: {ex.Message}");
+        }
     }
 
     private static string CreateTrayIconFile()
@@ -230,7 +295,14 @@ public partial class App : Application
             return item;
         }
 
+        _updateMenuItem = Item(string.Empty, (_, _) => OpenUpdatePage());
+        _updateMenuItem.FontWeight = FontWeights.SemiBold;
+        _updateMenuItem.Visibility = _availableUpdate is null ? Visibility.Collapsed : Visibility.Visible;
+        if (_availableUpdate is not null)
+            _updateMenuItem.Header = string.Format(Strings.TrayUpdateAvailable, _availableUpdate.Tag);
+
         Item(Strings.TrayAbout, (_, _) => ShowAbout());
+        Item(Strings.TrayHowTo, (_, _) => ShowTutorial());
         Item(Strings.TraySettings, (_, _) => OpenSettings());
         Item(Strings.TrayHistory, (_, _) => OpenHistory());
         Item(Strings.TrayQuickSearch, (_, _) => _ = _viewModel?.OpenQuickSearchAsync());
@@ -354,11 +426,20 @@ public partial class App : Application
             return;
         }
 
-        _settingsWindow = new SettingsWindow(_settingsManager!, hotkeys =>
-        {
-            TryRegisterHotkeys(hotkeys);
-            return _hotkeyManager?.FailedBindings ?? [];
-        }, RestartApplication);
+        _settingsWindow = new SettingsWindow(_settingsManager!, new SettingsActions(
+            TryRegisterHotkeys: hotkeys =>
+            {
+                TryRegisterHotkeys(hotkeys);
+                return _hotkeyManager?.FailedBindings ?? [];
+            },
+            RestartApp: RestartApplication,
+            OpenHistory: OpenHistory,
+            ClearHistory: ClearHistoryAsync,
+            ResetWindow: ResetOverlayAsync,
+            ApplyTextScale: scale => _overlayWindow?.SetTextScale(scale),
+            CheckForUpdates: CheckForUpdateNowAsync,
+            ShowTutorial: ShowTutorial,
+            Version: RunningVersion().ToString(3)));
         _settingsWindow.Closed += (_, _) => _settingsWindow = null;
         _settingsWindow.Show();
     }
@@ -543,11 +624,67 @@ public partial class App : Application
         about.ShowDialog();
     }
 
-    private void ShowOnboarding()
+    /// <summary>"How to use Clarify": on first run, from the tray menu and from Settings → About.
+    /// "Set up" in it opens Settings on the AI page.</summary>
+    private void ShowTutorial()
     {
-        var hotkey = _settingsManager?.Hotkey.DisplayText ?? string.Empty;
-        var onboarding = new OnboardingWindow(hotkey);
-        onboarding.ShowDialog();
+        if (_settingsManager is null) return;
+        if (_tutorialWindow is { IsVisible: true })
+        {
+            _tutorialWindow.Activate();
+            return;
+        }
+
+        _tutorialWindow = new OnboardingWindow(_settingsManager.Hotkeys, !string.IsNullOrWhiteSpace(_settingsManager.ApiKey));
+        var setUp = _tutorialWindow.ShowDialog() == true;
+        _tutorialWindow = null;
+        if (setUp)
+        {
+            OpenSettings();
+            _settingsWindow?.ShowAiPage();
+        }
+    }
+
+    private async Task ClearHistoryAsync()
+    {
+        if (_historyStore is null) return;
+        await _historyStore.ClearAsync();
+        if (_historyWindow is not null)
+            await _historyWindow.RefreshAsync();
+    }
+
+    /// <summary>"Reset window size and position" in Settings: the default size, and opening next to
+    /// the selection again (not where it was last dragged).</summary>
+    private async Task ResetOverlayAsync()
+    {
+        if (_settingsManager is null) return;
+        await _settingsManager.ResetOverlayPlacementsAsync();
+        await _settingsManager.UpdateAsync(s =>
+        {
+            s.OverlayWidth = 0;
+            s.OverlayHeight = 0;
+        });
+        _overlayWindow?.Hide();
+        _overlayWindow?.ApplySizePreferences(new OverlaySizePreferences(0, 0, _settingsManager.Settings.OverlayTextScale));
+    }
+
+    /// <summary>"Check for updates" in Settings: asks GitHub now, and shows a newer release in the
+    /// tray menu as the daily check does.</summary>
+    private async Task<UpdateCheckResult> CheckForUpdateNowAsync()
+    {
+        if (_updateChecker is null)
+            return new UpdateCheckResult(false, null);
+        var result = await _updateChecker.CheckWithResultAsync(RunningVersion());
+        if (result.Update is { } update)
+        {
+            _availableUpdate = update;
+            if (_updateMenuItem is not null)
+            {
+                _updateMenuItem.Header = string.Format(Strings.TrayUpdateAvailable, update.Tag);
+                _updateMenuItem.Visibility = Visibility.Visible;
+            }
+        }
+        return result;
     }
 
     private async Task ResetOverlayPositionAsync()

@@ -5,7 +5,7 @@ using Clarify.Windows.Resources;
 
 namespace Clarify.Windows.Views.Controls;
 
-/// <summary>Details of the looked-up text, shown under the lookup field: its pronunciation, a
+/// <summary>Details of the looked-up text, shown under the lookup field: a
 /// quiet note (such as "general meaning", explained on hover), and, for a passage too long for the
 /// field, "Show passage" to read all of it. Collapses itself when there is nothing to show.</summary>
 public partial class SourceTextView : UserControl
@@ -26,8 +26,8 @@ public partial class SourceTextView : UserControl
     /// <summary>Raised when the passage is shown or hidden.</summary>
     public event EventHandler? ExpandedChanged;
 
-    /// <summary>The overlay shows the open passage itself, in the answer's scroll area (so there is
-    /// one scroll bar); this control then keeps only the Show/Hide link. Otherwise the passage opens
+    /// <summary>The overlay shows the passage itself (in its lookup field, opened with a chevron
+    /// there); this control then shows only the details line. Otherwise "Show passage" opens it
     /// here, in a small box of its own.</summary>
     public bool ShowsPassageElsewhere { get; set; }
 
@@ -46,7 +46,7 @@ public partial class SourceTextView : UserControl
                text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length > 8;
     }
 
-    public void SetText(string? text, string? pronunciation, string? note = null, string? noteDetail = null)
+    public void SetText(string? text, string? note = null, string? noteDetail = null)
     {
         text = text?.Trim() ?? string.Empty;
         if (text != _text)
@@ -54,13 +54,8 @@ public partial class SourceTextView : UserControl
         _text = text;
 
         DetailsText.Inlines.Clear();
-        if (!string.IsNullOrWhiteSpace(pronunciation))
-            DetailsText.Inlines.Add(new Run(pronunciation.Trim()));
         if (!string.IsNullOrWhiteSpace(note))
         {
-            // The separator stays upright; only the note is in italics.
-            if (DetailsText.Inlines.Count > 0)
-                DetailsText.Inlines.Add(new Run(" · "));
             // Non-breaking, so the note wraps as one piece.
             DetailsText.Inlines.Add(new Run(note.Replace(' ', ' ')) { FontStyle = FontStyles.Italic });
         }
@@ -69,17 +64,21 @@ public partial class SourceTextView : UserControl
         System.Windows.Automation.AutomationProperties.SetHelpText(DetailsText, noteDetail ?? string.Empty);
 
         var isPassage = IsPassage(text);
-        ToggleButton.Visibility = isPassage ? Visibility.Visible : Visibility.Collapsed;
+        ToggleButton.Visibility = isPassage && !ShowsPassageElsewhere ? Visibility.Visible : Visibility.Collapsed;
         ExpandedText.Text = text;
         ApplyExpanded(isPassage);
 
-        Visibility = DetailsText.Visibility == Visibility.Visible || isPassage
+        Visibility = DetailsText.Visibility == Visibility.Visible || ToggleButton.Visibility == Visibility.Visible
             ? Visibility.Visible
             : Visibility.Collapsed;
     }
 
-    private void OnToggleClick(object sender, RoutedEventArgs e)
+    private void OnToggleClick(object sender, RoutedEventArgs e) => TogglePassage();
+
+    /// <summary>Opens or closes the passage.</summary>
+    public void TogglePassage()
     {
+        if (!IsPassage(_text)) return;
         _expanded = !_expanded;
         ApplyExpanded(true);
     }

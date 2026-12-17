@@ -4,8 +4,8 @@ Select text in any app, press a shortcut, and get a plain-language explanation i
 floating window, without leaving what you're reading.
 
 <p>
-  <img src="docs/images/overlay.png" width="380" alt="Clarify explaining the word “ubiquitous” in a floating window">
-  <img src="docs/images/chat.png" width="380" alt="A follow-up chat about the selected sentence, in the dark theme">
+  <img src="docs/images/word.png" width="420" alt="Clarify explaining the word “ubiquitous”: its pronunciation, meaning and an example">
+  <img src="docs/images/chat.png" width="420" alt="A follow-up chat about a passage, in the dark theme">
 </p>
 
 ## Install
@@ -17,14 +17,24 @@ floating window, without leaving what you're reading.
    code-signed. Click **More info → Run anyway**.
 3. That's it: it installs for your user only (no admin rights) and needs nothing else, not even .NET.
 
-Clarify runs in the system tray. Right-click its icon for Settings, History and Quit.
+Clarify runs in the system tray, near the clock. Right-click its icon for Settings, History and
+**How to use Clarify**.
 
 ## Get started
 
-1. On first launch Clarify opens **Settings**. Paste an API key: an
-   [OpenAI key](https://platform.openai.com/api-keys), or a key for any OpenAI-compatible service
-   (set its address under **API Base URL**).
-2. Select some text in any app and press **Ctrl+Shift+Space**.
+On first launch a short guide opens. Click **Set up**, choose a provider and paste its API key:
+
+| Provider | Get a key | Default model |
+| --- | --- | --- |
+| OpenAI | [platform.openai.com](https://platform.openai.com/api-keys) | gpt-4o-mini |
+| Anthropic Claude | [platform.claude.com](https://platform.claude.com/keys/api-keys) | claude-haiku-5-5 |
+| Google Gemini (has a free tier) | [aistudio.google.com](https://aistudio.google.com/apikey) | gemini-3.5-flash-lite |
+| OpenRouter (many companies' models) | [openrouter.ai](https://openrouter.ai/keys) | openai/gpt-4o-mini |
+| Custom | any OpenAI-compatible service, such as Ollama or LM Studio; set its address under **Advanced** | |
+
+Press **Test** to check the key. Then select some text in any app and press **Ctrl+Shift+Space**.
+
+<img src="docs/images/guide.png" width="400" alt="The “Welcome to Clarify” guide: connect an AI, select text and press the shortcut, more ways to look things up">
 
 ## What you can do
 
@@ -36,54 +46,77 @@ Clarify runs in the system tray. Right-click its icon for Settings, History and 
 | **Ctrl+Shift+V** | Explain the text you copied, in any app |
 | **1–9** or the tabs | Switch between Explain, Simplify, Summarize and your own modes |
 | **Enter** | Ask follow-up questions in a chat |
+| Select words in a looked-up passage | Press **Enter** (or the search icon) to explain just those words in context |
 | Select text in an answer | Click **Ask** to quote it in a follow-up question |
 | **Ctrl+C** | Copy the explanation, or just the part you selected |
 | 🔈 / **Read answer** | Hear the selected word, or have the answer read aloud |
 | Drag an empty spot | Move the window |
-| Drag an edge or corner | Resize the window: it fits the answer up to the height you drag it to (double-click the top strip, beside the lookup field, to reset) |
-| **Ctrl + mouse wheel** | Make the text bigger or smaller |
+| Drag an edge or corner | Resize the window: it fits the answer up to the height you drag it to |
+| **Ctrl + mouse wheel** | Make the text bigger or smaller (also in Settings → Appearance) |
 | 📌 | Pin the window so it stays put for your next lookups |
 | **Esc** | Close the window, or leave the chat |
 
-In **Settings** you can also create and edit modes (each is a prompt you write), choose the
-answer language, pick a theme (System, Light, Dark Violet, Warm Cream), choose a voice, set the
-shortcuts, and start Clarify with Windows. The interface is available in English, French,
-Japanese and Simplified Chinese.
+<p>
+  <img src="docs/images/passage.png" width="420" alt="A passage from a paper explained in plain words">
+  <img src="docs/images/quick-search.png" width="420" alt="Quick search: a box to type a word or phrase">
+</p>
+
+## Settings
+
+Changes apply as you make them. The pages:
+
+- **General**: start with Windows, the interface language (English, French, Japanese, Simplified
+  Chinese), update notices.
+- **AI**: provider, key and model; answer length (short, normal, detailed); answer language; use the
+  text around your selection.
+- **Appearance**: theme (System, Light, Dark Violet, Warm Cream), text size, where quick search
+  opens, reset the window's size and position.
+- **Voice**: a free device voice or a cloud voice, speed, read answers aloud automatically.
+- **Modes**: edit Explain, Simplify and Summarize, or add your own. Each mode is an instruction you
+  write in plain words, such as “give the pronunciation, the meaning and one example”.
+- **Shortcuts**: change any shortcut, or turn off the ones you don't use.
+- **Privacy**: keep or clear the history, and what is sent where.
+- **About**: version, check for updates, logs, reset all settings.
+
+<img src="docs/images/settings.png" width="560" alt="Settings, AI page: provider, API key, model, answer length, answer language">
 
 ## What it costs
 
 Clarify is free. You pay your API provider for what you use. A lookup is short, so with a small
-model such as `gpt-4o-mini` or `gpt-5.4-mini` it typically costs a small fraction of a cent.
-Reading aloud with a device voice is free; cloud voices are billed by your provider.
+model such as `gpt-4o-mini` it typically costs a small fraction of a cent, and Google Gemini has a
+free tier. Reading aloud with a device voice is free; cloud voices are billed by your provider.
 
 ## Privacy
 
-- When you press the shortcut, Clarify sends the selected text to the API you configured. With
-  **Use context** on (the default), it also sends some of the surrounding text and the app name
-  and window title, so the answer fits how the text is used.
-- It connects only to the API set in Settings, plus the cloud voice service if you choose one.
-  There are no analytics or telemetry.
-- Settings, history (the last 20 lookups; can be turned off) and logs stay on your PC in
-  `%LOCALAPPDATA%\Clarify\`. Your API key is stored there in the settings file, unencrypted.
-  Uninstalling removes this folder.
+- When you press the shortcut, Clarify sends the selected text to the AI provider you chose. With
+  **Use surrounding context** on (the default), it also sends some of the text around it and the
+  app name and window title, so the answer fits how the text is used.
+- It connects only to that provider, plus the cloud voice service if you choose one, and once a day
+  to GitHub to see whether a newer version is out (it asks for the latest release and sends nothing
+  about you; turn it off in Settings → General). There are no analytics or telemetry.
+- Settings, history (the last 20 lookups; can be turned off or cleared) and logs stay on your PC in
+  `%LOCALAPPDATA%\Clarify\`. Your API keys are stored there encrypted with Windows (DPAPI), so only
+  your Windows account on this PC can read them. Uninstalling removes this folder.
 - Some apps don't expose selected text directly. There Clarify copies the selection itself and then
   puts back whatever was on your clipboard before, including images and files.
 
 ## Troubleshooting
 
 - **The shortcut does nothing.** Another app (or another copy of Clarify) may already be using it.
-  Clarify tells you at startup and offers to open Settings to choose another shortcut.
+  Clarify tells you at startup; choose another one in Settings → Shortcuts.
 - **An error appears instead of an answer.** The message includes your provider's reason (for
   example an invalid key, a wrong model name, or no credit left).
-- **Answers in some apps ignore the surrounding text.** Those apps don't share it, so Clarify can
-  only use the selection. It says so under the selected text when that matters.
-- **"No selected text found".** Some apps don't let Clarify read their selection. Copy the text
-  in the app as usual and press **Ctrl+Shift+V**, which works in any app that can copy. In a
-  terminal, a program that takes over the mouse leaves the terminal with nothing selected: Clarify
-  still works when the program copies its selection (Claude Code does); otherwise hold Shift while
-  you drag.
-- **Ctrl+Shift+V no longer pastes as plain text.** While Clarify runs, its shortcuts work in every
-  app. Choose different ones in Settings → Shortcuts if they get in the way.
+- **"General meaning" appears under the word.** That app didn't share the text around your
+  selection, so Clarify gave the word's usual meaning. Select the whole sentence instead to get an
+  answer that fits it. (When the window title names the document, such as a book in Zotero, Clarify
+  uses it to pick the right sense.)
+- **"No selected text found".** Some apps don't let Clarify read their selection. Copy the text in
+  the app as usual and press **Ctrl+Shift+V**, which works in any app that can copy. In a terminal,
+  a program that takes over the mouse leaves the terminal with nothing selected: Clarify still works
+  when the program copies its selection (Claude Code does); otherwise hold Shift while you drag.
+- **A Clarify shortcut gets in the way in another app** (for example Ctrl+Shift+V for pasting
+  plain text). While Clarify runs, its shortcuts work in every app. Change or turn them off in
+  Settings → Shortcuts.
 
 ## Build from source
 
@@ -103,6 +136,7 @@ environment variables: `OPENAI_API_KEY`, `CLARIFY_MODEL` (default `gpt-4o-mini`)
 Clarify/          WPF app (Models, Services, ViewModels, Views, Theme, Utilities)
 Clarify.Tests/    xUnit tests
 installer/        Inno Setup script for the installer
+docs/images/      Screenshots used in this README
 .github/          Release workflow: builds the installer and zip for each version tag
 ```
 

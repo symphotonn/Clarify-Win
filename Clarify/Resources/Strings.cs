@@ -72,6 +72,10 @@ public static class Strings
     public static string OverlaySearchName => Get(nameof(OverlaySearchName));
     public static string OverlayLookupTip => Get(nameof(OverlayLookupTip));
     public static string OverlayRecent => Get(nameof(OverlayRecent));
+    public static string OverlayBackName => Get(nameof(OverlayBackName));
+    public static string OverlayExplainPartHelp => Get(nameof(OverlayExplainPartHelp));
+    public static string OverlayPassageTip => Get(nameof(OverlayPassageTip));
+    public static string OverlaySendName => Get(nameof(OverlaySendName));
     public static string OverlayShowPassage => Get(nameof(OverlayShowPassage));
     public static string OverlayHidePassage => Get(nameof(OverlayHidePassage));
     public static string OverlaySearchPlaceholder => Get(nameof(OverlaySearchPlaceholder));
@@ -140,8 +144,6 @@ public static class Strings
     public static string SettingsSaveHistoryHint => Get(nameof(SettingsSaveHistoryHint));
     public static string SettingsUseContext => Get(nameof(SettingsUseContext));
     public static string SettingsUseContextHint => Get(nameof(SettingsUseContextHint));
-    public static string SettingsShowPassageOpen => Get(nameof(SettingsShowPassageOpen));
-    public static string SettingsShowPassageOpenHint => Get(nameof(SettingsShowPassageOpenHint));
     public static string SettingsResponseLanguage => Get(nameof(SettingsResponseLanguage));
     public static string SettingsResponseLanguageHint => Get(nameof(SettingsResponseLanguageHint));
 
@@ -149,6 +151,19 @@ public static class Strings
     public static string SettingsApiKey => Get(nameof(SettingsApiKey));
     public static string SettingsTest => Get(nameof(SettingsTest));
     public static string SettingsTesting => Get(nameof(SettingsTesting));
+    public static string SettingsProvider => Get(nameof(SettingsProvider));
+    public static string SettingsProviderCustom => Get(nameof(SettingsProviderCustom));
+    public static string SettingsGetKey => Get(nameof(SettingsGetKey));
+    public static string SettingsProviderNoteOpenAI => Get(nameof(SettingsProviderNoteOpenAI));
+    public static string SettingsProviderNoteAnthropic => Get(nameof(SettingsProviderNoteAnthropic));
+    public static string SettingsProviderNoteGemini => Get(nameof(SettingsProviderNoteGemini));
+    public static string SettingsProviderNoteOpenRouter => Get(nameof(SettingsProviderNoteOpenRouter));
+    public static string SettingsProviderNoteCustom => Get(nameof(SettingsProviderNoteCustom));
+    public static string SettingsCheckForUpdates => Get(nameof(SettingsCheckForUpdates));
+    public static string SettingsCheckForUpdatesHint => Get(nameof(SettingsCheckForUpdatesHint));
+    public static string TrayUpdateAvailable => Get(nameof(TrayUpdateAvailable));
+    public static string NotifyUpdateTitle => Get(nameof(NotifyUpdateTitle));
+    public static string NotifyUpdateBody => Get(nameof(NotifyUpdateBody));
     public static string SettingsApiKeyHint => Get(nameof(SettingsApiKeyHint));
     public static string SettingsApiKeyEnvVar => Get(nameof(SettingsApiKeyEnvVar));
     public static string SettingsBaseUrlEnvVar => Get(nameof(SettingsBaseUrlEnvVar));
@@ -219,10 +234,6 @@ public static class Strings
 
     // Onboarding
     public static string OnboardingBody => Get(nameof(OnboardingBody));
-    public static string OnboardingHotkeyLabel => Get(nameof(OnboardingHotkeyLabel));
-    public static string OnboardingNext => Get(nameof(OnboardingNext));
-    public static string OnboardingGetStarted => Get(nameof(OnboardingGetStarted));
-    public static string OnboardingGetStartedName => Get(nameof(OnboardingGetStartedName));
 
     // History
     public static string HistoryLoading => Get(nameof(HistoryLoading));
@@ -280,4 +291,69 @@ public static class Strings
     // Snip overlay
     public static string SnipTitle => Get(nameof(SnipTitle));
     public static string SnipHint => Get(nameof(SnipHint));
+    public static string SettingsSectionUpdates => Get(nameof(SettingsSectionUpdates));
+    public static string SettingsSectionAnswers => Get(nameof(SettingsSectionAnswers));
+    public static string SettingsSectionWindow => Get(nameof(SettingsSectionWindow));
+    public static string SettingsSectionData => Get(nameof(SettingsSectionData));
+    public static string SettingsModelHint => Get(nameof(SettingsModelHint));
+    public static string SettingsAnswerLength => Get(nameof(SettingsAnswerLength));
+    public static string SettingsAnswerLengthHint => Get(nameof(SettingsAnswerLengthHint));
+    public static string SettingsAnswerShort => Get(nameof(SettingsAnswerShort));
+    public static string SettingsAnswerNormal => Get(nameof(SettingsAnswerNormal));
+    public static string SettingsAnswerDetailed => Get(nameof(SettingsAnswerDetailed));
+    public static string SettingsTextSize => Get(nameof(SettingsTextSize));
+    public static string SettingsTextSizeHint => Get(nameof(SettingsTextSizeHint));
+    public static string SettingsTextSizeSampleLabel => Get(nameof(SettingsTextSizeSampleLabel));
+    public static string SettingsTextSizeSample => Get(nameof(SettingsTextSizeSample));
+    public static string SettingsResetWindow => Get(nameof(SettingsResetWindow));
+    public static string SettingsResetWindowHint => Get(nameof(SettingsResetWindowHint));
+    public static string SettingsResetWindowDone => Get(nameof(SettingsResetWindowDone));
+    public static string SettingsReset => Get(nameof(SettingsReset));
+    public static string SettingsTurnOff => Get(nameof(SettingsTurnOff));
+    public static string SettingsShortcutOff => Get(nameof(SettingsShortcutOff));
+    public static string SettingsShortcutsHint => Get(nameof(SettingsShortcutsHint));
+    public static string SettingsTabPrivacy => Get(nameof(SettingsTabPrivacy));
+    public static string SettingsHistoryLabel => Get(nameof(SettingsHistoryLabel));
+    public static string SettingsHistoryCleared => Get(nameof(SettingsHistoryCleared));
+    public static string SettingsOpenHistory => Get(nameof(SettingsOpenHistory));
+    public static string SettingsClearHistory => Get(nameof(SettingsClearHistory));
+    public static string SettingsClearHistoryConfirm => Get(nameof(SettingsClearHistoryConfirm));
+    public static string SettingsDataAi => Get(nameof(SettingsDataAi));
+    public static string SettingsDataKeys => Get(nameof(SettingsDataKeys));
+    public static string SettingsDataUpdates => Get(nameof(SettingsDataUpdates));
+    public static string SettingsTabAbout => Get(nameof(SettingsTabAbout));
+    public static string SettingsVersion => Get(nameof(SettingsVersion));
+    public static string SettingsCheckNow => Get(nameof(SettingsCheckNow));
+    public static string SettingsChecking => Get(nameof(SettingsChecking));
+    public static string SettingsUpdateCheckFailed => Get(nameof(SettingsUpdateCheckFailed));
+    public static string SettingsUpdateAvailable => Get(nameof(SettingsUpdateAvailable));
+    public static string SettingsUpToDate => Get(nameof(SettingsUpToDate));
+    public static string SettingsDownload => Get(nameof(SettingsDownload));
+    public static string SettingsLogs => Get(nameof(SettingsLogs));
+    public static string SettingsLogsHint => Get(nameof(SettingsLogsHint));
+    public static string SettingsOpenLogs => Get(nameof(SettingsOpenLogs));
+    public static string SettingsProject => Get(nameof(SettingsProject));
+    public static string SettingsProjectHint => Get(nameof(SettingsProjectHint));
+    public static string SettingsResetAll => Get(nameof(SettingsResetAll));
+    public static string SettingsResetAllHint => Get(nameof(SettingsResetAllHint));
+    public static string SettingsResetEllipsis => Get(nameof(SettingsResetEllipsis));
+    public static string SettingsResetAllConfirm => Get(nameof(SettingsResetAllConfirm));
+    public static string OverlayNoSelectionPlain => Get(nameof(OverlayNoSelectionPlain));
+    public static string OnboardingStep1Title => Get(nameof(OnboardingStep1Title));
+    public static string OnboardingStep1Body => Get(nameof(OnboardingStep1Body));
+    public static string OnboardingSetUp => Get(nameof(OnboardingSetUp));
+    public static string OnboardingConnected => Get(nameof(OnboardingConnected));
+    public static string OnboardingStep2Title => Get(nameof(OnboardingStep2Title));
+    public static string OnboardingStep2Body => Get(nameof(OnboardingStep2Body));
+    public static string OnboardingStep3Title => Get(nameof(OnboardingStep3Title));
+    public static string OnboardingQuickSearch => Get(nameof(OnboardingQuickSearch));
+    public static string OnboardingScreenshot => Get(nameof(OnboardingScreenshot));
+    public static string OnboardingClipboard => Get(nameof(OnboardingClipboard));
+    public static string OnboardingInAnswer => Get(nameof(OnboardingInAnswer));
+    public static string OnboardingTray => Get(nameof(OnboardingTray));
+    public static string OnboardingGotIt => Get(nameof(OnboardingGotIt));
+    public static string OnboardingLater => Get(nameof(OnboardingLater));
+    public static string TrayHowTo => Get(nameof(TrayHowTo));
+    public static string SettingsHowToHint => Get(nameof(SettingsHowToHint));
+    public static string SettingsShowGuide => Get(nameof(SettingsShowGuide));
 }

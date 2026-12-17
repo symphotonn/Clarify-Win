@@ -12,6 +12,12 @@ public sealed class HotkeyBinding
     public bool UseWin { get; set; }
     public uint VirtualKey { get; set; } = 0x20;
 
+    /// <summary>A shortcut turned off: nothing is registered for it.</summary>
+    public static HotkeyBinding Off => new() { UseCtrl = false, UseShift = false, VirtualKey = 0 };
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool IsOff => VirtualKey == 0;
+
     /// <summary>Capture-and-explain hotkey: Ctrl+Shift+Space.</summary>
     public static HotkeyBinding Default => new();
 
@@ -58,6 +64,8 @@ public sealed class HotkeyBinding
     {
         get
         {
+            if (IsOff)
+                return Clarify.Windows.Resources.Strings.SettingsShortcutOff;
             var builder = new StringBuilder();
             if (UseCtrl) builder.Append("Ctrl+");
             if (UseAlt) builder.Append("Alt+");

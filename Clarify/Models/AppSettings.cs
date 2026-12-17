@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Clarify.Windows.Models;
 
 /// <summary>Which engine reads text aloud. Local is in-process Windows TTS (free, offline);
@@ -28,19 +30,24 @@ public sealed class AppSettings
     public bool QuickSearchAtTopCenter { get; set; }
     public bool HistoryEnabled { get; set; } = true;
 
+    /// <summary>Once a day, ask GitHub whether a newer release is out, and say so in the tray.</summary>
+    public bool CheckForUpdates { get; set; } = true;
+
+    /// <summary>The release last announced with a notification, so each one is announced once.</summary>
+    public string LastNotifiedUpdate { get; set; } = string.Empty;
+
     /// <summary>When true, explanations use the surrounding text to interpret the selection in
     /// context. When false, the selection is explained on its own (dictionary-style).</summary>
     public bool UseContext { get; set; } = true;
-
-    /// <summary>When true, a looked-up passage opens in full under the lookup field (up to four
-    /// lines, scrolling); when false (default) it stays folded behind "Show passage".</summary>
-    public bool ShowPassageOpen { get; set; }
 
     /// <summary>Language explanations and chat answers are written in. "Auto" (default) keeps the
     /// original behaviour: answer in the same language as the selected text. Any other value (see
     /// <see cref="ResponseLanguages"/>) forces the response into that language. The cloud voice
     /// reads whatever language the text is in, so this also changes what is spoken.</summary>
     public string ResponseLanguage { get; set; } = ResponseLanguages.Auto;
+
+    /// <summary>How much Clarify writes for each lookup (on top of each mode's own length).</summary>
+    public AnswerLength AnswerLength { get; set; } = AnswerLength.Normal;
 
     public List<OverlayPlacementState> OverlayPlacements { get; set; } = [];
 
@@ -111,10 +118,32 @@ public sealed class AppSettings
     public bool PrefetchVoice { get; set; } = false;
 
     /// <summary>Resolved voice key (voice key if set, else the main key).</summary>
-    public string EffectiveVoiceApiKey =>
-        !string.IsNullOrWhiteSpace(VoiceApiKey) ? VoiceApiKey : EffectiveApiKey;
+    /// <summary>The voice key: its own, else the main key when voices go to the same service, else
+    /// an OpenAI key the user has (voices default to OpenAI). Never another service's key: a Claude
+    /// key must not be sent to OpenAI.</summary>
+    [JsonIgnore]
+    public string EffectiveVoiceApiKey
+    {
+        get
+        {
+            if (!string.IsNullOrWhiteSpace(VoiceApiKey))
+                return VoiceApiKey;
+            if (SameHost(EffectiveVoiceBaseUrl, EffectiveBaseUrl))
+                return EffectiveApiKey;
+            if (SameHost(EffectiveVoiceBaseUrl, ApiProviders.OpenAI.BaseUrl))
+                return OtherProviderKeys.TryGetValue(ApiProviders.OpenAIId, out var openAiKey) && !string.IsNullOrWhiteSpace(openAiKey)
+                    ? openAiKey
+                    : Environment.GetEnvironmentVariable("OPENAI_API_KEY") ?? string.Empty;
+            return string.Empty;
+        }
+    }
+
+    private static bool SameHost(string a, string b) =>
+        Uri.TryCreate(a, UriKind.Absolute, out var ua) && Uri.TryCreate(b, UriKind.Absolute, out var ub) &&
+        string.Equals(ua.Host, ub.Host, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Resolved voice endpoint (setting, else OpenAI's public endpoint), trailing slash trimmed.</summary>
+    [JsonIgnore]
     public string EffectiveVoiceBaseUrl
     {
         get
@@ -124,16 +153,33 @@ public sealed class AppSettings
         }
     }
 
-    /// <summary>OpenAI-compatible API base URL (include the version segment, e.g. .../v1).
-    /// Empty = the public OpenAI endpoint. Lets users point at Azure, OpenRouter, Ollama, etc.</summary>
+    /// <summary>The API service (see <see cref="ApiProviders"/>): "openai", "anthropic", "gemini",
+    /// "openrouter" or "custom". Empty in settings saved before providers existed; then it is
+    /// worked out from <see cref="BaseUrl"/> (see <see cref="EffectiveProvider"/>).</summary>
+    public string Provider { get; set; } = string.Empty;
+
+    /// <summary>Keys for the providers not in use, by provider id, so switching back and forth in
+    /// Settings doesn't lose one. The key in use is <see cref="ApiKey"/>.</summary>
+    public Dictionary<string, string> OtherProviderKeys { get; set; } = new();
+
+    /// <summary>API base URL (include the version segment, e.g. .../v1). Empty = the provider's own
+    /// address. For Custom, the address of any OpenAI-compatible service (Azure, Ollama, etc.).</summary>
     public string BaseUrl { get; set; } = string.Empty;
 
-    public string EffectiveApiKey =>
-        !string.IsNullOrWhiteSpace(ApiKey)
-            ? ApiKey
-            : Environment.GetEnvironmentVariable("OPENAI_API_KEY") ?? string.Empty;
+    [JsonIgnore]
+    public ApiProvider EffectiveProvider => ApiProviders.Find(Provider) ?? ApiProviders.Infer(BaseUrl);
 
-    /// <summary>Resolved base URL (setting, else CLARIFY_BASE_URL, else public OpenAI), trailing slash trimmed.</summary>
+    /// <summary>The key in use; OPENAI_API_KEY stands in for an empty one with OpenAI or Custom.</summary>
+    [JsonIgnore]
+    public string EffectiveApiKey =>
+        !string.IsNullOrWhiteSpace(ApiKey) ? ApiKey
+        : UsesOpenAiKeyVariable ? Environment.GetEnvironmentVariable("OPENAI_API_KEY") ?? string.Empty
+        : string.Empty;
+
+    private bool UsesOpenAiKeyVariable => EffectiveProvider.Id is ApiProviders.OpenAIId or ApiProviders.CustomId;
+
+    /// <summary>Resolved base URL (setting, else CLARIFY_BASE_URL, else the provider's address), trailing slash trimmed.</summary>
+    [JsonIgnore]
     public string EffectiveBaseUrl
     {
         get
@@ -142,24 +188,28 @@ public sealed class AppSettings
                 ? BaseUrl
                 : Environment.GetEnvironmentVariable("CLARIFY_BASE_URL");
             if (string.IsNullOrWhiteSpace(url))
-                url = "https://api.openai.com/v1";
+                url = EffectiveProvider.IsCustom ? ApiProviders.OpenAI.BaseUrl : EffectiveProvider.BaseUrl;
             return url.Trim().TrimEnd('/');
         }
     }
 
+    [JsonIgnore]
     public bool BaseUrlFromEnvironment =>
         string.IsNullOrWhiteSpace(BaseUrl) &&
         !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("CLARIFY_BASE_URL"));
 
+    [JsonIgnore]
     public string EffectiveModelName =>
         !string.IsNullOrWhiteSpace(ModelName)
             ? ModelName
-            : Environment.GetEnvironmentVariable("CLARIFY_MODEL") ?? "gpt-4o-mini";
+            : Environment.GetEnvironmentVariable("CLARIFY_MODEL") ?? EffectiveProvider.DefaultModel;
 
+    [JsonIgnore]
     public bool ApiKeyFromEnvironment =>
-        string.IsNullOrWhiteSpace(ApiKey) &&
+        string.IsNullOrWhiteSpace(ApiKey) && UsesOpenAiKeyVariable &&
         !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("OPENAI_API_KEY"));
 
+    [JsonIgnore]
     public bool ModelFromEnvironment =>
         string.IsNullOrWhiteSpace(ModelName) &&
         !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("CLARIFY_MODEL"));

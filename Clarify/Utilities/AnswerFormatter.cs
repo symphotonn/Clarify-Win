@@ -7,19 +7,19 @@ public sealed record AnswerSpan(string Text, bool Bold = false, bool Italic = fa
 
 /// <summary>One line of a formatted answer. <see cref="SpaceBefore"/> puts an even gap above it
 /// (a new section); <see cref="IsBullet"/> draws it as a list item.</summary>
-public sealed record AnswerParagraph(IReadOnlyList<AnswerSpan> Spans, bool SpaceBefore, bool IsBullet = false, bool IsMuted = false)
+public sealed record AnswerParagraph(IReadOnlyList<AnswerSpan> Spans, bool SpaceBefore, bool IsBullet = false)
 {
     public string PlainText => string.Concat(Spans.Select(s => s.Text));
 }
 
-/// <summary>A formatted answer. <see cref="Pronunciation"/> is set when the answer opened with a
-/// pronunciation line that was lifted out, so it can be shown next to the word instead.</summary>
-public sealed record FormattedAnswer(IReadOnlyList<AnswerParagraph> Paragraphs, string? Pronunciation);
+/// <summary>A formatted answer.</summary>
+public sealed record FormattedAnswer(IReadOnlyList<AnswerParagraph> Paragraphs);
 
 /// <summary>Turns the model's plain-text answer into tidy paragraphs: "Label: text" lines get a
 /// bold label and an even gap above them, light markdown (**bold**, # headings, - bullets) is
-/// rendered instead of shown as symbols, and runs of blank lines collapse to one gap. Pure, so it
-/// can be tested without WPF.</summary>
+/// rendered instead of shown as symbols, and runs of blank lines collapse to one gap. A pronunciation
+/// is shown like the rest of the answer, on its own first line. Pure, so it can be tested without
+/// WPF.</summary>
 public static class AnswerFormatter
 {
     private const int MaxLabelWords = 3;
@@ -49,15 +49,24 @@ public static class AnswerFormatter
         @"^[^/\[\n:]{1,60}?\s*(?:→|->|—|–)\s*(?<p>[/\[].+)$",
         RegexOptions.Compiled);
 
-    public static FormattedAnswer Format(string? text, bool liftPronunciation = false)
+    // A pronunciation opening a line that goes on: "/ˈmɑrkɪt/ In investing, ...".
+    private static readonly Regex LeadingPronunciationRegex = new(
+        @"^(?<p>[/\[][^/\[\]\n]{1,60}[/\]])[ \t]+(?<rest>\S.*)$",
+        RegexOptions.Compiled);
+
+    // "Example:" in the middle of a line, after a sentence ends: "... stocks. Example: The ..."
+    private static readonly Regex InlineExampleRegex = new(
+        @"(?<=[.!?。！？])[ \t]*(?=(?:Examples?|Exemples?|Ejemplos?|Beispiel|例句|例文|例)[ \t]*[:：])",
+        RegexOptions.Compiled);
+
+    public static FormattedAnswer Format(string? text)
     {
         var paragraphs = new List<AnswerParagraph>();
-        string? pronunciation = null;
         if (string.IsNullOrEmpty(text))
-            return new FormattedAnswer(paragraphs, null);
+            return new FormattedAnswer(paragraphs);
 
         var pendingGap = false;
-        foreach (var rawLine in text.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n'))
+        foreach (var rawLine in SplitRunOnLines(text))
         {
             var line = rawLine.Trim();
             if (line.Length == 0)
@@ -71,13 +80,9 @@ public static class AnswerFormatter
             pendingGap = false;
 
             // "word → /ipa/" up front: the word is already in the lookup field; keep the sound.
-            if (liftPronunciation && first && pronunciation is null &&
-                HeadwordPronunciationRegex.Match(line) is { Success: true } headword &&
+            if (first && HeadwordPronunciationRegex.Match(line) is { Success: true } headword &&
                 IsPronunciation(headword.Groups["p"].Value))
-            {
-                pronunciation = headword.Groups["p"].Value.Trim();
-                continue;
-            }
+                line = headword.Groups["p"].Value.Trim();
 
             var heading = HeadingRegex.Match(line);
             if (heading.Success)
@@ -97,20 +102,6 @@ public static class AnswerFormatter
             var label = MatchLabel(line);
             if (label is { } found)
             {
-                if (IsPronunciation(found.Rest))
-                {
-                    if (liftPronunciation && first && pronunciation is null)
-                    {
-                        pronunciation = found.Rest;
-                        continue;
-                    }
-
-                    paragraphs.Add(new AnswerParagraph(
-                        [new AnswerSpan(found.Label + found.Colon, Bold: true), new AnswerSpan(Separator(found.Colon) + found.Rest)],
-                        !first, IsMuted: true));
-                    continue;
-                }
-
                 var spans = new List<AnswerSpan> { new(found.Label + found.Colon, Bold: true) };
                 if (found.Rest.Length > 0)
                 {
@@ -122,22 +113,36 @@ public static class AnswerFormatter
                 continue;
             }
 
-            if (IsPronunciation(line))
-            {
-                if (liftPronunciation && first && pronunciation is null)
-                {
-                    pronunciation = line;
-                    continue;
-                }
-
-                paragraphs.Add(new AnswerParagraph([new AnswerSpan(line)], gap, IsMuted: true));
-                continue;
-            }
-
             paragraphs.Add(new AnswerParagraph(ParseInline(line), gap));
         }
 
-        return new FormattedAnswer(paragraphs, pronunciation);
+        return new FormattedAnswer(paragraphs);
+    }
+
+    /// <summary>The answer's lines, with two run-on habits split up so every answer looks the same:
+    /// a pronunciation followed by the meaning on one line, and "Example:" after a sentence.</summary>
+    private static IEnumerable<string> SplitRunOnLines(string text)
+    {
+        var first = true;
+        foreach (var raw in text.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n'))
+        {
+            var line = raw;
+            if (first && line.Trim().Length > 0)
+            {
+                first = false;
+                var trimmed = line.Trim();
+                if (HeadwordPronunciationRegex.Match(trimmed) is { Success: true } headword)
+                    trimmed = headword.Groups["p"].Value.Trim();
+                if (LeadingPronunciationRegex.Match(trimmed) is { Success: true } lead && IsPronunciation(lead.Groups["p"].Value))
+                {
+                    yield return lead.Groups["p"].Value;
+                    line = lead.Groups["rest"].Value;
+                }
+            }
+
+            foreach (var part in InlineExampleRegex.Split(line))
+                yield return part;
+        }
     }
 
     private sealed record LabelMatch(string Label, string Colon, string Rest);

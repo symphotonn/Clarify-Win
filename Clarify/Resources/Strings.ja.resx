@@ -164,21 +164,32 @@
   <data name="SettingsSaveHistoryHint" xml:space="preserve"><value>この端末にのみ直近 20 件を保存します。</value></data>
   <data name="SettingsUseContext" xml:space="preserve"><value>周囲の文脈を使用</value></data>
   <data name="SettingsUseContextHint" xml:space="preserve"><value>近くのテキストを使って選択箇所を説明します。オフにすると単独で解釈します。</value></data>
-  <data name="SettingsShowPassageOpen" xml:space="preserve"><value>全文を最初から表示</value></data>
-  <data name="SettingsShowPassageOpenHint" xml:space="preserve"><value>長い文章を調べたとき、回答の上に全文を表示します（最大4行）。オフにすると「全文を表示」で開きます。</value></data>
   <data name="SettingsResponseLanguage" xml:space="preserve"><value>応答の言語</value></data>
   <data name="SettingsResponseLanguageHint" xml:space="preserve"><value>説明や回答に使う言語です。「自動」は選択したテキストと同じ言語で応答します。クラウド音声は使用された言語を読み上げます。</value></data>
 
   <!-- ===== Settings: AI ===== -->
+  <data name="SettingsProvider" xml:space="preserve"><value>プロバイダー</value></data>
+  <data name="SettingsProviderCustom" xml:space="preserve"><value>カスタム（OpenAI 互換）</value></data>
+  <data name="SettingsGetKey" xml:space="preserve"><value>キーを取得</value></data>
+  <data name="SettingsProviderNoteOpenAI" xml:space="preserve"><value>従量課金：1 回の検索は 1 セント未満です。</value></data>
+  <data name="SettingsProviderNoteAnthropic" xml:space="preserve"><value>従量課金：既定のモデルでの 1 回の検索は 1 セント未満です。</value></data>
+  <data name="SettingsProviderNoteGemini" xml:space="preserve"><value>無料枠があります。無料枠のリクエストは Google の製品改善に使われることがあります。</value></data>
+  <data name="SettingsProviderNoteOpenRouter" xml:space="preserve"><value>1 つのキーで多くの企業のモデルを使えます。従量課金です。</value></data>
+  <data name="SettingsProviderNoteCustom" xml:space="preserve"><value>Ollama や LM Studio など、OpenAI 互換のサービス。アドレスは「詳細設定」に入力します。</value></data>
+  <data name="SettingsCheckForUpdates" xml:space="preserve"><value>新しいバージョンが出たら知らせる</value></data>
+  <data name="SettingsCheckForUpdatesHint" xml:space="preserve"><value>1 日 1 回、GitHub に最新リリースを問い合わせます。あなたや検索内容に関する情報は送信されません。</value></data>
+  <data name="TrayUpdateAvailable" xml:space="preserve"><value>アップデートがあります：{0}</value></data>
+  <data name="NotifyUpdateTitle" xml:space="preserve"><value>Clarify {0} が利用できます</value></data>
+  <data name="NotifyUpdateBody" xml:space="preserve"><value>クリックするとダウンロードページを開きます。</value></data>
   <data name="SettingsApiKey" xml:space="preserve"><value>API キー</value></data>
   <data name="SettingsTest" xml:space="preserve"><value>テスト(_T)</value></data>
   <data name="SettingsTesting" xml:space="preserve"><value>テスト中…</value></data>
-  <data name="SettingsApiKeyHint" xml:space="preserve"><value>必須 — OpenAI キー（platform.openai.com）またはお使いのエンドポイントのキー</value></data>
+  <data name="SettingsApiKeyHint" xml:space="preserve"><value>必須 — プロバイダーのキーを貼り付けてください。</value></data>
   <data name="SettingsApiKeyEnvVar" xml:space="preserve"><value>OPENAI_API_KEY 環境変数を使用中</value></data>
   <data name="SettingsBaseUrlEnvVar" xml:space="preserve"><value>CLARIFY_BASE_URL 環境変数を使用中</value></data>
   <data name="SettingsModel" xml:space="preserve"><value>モデル</value></data>
   <data name="SettingsApiBaseUrl" xml:space="preserve"><value>API ベース URL</value></data>
-  <data name="SettingsBaseUrlHint" xml:space="preserve"><value>任意。OpenAI 互換のエンドポイント。/v1 を含めてください。</value></data>
+  <data name="SettingsBaseUrlHint" xml:space="preserve"><value>空欄にするとプロバイダーのアドレスを使います。カスタムの場合は OpenAI 互換のエンドポイント。/v1 を含めてください。</value></data>
   <data name="SettingsApiKeyValid" xml:space="preserve"><value>有効</value></data>
   <data name="SettingsApiKeyInvalid" xml:space="preserve"><value>キーが無効</value></data>
   <data name="SettingsApiError" xml:space="preserve"><value>API エラー（{0}）</value></data>
@@ -211,8 +222,8 @@
   <data name="SettingsManageModesName" xml:space="preserve"><value>モードを管理</value></data>
 
   <!-- ===== Settings: Shortcuts ===== -->
-  <data name="SettingsTextHotkey" xml:space="preserve"><value>テキストのホットキー</value></data>
-  <data name="SettingsScreenshotHotkey" xml:space="preserve"><value>スクリーンショットのホットキー</value></data>
+  <data name="SettingsTextHotkey" xml:space="preserve"><value>選択した文字を説明</value></data>
+  <data name="SettingsScreenshotHotkey" xml:space="preserve"><value>画面の一部を説明</value></data>
   <data name="SettingsPressKeys" xml:space="preserve"><value>キーの組み合わせを押してください…</value></data>
   <data name="SettingsHotkeysDifferent" xml:space="preserve"><value>テキストとスクリーンショットのホットキーは別にしてください。</value></data>
   <data name="SettingsHotkeyInUse" xml:space="preserve"><value>いずれかのホットキーは既に使用されています。</value></data>
@@ -242,11 +253,7 @@
   <data name="AboutHotkey" xml:space="preserve"><value>ホットキー：  {0}</value></data>
 
   <!-- ===== Onboarding ===== -->
-  <data name="OnboardingBody" xml:space="preserve"><value>どこでもテキストを選択してホットキーを押すと、フローティングパネルに説明・簡略化・要約が即座に表示されます。</value></data>
-  <data name="OnboardingHotkeyLabel" xml:space="preserve"><value>あなたのホットキー：</value></data>
-  <data name="OnboardingNext" xml:space="preserve"><value>次に、設定で OpenAI API キーを追加すると、Clarify が説明を生成できます。</value></data>
-  <data name="OnboardingGetStarted" xml:space="preserve"><value>はじめる(_G)</value></data>
-  <data name="OnboardingGetStartedName" xml:space="preserve"><value>はじめて設定を開く</value></data>
+  <data name="OnboardingBody" xml:space="preserve"><value>読んでいる画面を離れずに、どんな単語や文章も理解できます。</value></data>
 
   <!-- ===== History ===== -->
   <data name="HistoryLoading" xml:space="preserve"><value>読み込み中…</value></data>
@@ -314,7 +321,7 @@
     <value>Enter で調べる · Esc で閉じる</value>
   </data>
   <data name="SettingsQuickSearchHotkey" xml:space="preserve">
-    <value>クイック検索のショートカット</value>
+    <value>クイック検索</value>
   </data>
   <data name="SettingsSetQuickSearchHotkeyName" xml:space="preserve">
     <value>クイック検索のショートカットを設定</value>
@@ -334,6 +341,10 @@
   <data name="OverlayRecent" xml:space="preserve">
     <value>最近</value>
   </data>
+  <data name="OverlayBackName" xml:space="preserve"><value>回答に戻る</value></data>
+  <data name="OverlayExplainPartHelp" xml:space="preserve"><value>この語句だけを文脈に沿って説明します（Enter）</value></data>
+  <data name="OverlayPassageTip" xml:space="preserve"><value>クリックして語句を選ぶと、その部分だけを説明します。</value></data>
+  <data name="OverlaySendName" xml:space="preserve"><value>送信</value></data>
   <data name="OverlayShowPassage" xml:space="preserve">
     <value>全文を表示</value>
   </data>
@@ -344,7 +355,7 @@
     <value>コピーしたテキストを説明</value>
   </data>
   <data name="SettingsClipboardHotkey" xml:space="preserve">
-    <value>コピーしたテキストを説明するショートカット</value>
+    <value>コピーした文字を説明</value>
   </data>
   <data name="SettingsSetClipboardHotkeyName" xml:space="preserve">
     <value>コピーしたテキストを説明するショートカットを設定</value>
@@ -355,4 +366,69 @@
   <data name="OverlayNothingCopied" xml:space="preserve">
     <value>まだ何もコピーされていません。テキストをコピーしてもう一度ショートカットを押すか、上に入力してください。</value>
   </data>
+  <data name="SettingsSectionUpdates" xml:space="preserve"><value>アップデート</value></data>
+  <data name="SettingsSectionAnswers" xml:space="preserve"><value>回答</value></data>
+  <data name="SettingsSectionWindow" xml:space="preserve"><value>ウィンドウ</value></data>
+  <data name="SettingsSectionData" xml:space="preserve"><value>PC の外に送られるもの</value></data>
+  <data name="SettingsModelHint" xml:space="preserve"><value>空欄にするとサービスの既定モデルを使います。</value></data>
+  <data name="SettingsAnswerLength" xml:space="preserve"><value>回答の長さ</value></data>
+  <data name="SettingsAnswerLengthHint" xml:space="preserve"><value>調べるたびに Clarify が書く量です。</value></data>
+  <data name="SettingsAnswerShort" xml:space="preserve"><value>短め</value></data>
+  <data name="SettingsAnswerNormal" xml:space="preserve"><value>標準</value></data>
+  <data name="SettingsAnswerDetailed" xml:space="preserve"><value>詳しく</value></data>
+  <data name="SettingsTextSize" xml:space="preserve"><value>文字サイズ</value></data>
+  <data name="SettingsTextSizeHint" xml:space="preserve"><value>説明とチャットの文字です。ウィンドウ上で Ctrl + マウスホイールでも変えられます。</value></data>
+  <data name="SettingsTextSizeSampleLabel" xml:space="preserve"><value>意味：</value></data>
+  <data name="SettingsTextSizeSample" xml:space="preserve"><value>探していないのに、偶然よいものを見つけること。</value></data>
+  <data name="SettingsResetWindow" xml:space="preserve"><value>ウィンドウのサイズと位置</value></data>
+  <data name="SettingsResetWindowHint" xml:space="preserve"><value>既定のサイズに戻し、選択した文字の近くに開きます。</value></data>
+  <data name="SettingsResetWindowDone" xml:space="preserve"><value>完了しました。次回は既定のサイズで開きます。</value></data>
+  <data name="SettingsReset" xml:space="preserve"><value>リセット</value></data>
+  <data name="SettingsTurnOff" xml:space="preserve"><value>オフ</value></data>
+  <data name="SettingsShortcutOff" xml:space="preserve"><value>オフ</value></data>
+  <data name="SettingsShortcutsHint" xml:space="preserve"><value>ショートカットは Clarify の実行中、どのアプリでも使えます。「設定」を押してからキーを押してください。</value></data>
+  <data name="SettingsTabPrivacy" xml:space="preserve"><value>プライバシー</value></data>
+  <data name="SettingsHistoryLabel" xml:space="preserve"><value>保存した検索</value></data>
+  <data name="SettingsHistoryCleared" xml:space="preserve"><value>履歴を消去しました。</value></data>
+  <data name="SettingsOpenHistory" xml:space="preserve"><value>開く</value></data>
+  <data name="SettingsClearHistory" xml:space="preserve"><value>消去…</value></data>
+  <data name="SettingsClearHistoryConfirm" xml:space="preserve"><value>保存した検索をすべて削除しますか？元に戻せません。</value></data>
+  <data name="SettingsDataAi" xml:space="preserve"><value>調べた文字（「周囲の文脈を使う」がオンなら前後の文字も）は AI サービスにだけ送られます。</value></data>
+  <data name="SettingsDataKeys" xml:space="preserve"><value>API キーはこの PC に、Windows アカウント用に暗号化して保存されます。</value></data>
+  <data name="SettingsDataUpdates" xml:space="preserve"><value>1 日 1 回、新しいバージョンがあるか GitHub に確認します（「一般」でオフにできます）。あなたに関する情報は送りません。</value></data>
+  <data name="SettingsTabAbout" xml:space="preserve"><value>情報</value></data>
+  <data name="SettingsVersion" xml:space="preserve"><value>バージョン {0}</value></data>
+  <data name="SettingsCheckNow" xml:space="preserve"><value>アップデートを確認</value></data>
+  <data name="SettingsChecking" xml:space="preserve"><value>確認中…</value></data>
+  <data name="SettingsUpdateCheckFailed" xml:space="preserve"><value>確認できませんでした。接続を確認してください。</value></data>
+  <data name="SettingsUpdateAvailable" xml:space="preserve"><value>バージョン {0} が利用できます。</value></data>
+  <data name="SettingsUpToDate" xml:space="preserve"><value>最新です。</value></data>
+  <data name="SettingsDownload" xml:space="preserve"><value>ダウンロード</value></data>
+  <data name="SettingsLogs" xml:space="preserve"><value>ログ</value></data>
+  <data name="SettingsLogsHint" xml:space="preserve"><value>問題を報告するときに役立ちます。API キーは含まれません。</value></data>
+  <data name="SettingsOpenLogs" xml:space="preserve"><value>フォルダーを開く</value></data>
+  <data name="SettingsProject" xml:space="preserve"><value>プロジェクトページ</value></data>
+  <data name="SettingsProjectHint" xml:space="preserve"><value>ソースコード、リリース、不具合の報告。</value></data>
+  <data name="SettingsResetAll" xml:space="preserve"><value>すべての設定をリセット</value></data>
+  <data name="SettingsResetAllHint" xml:space="preserve"><value>AI サービスと API キーはそのまま残ります。</value></data>
+  <data name="SettingsResetEllipsis" xml:space="preserve"><value>リセット…</value></data>
+  <data name="SettingsResetAllConfirm" xml:space="preserve"><value>すべての設定を既定に戻しますか？AI サービスと API キーは残ります。</value></data>
+  <data name="OverlayNoSelectionPlain" xml:space="preserve"><value>選択された文字が見つかりません。文字を選んでもう一度ショートカットを押すか、上に入力してください。</value></data>
+  <data name="OnboardingStep1Title" xml:space="preserve"><value>AI を接続</value></data>
+  <data name="OnboardingStep1Body" xml:space="preserve"><value>サービスを選んでキーを貼り付けます。Google Gemini には無料枠があります。</value></data>
+  <data name="OnboardingSetUp" xml:space="preserve"><value>設定する</value></data>
+  <data name="OnboardingConnected" xml:space="preserve"><value>✓ 接続済み</value></data>
+  <data name="OnboardingStep2Title" xml:space="preserve"><value>文字を選んで、次を押す：</value></data>
+  <data name="OnboardingStep2Body" xml:space="preserve"><value>ブラウザ、PDF、Word、Zotero、ターミナルなど、どのアプリでも使えます。説明は文字のすぐ横に表示されます。</value></data>
+  <data name="OnboardingStep3Title" xml:space="preserve"><value>ほかの調べ方</value></data>
+  <data name="OnboardingQuickSearch" xml:space="preserve"><value>単語やフレーズを入力して調べる</value></data>
+  <data name="OnboardingScreenshot" xml:space="preserve"><value>画面の一部を説明（グラフ、数式、画像）</value></data>
+  <data name="OnboardingClipboard" xml:space="preserve"><value>どのアプリでも、コピーした文字を説明</value></data>
+  <data name="OnboardingInAnswer" xml:space="preserve"><value>回答では、1〜9 で「説明」「簡単に」「要約」を切り替え、Enter で続けて質問、Esc で閉じます。</value></data>
+  <data name="OnboardingTray" xml:space="preserve"><value>Clarify は時計の近くの通知領域で動きます。アイコンを右クリックすると、設定、履歴、このガイドを開けます。</value></data>
+  <data name="OnboardingGotIt" xml:space="preserve"><value>OK</value></data>
+  <data name="OnboardingLater" xml:space="preserve"><value>あとで</value></data>
+  <data name="TrayHowTo" xml:space="preserve"><value>Clarify の使い方</value></data>
+  <data name="SettingsHowToHint" xml:space="preserve"><value>ショートカットの 1 ページガイドです。</value></data>
+  <data name="SettingsShowGuide" xml:space="preserve"><value>表示</value></data>
 </root>

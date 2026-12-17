@@ -143,9 +143,6 @@ public sealed class AppViewModel : ObservableObject
 
     public string SelectedPreview => BuildSelectionPreview(_currentContext?.PreviewText);
 
-    /// <summary>Whether a looked-up passage starts open (a setting).</summary>
-    public bool ShowPassageOpen => _settingsManager.ShowPassageOpen;
-
     public string PreviewLabel => _currentContext?.PreviewLabel ?? "Selection";
 
     public bool SupportsReaderActionSwitching => _currentContext?.CaptureKind != CaptureKind.Screenshot;
@@ -179,6 +176,22 @@ public sealed class AppViewModel : ObservableObject
     public bool IsOverlayVisible => Phase != OverlayPhase.Empty;
 
     public event EventHandler? OverlayShowRequested;
+
+    /// <summary>Raised just before the selection is captured from the app in front: the overlay
+    /// must not be that app (it gives focus back to the app the user came from).</summary>
+    public event EventHandler? CaptureStarting;
+
+    /// <summary>True while the selection is being read from the app in front. The overlay shows
+    /// meanwhile but takes keyboard focus only afterwards: the copy keystroke and UI Automation go
+    /// to whichever window is in front.</summary>
+    public bool IsCapturing { get; private set; }
+
+    private void SetCapturing(bool value)
+    {
+        if (IsCapturing == value) return;
+        IsCapturing = value;
+        RaisePropertyChanged(nameof(IsCapturing));
+    }
     public event EventHandler? OverlayDismissRequested;
     public event EventHandler? ChatModeEntered;
     public event EventHandler? ChatModeExited;
@@ -203,6 +216,8 @@ public sealed class AppViewModel : ObservableObject
         RaisePropertyChanged(nameof(CanSpeakSelection));
         RaisePropertyChanged(nameof(SelectedPreview));
 
+        SetCapturing(true);
+        CaptureStarting?.Invoke(this, EventArgs.Empty);
         PrepareForRequest(OverlayPhase.LoadingPreToken);
         OverlayShowRequested?.Invoke(this, EventArgs.Empty);
         Logger.Info("Hotkey pressed, capturing text");
@@ -423,7 +438,9 @@ public sealed class AppViewModel : ObservableObject
 
     /// <summary>"No selected text found", pointing at the ways out: select again, copy and use the
     /// clipboard shortcut, or type the text in the lookup field.</summary>
-    public string NoSelectionMessage => string.Format(Strings.OverlayNoSelection, _settingsManager.ClipboardHotkey.DisplayText);
+    public string NoSelectionMessage => _settingsManager.ClipboardHotkey.IsOff
+        ? Strings.OverlayNoSelectionPlain
+        : string.Format(Strings.OverlayNoSelection, _settingsManager.ClipboardHotkey.DisplayText);
 
     /// <summary>Looks up what the user typed in the quick-search box.</summary>
     public async Task SearchAsync(string text)
@@ -482,6 +499,54 @@ public sealed class AppViewModel : ObservableObject
 
         _activeRequest = RunPromptAsync(_currentContext, CurrentMode, _requestCts.Token);
         await _activeRequest;
+    }
+
+    /// <summary>Explains part of the looked-up passage (words the user selected in it), in the
+    /// context of the passage: what came before and after the part becomes its surrounding text.
+    /// <paramref name="passage"/> is the passage as shown in the field.</summary>
+    public async Task ExplainPartOfPassageAsync(string passage, int start, int length)
+    {
+        if (_currentContext is null || _currentContext.CaptureKind == CaptureKind.Screenshot)
+            return;
+        var context = WithPartSelected(_currentContext, passage, start, length);
+        if (context is null)
+            return;
+
+        await CancelAndDrainActiveRequestAsync();
+        _requestCts = new CancellationTokenSource();
+        _currentContext = context;
+        UpdateContextMetadata(_currentContext);
+        RaisePropertyChanged(nameof(SelectedPreview));
+        RaisePropertyChanged(nameof(CanSpeakSelection));
+        PrepareForRequest(OverlayPhase.LoadingStreaming, preserveText: false);
+
+        _activeRequest = RunPromptAsync(_currentContext, CurrentMode, _requestCts.Token);
+        await _activeRequest;
+    }
+
+    /// <summary>The context for a part of the passage: the part is the selection, and the rest of
+    /// the passage (with any text that already surrounded it) is its context. Null for an empty part.</summary>
+    public static ContextInfo? WithPartSelected(ContextInfo context, string passage, int start, int length)
+    {
+        if (start < 0 || length <= 0 || start + length > passage.Length)
+            return null;
+        var part = passage.Substring(start, length).Trim();
+        if (part.Length == 0)
+            return null;
+
+        static string? Join(string? a, string? b)
+        {
+            var joined = string.Join(" ", new[] { a?.Trim(), b?.Trim() }.Where(t => !string.IsNullOrEmpty(t)));
+            return joined.Length == 0 ? null : joined;
+        }
+
+        return context with
+        {
+            SelectedText = part,
+            SurroundingTextBefore = Join(context.SurroundingTextBefore, passage[..start]),
+            SurroundingTextAfter = Join(passage[(start + length)..], context.SurroundingTextAfter),
+            ContextConfidence = ContextConfidence.Full
+        };
     }
 
     /// <summary>Applies an edit to the looked-up text. If the edit still appears in the captured
@@ -667,6 +732,10 @@ public sealed class AppViewModel : ObservableObject
         });
 
         Messages.Clear();
+        // Shown like a normal chat: the looked-up text as the user's first message (only shown; the
+        // model has it in the system message), then the answer.
+        if (_currentContext.CaptureKind != CaptureKind.Screenshot && !string.IsNullOrWhiteSpace(SelectedFullText))
+            Messages.Add(new ConversationMessage { Role = ConversationRole.User, Content = SelectedFullText.Trim() });
         Messages.Add(_chatSession.Messages[1]);
         Phase = OverlayPhase.Chat;
         ChatModeEntered?.Invoke(this, EventArgs.Empty);
@@ -753,7 +822,14 @@ public sealed class AppViewModel : ObservableObject
             // Off the UI thread: UI Automation calls into the other app can take a second or more
             // (Zotero, for example), and on this thread they would freeze the overlay mid-fade-in,
             // leaving a faint shade on screen until the capture finished.
-            _currentContext = await Task.Run(() => _captureService.CaptureAsync(cancellationToken), cancellationToken);
+            try
+            {
+                _currentContext = await Task.Run(() => _captureService.CaptureAsync(cancellationToken), cancellationToken);
+            }
+            finally
+            {
+                SetCapturing(false);
+            }
             UpdateContextMetadata(_currentContext);
             RaisePropertyChanged(nameof(SelectedPreview));
             RaisePropertyChanged(nameof(CanSpeakSelection));
@@ -838,7 +914,8 @@ public sealed class AppViewModel : ObservableObject
             _streamingClient.BaseUrl = _settingsManager.BaseUrl;
 
             Logger.Info($"Streaming {mode.Name} response from {context.AppName ?? "unknown"}");
-            var prompt = PromptBuilder.Build(context, mode, _settingsManager.UseContext, _settingsManager.ResponseLanguage);
+            var prompt = PromptBuilder.Build(context, mode, _settingsManager.UseContext, _settingsManager.ResponseLanguage,
+                _settingsManager.AnswerLength);
             CurrentMode = mode;
             Phase = OverlayPhase.LoadingStreaming;
 
@@ -1028,6 +1105,9 @@ public sealed class AppViewModel : ObservableObject
         {
             ContextConfidence.Full => (null, null),
             ContextConfidence.Partial => (Strings.OverlayHintPartialContextLabel, Strings.OverlayHintPartialContext),
+            // The sentence wasn't read, but the document's title was: the answer fits the document
+            // and names its field ("In investing: ..."), so there is nothing to warn about.
+            _ when PromptBuilder.HasSourceTitle(context) => (null, null),
             _ => (Strings.OverlayHintNoContextLabel, Strings.OverlayHintNoContext)
         };
     }

@@ -164,21 +164,32 @@ Ouvrir les paramètres maintenant ?</value></data>
   <data name="SettingsSaveHistoryHint" xml:space="preserve"><value>Conserve les 20 dernières captures sur cet appareil uniquement.</value></data>
   <data name="SettingsUseContext" xml:space="preserve"><value>Utiliser le contexte environnant</value></data>
   <data name="SettingsUseContextHint" xml:space="preserve"><value>Explique la sélection à l'aide du texte voisin. Désactivez pour la traiter seule.</value></data>
-  <data name="SettingsShowPassageOpen" xml:space="preserve"><value>Afficher les passages ouverts</value></data>
-  <data name="SettingsShowPassageOpenHint" xml:space="preserve"><value>Quand vous recherchez un passage, l'afficher en entier au-dessus de la réponse (4 lignes au plus). Désactivez pour le garder derrière « Afficher le passage ».</value></data>
   <data name="SettingsResponseLanguage" xml:space="preserve"><value>Langue des réponses</value></data>
   <data name="SettingsResponseLanguageHint" xml:space="preserve"><value>Langue des explications et des réponses. « Auto » répond dans la langue du texte sélectionné. La voix cloud lit la langue utilisée.</value></data>
 
   <!-- ===== Settings: AI ===== -->
+  <data name="SettingsProvider" xml:space="preserve"><value>Fournisseur</value></data>
+  <data name="SettingsProviderCustom" xml:space="preserve"><value>Personnalisé (compatible OpenAI)</value></data>
+  <data name="SettingsGetKey" xml:space="preserve"><value>Obtenir une clé</value></data>
+  <data name="SettingsProviderNoteOpenAI" xml:space="preserve"><value>Paiement à l'usage : une recherche coûte une fraction de centime.</value></data>
+  <data name="SettingsProviderNoteAnthropic" xml:space="preserve"><value>Paiement à l'usage : une recherche avec le modèle par défaut coûte une fraction de centime.</value></data>
+  <data name="SettingsProviderNoteGemini" xml:space="preserve"><value>Offre un niveau gratuit. Google peut utiliser les requêtes gratuites pour améliorer ses produits.</value></data>
+  <data name="SettingsProviderNoteOpenRouter" xml:space="preserve"><value>Une seule clé pour les modèles de nombreuses entreprises. Paiement à l'usage.</value></data>
+  <data name="SettingsProviderNoteCustom" xml:space="preserve"><value>Tout service compatible OpenAI, comme Ollama ou LM Studio. Saisissez son adresse sous Avancé.</value></data>
+  <data name="SettingsCheckForUpdates" xml:space="preserve"><value>Me prévenir quand une nouvelle version sort</value></data>
+  <data name="SettingsCheckForUpdatesHint" xml:space="preserve"><value>Une fois par jour, demande à GitHub la dernière version. Rien sur vous ni sur vos recherches n'est envoyé.</value></data>
+  <data name="TrayUpdateAvailable" xml:space="preserve"><value>Mise à jour disponible : {0}</value></data>
+  <data name="NotifyUpdateTitle" xml:space="preserve"><value>Clarify {0} est disponible</value></data>
+  <data name="NotifyUpdateBody" xml:space="preserve"><value>Cliquez pour ouvrir la page de téléchargement.</value></data>
   <data name="SettingsApiKey" xml:space="preserve"><value>Clé API</value></data>
   <data name="SettingsTest" xml:space="preserve"><value>_Tester</value></data>
   <data name="SettingsTesting" xml:space="preserve"><value>Test en cours…</value></data>
-  <data name="SettingsApiKeyHint" xml:space="preserve"><value>Requis — une clé OpenAI (platform.openai.com) ou la clé de votre point de terminaison</value></data>
+  <data name="SettingsApiKeyHint" xml:space="preserve"><value>Requis — collez la clé de votre fournisseur.</value></data>
   <data name="SettingsApiKeyEnvVar" xml:space="preserve"><value>Utilise la variable d'environnement OPENAI_API_KEY</value></data>
   <data name="SettingsBaseUrlEnvVar" xml:space="preserve"><value>Utilise la variable d'environnement CLARIFY_BASE_URL</value></data>
   <data name="SettingsModel" xml:space="preserve"><value>Modèle</value></data>
   <data name="SettingsApiBaseUrl" xml:space="preserve"><value>URL de base de l'API</value></data>
-  <data name="SettingsBaseUrlHint" xml:space="preserve"><value>Facultatif. Tout point de terminaison compatible OpenAI ; incluez /v1.</value></data>
+  <data name="SettingsBaseUrlHint" xml:space="preserve"><value>Laissez vide pour utiliser l'adresse du fournisseur. Pour Personnalisé, tout point de terminaison compatible OpenAI ; incluez /v1.</value></data>
   <data name="SettingsApiKeyValid" xml:space="preserve"><value>Valide</value></data>
   <data name="SettingsApiKeyInvalid" xml:space="preserve"><value>Clé invalide</value></data>
   <data name="SettingsApiError" xml:space="preserve"><value>Erreur API ({0})</value></data>
@@ -211,8 +222,8 @@ Ouvrir les paramètres maintenant ?</value></data>
   <data name="SettingsManageModesName" xml:space="preserve"><value>Gérer les modes</value></data>
 
   <!-- ===== Settings: Shortcuts ===== -->
-  <data name="SettingsTextHotkey" xml:space="preserve"><value>Raccourci texte</value></data>
-  <data name="SettingsScreenshotHotkey" xml:space="preserve"><value>Raccourci capture d'écran</value></data>
+  <data name="SettingsTextHotkey" xml:space="preserve"><value>Expliquer le texte sélectionné</value></data>
+  <data name="SettingsScreenshotHotkey" xml:space="preserve"><value>Expliquer une partie de l'écran</value></data>
   <data name="SettingsPressKeys" xml:space="preserve"><value>Appuyez sur une combinaison de touches…</value></data>
   <data name="SettingsHotkeysDifferent" xml:space="preserve"><value>Les raccourcis texte et capture d'écran doivent être différents.</value></data>
   <data name="SettingsHotkeyInUse" xml:space="preserve"><value>L'un de ces raccourcis est déjà utilisé.</value></data>
@@ -242,11 +253,7 @@ Ouvrir les paramètres maintenant ?</value></data>
   <data name="AboutHotkey" xml:space="preserve"><value>Raccourci :  {0}</value></data>
 
   <!-- ===== Onboarding ===== -->
-  <data name="OnboardingBody" xml:space="preserve"><value>Sélectionnez du texte n'importe où, appuyez sur votre raccourci, et obtenez aussitôt une explication, une simplification ou un résumé dans un panneau flottant.</value></data>
-  <data name="OnboardingHotkeyLabel" xml:space="preserve"><value>Votre raccourci :</value></data>
-  <data name="OnboardingNext" xml:space="preserve"><value>Ensuite, ajoutez votre clé API OpenAI dans les Paramètres pour que Clarify puisse générer des explications.</value></data>
-  <data name="OnboardingGetStarted" xml:space="preserve"><value>_Commencer</value></data>
-  <data name="OnboardingGetStartedName" xml:space="preserve"><value>Commencer et ouvrir les Paramètres</value></data>
+  <data name="OnboardingBody" xml:space="preserve"><value>Comprenez n'importe quel mot ou passage sans quitter votre lecture.</value></data>
 
   <!-- ===== History ===== -->
   <data name="HistoryLoading" xml:space="preserve"><value>Chargement…</value></data>
@@ -314,7 +321,7 @@ Ouvrir les paramètres maintenant ?</value></data>
     <value>Entrée pour rechercher · Échap pour fermer</value>
   </data>
   <data name="SettingsQuickSearchHotkey" xml:space="preserve">
-    <value>Raccourci de recherche rapide</value>
+    <value>Recherche rapide</value>
   </data>
   <data name="SettingsSetQuickSearchHotkeyName" xml:space="preserve">
     <value>Définir le raccourci de recherche rapide</value>
@@ -334,6 +341,10 @@ Ouvrir les paramètres maintenant ?</value></data>
   <data name="OverlayRecent" xml:space="preserve">
     <value>Récents</value>
   </data>
+  <data name="OverlayBackName" xml:space="preserve"><value>Retour à la réponse</value></data>
+  <data name="OverlayExplainPartHelp" xml:space="preserve"><value>N'expliquer que ces mots, dans le contexte du passage (Entrée)</value></data>
+  <data name="OverlayPassageTip" xml:space="preserve"><value>Cliquez, puis sélectionnez des mots pour n'expliquer qu'eux.</value></data>
+  <data name="OverlaySendName" xml:space="preserve"><value>Envoyer</value></data>
   <data name="OverlayShowPassage" xml:space="preserve">
     <value>Afficher le passage</value>
   </data>
@@ -344,7 +355,7 @@ Ouvrir les paramètres maintenant ?</value></data>
     <value>Expliquer le texte copié</value>
   </data>
   <data name="SettingsClipboardHotkey" xml:space="preserve">
-    <value>Raccourci pour expliquer le texte copié</value>
+    <value>Expliquer le texte copié</value>
   </data>
   <data name="SettingsSetClipboardHotkeyName" xml:space="preserve">
     <value>Définir le raccourci pour expliquer le texte copié</value>
@@ -355,4 +366,69 @@ Ouvrir les paramètres maintenant ?</value></data>
   <data name="OverlayNothingCopied" xml:space="preserve">
     <value>Rien n’a encore été copié. Copiez du texte et appuyez à nouveau sur le raccourci, ou saisissez-le ci-dessus.</value>
   </data>
+  <data name="SettingsSectionUpdates" xml:space="preserve"><value>Mises à jour</value></data>
+  <data name="SettingsSectionAnswers" xml:space="preserve"><value>Réponses</value></data>
+  <data name="SettingsSectionWindow" xml:space="preserve"><value>Fenêtre</value></data>
+  <data name="SettingsSectionData" xml:space="preserve"><value>Ce qui quitte votre ordinateur</value></data>
+  <data name="SettingsModelHint" xml:space="preserve"><value>Laissez vide pour le modèle par défaut du service.</value></data>
+  <data name="SettingsAnswerLength" xml:space="preserve"><value>Longueur des réponses</value></data>
+  <data name="SettingsAnswerLengthHint" xml:space="preserve"><value>La quantité de texte que Clarify écrit pour chaque recherche.</value></data>
+  <data name="SettingsAnswerShort" xml:space="preserve"><value>Courte</value></data>
+  <data name="SettingsAnswerNormal" xml:space="preserve"><value>Normale</value></data>
+  <data name="SettingsAnswerDetailed" xml:space="preserve"><value>Détaillée</value></data>
+  <data name="SettingsTextSize" xml:space="preserve"><value>Taille du texte</value></data>
+  <data name="SettingsTextSizeHint" xml:space="preserve"><value>Pour les explications et le chat. Ctrl + molette sur la fenêtre la change aussi.</value></data>
+  <data name="SettingsTextSizeSampleLabel" xml:space="preserve"><value>Sens :</value></data>
+  <data name="SettingsTextSizeSample" xml:space="preserve"><value>trouver quelque chose de bien par hasard, sans le chercher.</value></data>
+  <data name="SettingsResetWindow" xml:space="preserve"><value>Taille et position de la fenêtre</value></data>
+  <data name="SettingsResetWindowHint" xml:space="preserve"><value>Revenir à la taille par défaut, à côté de votre sélection.</value></data>
+  <data name="SettingsResetWindowDone" xml:space="preserve"><value>C'est fait. La fenêtre s'ouvrira à sa taille par défaut.</value></data>
+  <data name="SettingsReset" xml:space="preserve"><value>Réinitialiser</value></data>
+  <data name="SettingsTurnOff" xml:space="preserve"><value>Désactiver</value></data>
+  <data name="SettingsShortcutOff" xml:space="preserve"><value>Désactivé</value></data>
+  <data name="SettingsShortcutsHint" xml:space="preserve"><value>Les raccourcis fonctionnent dans toutes les applications tant que Clarify tourne. Cliquez sur Définir, puis appuyez sur les touches.</value></data>
+  <data name="SettingsTabPrivacy" xml:space="preserve"><value>Confidentialité</value></data>
+  <data name="SettingsHistoryLabel" xml:space="preserve"><value>Recherches enregistrées</value></data>
+  <data name="SettingsHistoryCleared" xml:space="preserve"><value>Historique effacé.</value></data>
+  <data name="SettingsOpenHistory" xml:space="preserve"><value>Ouvrir</value></data>
+  <data name="SettingsClearHistory" xml:space="preserve"><value>Effacer…</value></data>
+  <data name="SettingsClearHistoryConfirm" xml:space="preserve"><value>Supprimer toutes les recherches enregistrées ? C'est définitif.</value></data>
+  <data name="SettingsDataAi" xml:space="preserve"><value>Le texte recherché, et le texte autour quand « Utiliser le contexte » est activé, est envoyé à votre service d'IA, et nulle part ailleurs.</value></data>
+  <data name="SettingsDataKeys" xml:space="preserve"><value>Vos clés d'API restent sur ce PC, chiffrées pour votre compte Windows.</value></data>
+  <data name="SettingsDataUpdates" xml:space="preserve"><value>Une fois par jour, Clarify demande à GitHub si une nouvelle version existe (désactivable dans Général). Rien vous concernant n'est envoyé.</value></data>
+  <data name="SettingsTabAbout" xml:space="preserve"><value>À propos</value></data>
+  <data name="SettingsVersion" xml:space="preserve"><value>Version {0}</value></data>
+  <data name="SettingsCheckNow" xml:space="preserve"><value>Rechercher des mises à jour</value></data>
+  <data name="SettingsChecking" xml:space="preserve"><value>Vérification…</value></data>
+  <data name="SettingsUpdateCheckFailed" xml:space="preserve"><value>Impossible de vérifier. Vérifiez votre connexion.</value></data>
+  <data name="SettingsUpdateAvailable" xml:space="preserve"><value>La version {0} est disponible.</value></data>
+  <data name="SettingsUpToDate" xml:space="preserve"><value>Vous avez la dernière version.</value></data>
+  <data name="SettingsDownload" xml:space="preserve"><value>Télécharger</value></data>
+  <data name="SettingsLogs" xml:space="preserve"><value>Journaux</value></data>
+  <data name="SettingsLogsHint" xml:space="preserve"><value>Utiles pour signaler un problème. Ils ne contiennent jamais vos clés d'API.</value></data>
+  <data name="SettingsOpenLogs" xml:space="preserve"><value>Ouvrir le dossier</value></data>
+  <data name="SettingsProject" xml:space="preserve"><value>Page du projet</value></data>
+  <data name="SettingsProjectHint" xml:space="preserve"><value>Code source, versions et signalement de problèmes.</value></data>
+  <data name="SettingsResetAll" xml:space="preserve"><value>Réinitialiser tous les réglages</value></data>
+  <data name="SettingsResetAllHint" xml:space="preserve"><value>Votre service d'IA et vos clés d'API sont conservés.</value></data>
+  <data name="SettingsResetEllipsis" xml:space="preserve"><value>Réinitialiser…</value></data>
+  <data name="SettingsResetAllConfirm" xml:space="preserve"><value>Remettre tous les réglages par défaut ? Votre service d'IA et vos clés d'API sont conservés.</value></data>
+  <data name="OverlayNoSelectionPlain" xml:space="preserve"><value>Aucun texte sélectionné. Sélectionnez du texte et appuyez à nouveau sur le raccourci, ou tapez-le ci-dessus.</value></data>
+  <data name="OnboardingStep1Title" xml:space="preserve"><value>Connectez une IA</value></data>
+  <data name="OnboardingStep1Body" xml:space="preserve"><value>Choisissez un service et collez sa clé. Google Gemini propose une offre gratuite.</value></data>
+  <data name="OnboardingSetUp" xml:space="preserve"><value>Configurer</value></data>
+  <data name="OnboardingConnected" xml:space="preserve"><value>✓ Connecté</value></data>
+  <data name="OnboardingStep2Title" xml:space="preserve"><value>Sélectionnez du texte, puis appuyez sur</value></data>
+  <data name="OnboardingStep2Body" xml:space="preserve"><value>Fonctionne dans toutes les applications : navigateurs, PDF, Word, Zotero, terminaux. L'explication apparaît à côté du texte.</value></data>
+  <data name="OnboardingStep3Title" xml:space="preserve"><value>D'autres façons de chercher</value></data>
+  <data name="OnboardingQuickSearch" xml:space="preserve"><value>Taper un mot ou une expression</value></data>
+  <data name="OnboardingScreenshot" xml:space="preserve"><value>Expliquer une partie de l'écran (graphiques, formules, images)</value></data>
+  <data name="OnboardingClipboard" xml:space="preserve"><value>Expliquer le texte copié, dans n'importe quelle application</value></data>
+  <data name="OnboardingInAnswer" xml:space="preserve"><value>Dans la réponse : 1–9 pour passer d'Expliquer à Simplifier ou Résumer, Entrée pour poser une question, Échap pour fermer.</value></data>
+  <data name="OnboardingTray" xml:space="preserve"><value>Clarify tourne dans la zone de notification, près de l'horloge. Clic droit sur son icône pour les réglages, l'historique et ce guide.</value></data>
+  <data name="OnboardingGotIt" xml:space="preserve"><value>Compris</value></data>
+  <data name="OnboardingLater" xml:space="preserve"><value>Plus tard</value></data>
+  <data name="TrayHowTo" xml:space="preserve"><value>Comment utiliser Clarify</value></data>
+  <data name="SettingsHowToHint" xml:space="preserve"><value>Un guide d'une page sur les raccourcis.</value></data>
+  <data name="SettingsShowGuide" xml:space="preserve"><value>Afficher</value></data>
 </root>

@@ -168,21 +168,32 @@ Open Settings now?</value></data>
   <data name="SettingsSaveHistoryHint" xml:space="preserve"><value>Stores the last 20 captures on this device only.</value></data>
   <data name="SettingsUseContext" xml:space="preserve"><value>Use surrounding context</value></data>
   <data name="SettingsUseContextHint" xml:space="preserve"><value>Explains the selection using nearby text. Turn off to define it on its own.</value></data>
-  <data name="SettingsShowPassageOpen" xml:space="preserve"><value>Show passages open</value></data>
-  <data name="SettingsShowPassageOpenHint" xml:space="preserve"><value>When you look up a passage, show it in full above the answer (up to 4 lines). Turn off to keep it behind “Show passage”.</value></data>
   <data name="SettingsResponseLanguage" xml:space="preserve"><value>Response language</value></data>
   <data name="SettingsResponseLanguageHint" xml:space="preserve"><value>Language for explanations and answers. “Auto” replies in the same language as the selected text. The cloud voice reads whichever language is used.</value></data>
 
   <!-- ===== Settings: AI ===== -->
+  <data name="SettingsProvider" xml:space="preserve"><value>Provider</value></data>
+  <data name="SettingsProviderCustom" xml:space="preserve"><value>Custom (OpenAI-compatible)</value></data>
+  <data name="SettingsGetKey" xml:space="preserve"><value>Get a key</value></data>
+  <data name="SettingsProviderNoteOpenAI" xml:space="preserve"><value>Pay as you go: a lookup costs a fraction of a cent.</value></data>
+  <data name="SettingsProviderNoteAnthropic" xml:space="preserve"><value>Pay as you go: a lookup with the default model costs a fraction of a cent.</value></data>
+  <data name="SettingsProviderNoteGemini" xml:space="preserve"><value>Has a free tier. Google may use free-tier requests to improve its products.</value></data>
+  <data name="SettingsProviderNoteOpenRouter" xml:space="preserve"><value>One key for models from many companies. Pay as you go.</value></data>
+  <data name="SettingsProviderNoteCustom" xml:space="preserve"><value>Any OpenAI-compatible service, such as Ollama or LM Studio. Enter its address under Advanced.</value></data>
+  <data name="SettingsCheckForUpdates" xml:space="preserve"><value>Tell me when a new version is out</value></data>
+  <data name="SettingsCheckForUpdatesHint" xml:space="preserve"><value>Once a day, asks GitHub for the latest release. Nothing about you or your lookups is sent.</value></data>
+  <data name="TrayUpdateAvailable" xml:space="preserve"><value>Update available: {0}</value></data>
+  <data name="NotifyUpdateTitle" xml:space="preserve"><value>Clarify {0} is available</value></data>
+  <data name="NotifyUpdateBody" xml:space="preserve"><value>Click to open the download page.</value></data>
   <data name="SettingsApiKey" xml:space="preserve"><value>API Key</value></data>
   <data name="SettingsTest" xml:space="preserve"><value>_Test</value></data>
   <data name="SettingsTesting" xml:space="preserve"><value>Testing...</value></data>
-  <data name="SettingsApiKeyHint" xml:space="preserve"><value>Required — an OpenAI key (platform.openai.com) or your endpoint's key</value></data>
+  <data name="SettingsApiKeyHint" xml:space="preserve"><value>Required — paste the key from your provider.</value></data>
   <data name="SettingsApiKeyEnvVar" xml:space="preserve"><value>Using OPENAI_API_KEY environment variable</value></data>
   <data name="SettingsBaseUrlEnvVar" xml:space="preserve"><value>Using CLARIFY_BASE_URL environment variable</value></data>
   <data name="SettingsModel" xml:space="preserve"><value>Model</value></data>
   <data name="SettingsApiBaseUrl" xml:space="preserve"><value>API Base URL</value></data>
-  <data name="SettingsBaseUrlHint" xml:space="preserve"><value>Optional. Any OpenAI-compatible endpoint; include /v1.</value></data>
+  <data name="SettingsBaseUrlHint" xml:space="preserve"><value>Leave empty to use the provider's address. For Custom, any OpenAI-compatible endpoint; include /v1.</value></data>
   <data name="SettingsApiKeyValid" xml:space="preserve"><value>Valid</value></data>
   <data name="SettingsApiKeyInvalid" xml:space="preserve"><value>Invalid key</value></data>
   <data name="SettingsApiError" xml:space="preserve"><value>API error ({0})</value></data>
@@ -215,8 +226,8 @@ Open Settings now?</value></data>
   <data name="SettingsManageModesName" xml:space="preserve"><value>Manage modes</value></data>
 
   <!-- ===== Settings: Shortcuts ===== -->
-  <data name="SettingsTextHotkey" xml:space="preserve"><value>Text Hotkey</value></data>
-  <data name="SettingsScreenshotHotkey" xml:space="preserve"><value>Screenshot Hotkey</value></data>
+  <data name="SettingsTextHotkey" xml:space="preserve"><value>Explain selected text</value></data>
+  <data name="SettingsScreenshotHotkey" xml:space="preserve"><value>Explain part of the screen</value></data>
   <data name="SettingsPressKeys" xml:space="preserve"><value>Press a key combination...</value></data>
   <data name="SettingsHotkeysDifferent" xml:space="preserve"><value>Text and screenshot hotkeys must be different.</value></data>
   <data name="SettingsHotkeyInUse" xml:space="preserve"><value>One of these hotkeys is already in use.</value></data>
@@ -246,11 +257,7 @@ Open Settings now?</value></data>
   <data name="AboutHotkey" xml:space="preserve"><value>Hotkey:  {0}</value></data>
 
   <!-- ===== Onboarding ===== -->
-  <data name="OnboardingBody" xml:space="preserve"><value>Select text anywhere, press your hotkey, and get an instant explanation, simplification, or summary in a floating panel.</value></data>
-  <data name="OnboardingHotkeyLabel" xml:space="preserve"><value>Your hotkey:</value></data>
-  <data name="OnboardingNext" xml:space="preserve"><value>Next, add your OpenAI API key in Settings so Clarify can generate explanations.</value></data>
-  <data name="OnboardingGetStarted" xml:space="preserve"><value>_Get Started</value></data>
-  <data name="OnboardingGetStartedName" xml:space="preserve"><value>Get started and open Settings</value></data>
+  <data name="OnboardingBody" xml:space="preserve"><value>Understand any word or passage without leaving what you're reading.</value></data>
 
   <!-- ===== History ===== -->
   <data name="HistoryLoading" xml:space="preserve"><value>Loading...</value></data>
@@ -318,7 +325,7 @@ Open Settings now?</value></data>
     <value>Enter to look up · Esc to close</value>
   </data>
   <data name="SettingsQuickSearchHotkey" xml:space="preserve">
-    <value>Quick search shortcut</value>
+    <value>Quick search</value>
   </data>
   <data name="SettingsSetQuickSearchHotkeyName" xml:space="preserve">
     <value>Set quick search shortcut</value>
@@ -338,6 +345,10 @@ Open Settings now?</value></data>
   <data name="OverlayRecent" xml:space="preserve">
     <value>Recent</value>
   </data>
+  <data name="OverlayBackName" xml:space="preserve"><value>Back to the answer</value></data>
+  <data name="OverlayExplainPartHelp" xml:space="preserve"><value>Explain just these words, in the context of the passage (Enter)</value></data>
+  <data name="OverlayPassageTip" xml:space="preserve"><value>Click, then select words to explain just those.</value></data>
+  <data name="OverlaySendName" xml:space="preserve"><value>Send</value></data>
   <data name="OverlayShowPassage" xml:space="preserve">
     <value>Show passage</value>
   </data>
@@ -348,7 +359,7 @@ Open Settings now?</value></data>
     <value>Explain copied text</value>
   </data>
   <data name="SettingsClipboardHotkey" xml:space="preserve">
-    <value>Explain copied text shortcut</value>
+    <value>Explain copied text</value>
   </data>
   <data name="SettingsSetClipboardHotkeyName" xml:space="preserve">
     <value>Set explain copied text shortcut</value>
@@ -359,4 +370,69 @@ Open Settings now?</value></data>
   <data name="OverlayNothingCopied" xml:space="preserve">
     <value>Nothing copied yet. Copy some text and press the shortcut again, or type it above.</value>
   </data>
+  <data name="SettingsSectionUpdates" xml:space="preserve"><value>Updates</value></data>
+  <data name="SettingsSectionAnswers" xml:space="preserve"><value>Answers</value></data>
+  <data name="SettingsSectionWindow" xml:space="preserve"><value>Window</value></data>
+  <data name="SettingsSectionData" xml:space="preserve"><value>What leaves your computer</value></data>
+  <data name="SettingsModelHint" xml:space="preserve"><value>Leave empty for the provider's default.</value></data>
+  <data name="SettingsAnswerLength" xml:space="preserve"><value>Answer length</value></data>
+  <data name="SettingsAnswerLengthHint" xml:space="preserve"><value>How much Clarify writes for each lookup.</value></data>
+  <data name="SettingsAnswerShort" xml:space="preserve"><value>Short</value></data>
+  <data name="SettingsAnswerNormal" xml:space="preserve"><value>Normal</value></data>
+  <data name="SettingsAnswerDetailed" xml:space="preserve"><value>Detailed</value></data>
+  <data name="SettingsTextSize" xml:space="preserve"><value>Text size</value></data>
+  <data name="SettingsTextSizeHint" xml:space="preserve"><value>For explanations and chat. Ctrl + mouse wheel on the window changes it too.</value></data>
+  <data name="SettingsTextSizeSampleLabel" xml:space="preserve"><value>Meaning:</value></data>
+  <data name="SettingsTextSizeSample" xml:space="preserve"><value>finding something good by chance, without looking for it.</value></data>
+  <data name="SettingsResetWindow" xml:space="preserve"><value>Window size and position</value></data>
+  <data name="SettingsResetWindowHint" xml:space="preserve"><value>Back to the default size, opening next to your selection.</value></data>
+  <data name="SettingsResetWindowDone" xml:space="preserve"><value>Done. The window opens at its default size next time.</value></data>
+  <data name="SettingsReset" xml:space="preserve"><value>Reset</value></data>
+  <data name="SettingsTurnOff" xml:space="preserve"><value>Turn off</value></data>
+  <data name="SettingsShortcutOff" xml:space="preserve"><value>Off</value></data>
+  <data name="SettingsShortcutsHint" xml:space="preserve"><value>Shortcuts work in every app while Clarify is running. Press Set, then the keys.</value></data>
+  <data name="SettingsTabPrivacy" xml:space="preserve"><value>Privacy</value></data>
+  <data name="SettingsHistoryLabel" xml:space="preserve"><value>Saved lookups</value></data>
+  <data name="SettingsHistoryCleared" xml:space="preserve"><value>History cleared.</value></data>
+  <data name="SettingsOpenHistory" xml:space="preserve"><value>Open</value></data>
+  <data name="SettingsClearHistory" xml:space="preserve"><value>Clear…</value></data>
+  <data name="SettingsClearHistoryConfirm" xml:space="preserve"><value>Delete all saved lookups? This can't be undone.</value></data>
+  <data name="SettingsDataAi" xml:space="preserve"><value>The text you look up, and the text around it when "Use surrounding context" is on, goes to your AI provider. Nothing goes anywhere else.</value></data>
+  <data name="SettingsDataKeys" xml:space="preserve"><value>Your API keys stay on this PC, encrypted for your Windows account.</value></data>
+  <data name="SettingsDataUpdates" xml:space="preserve"><value>Once a day Clarify asks GitHub whether a new version is out (turn this off under General). Nothing about you is sent.</value></data>
+  <data name="SettingsTabAbout" xml:space="preserve"><value>About</value></data>
+  <data name="SettingsVersion" xml:space="preserve"><value>Version {0}</value></data>
+  <data name="SettingsCheckNow" xml:space="preserve"><value>Check for updates</value></data>
+  <data name="SettingsChecking" xml:space="preserve"><value>Checking…</value></data>
+  <data name="SettingsUpdateCheckFailed" xml:space="preserve"><value>Couldn't check for updates. Check your connection.</value></data>
+  <data name="SettingsUpdateAvailable" xml:space="preserve"><value>Version {0} is available.</value></data>
+  <data name="SettingsUpToDate" xml:space="preserve"><value>You're up to date.</value></data>
+  <data name="SettingsDownload" xml:space="preserve"><value>Download</value></data>
+  <data name="SettingsLogs" xml:space="preserve"><value>Logs</value></data>
+  <data name="SettingsLogsHint" xml:space="preserve"><value>Helpful when reporting a problem. They never contain your API keys.</value></data>
+  <data name="SettingsOpenLogs" xml:space="preserve"><value>Open folder</value></data>
+  <data name="SettingsProject" xml:space="preserve"><value>Project page</value></data>
+  <data name="SettingsProjectHint" xml:space="preserve"><value>Source code, releases and issue reports.</value></data>
+  <data name="SettingsResetAll" xml:space="preserve"><value>Reset all settings</value></data>
+  <data name="SettingsResetAllHint" xml:space="preserve"><value>Your AI provider and API keys are kept.</value></data>
+  <data name="SettingsResetEllipsis" xml:space="preserve"><value>Reset…</value></data>
+  <data name="SettingsResetAllConfirm" xml:space="preserve"><value>Reset all settings to their defaults? Your AI provider and API keys are kept.</value></data>
+  <data name="OverlayNoSelectionPlain" xml:space="preserve"><value>No selected text found. Select some text and press the shortcut again, or type it above.</value></data>
+  <data name="OnboardingStep1Title" xml:space="preserve"><value>Connect an AI</value></data>
+  <data name="OnboardingStep1Body" xml:space="preserve"><value>Choose a provider and paste its key. Google Gemini has a free tier.</value></data>
+  <data name="OnboardingSetUp" xml:space="preserve"><value>Set up</value></data>
+  <data name="OnboardingConnected" xml:space="preserve"><value>✓ Connected</value></data>
+  <data name="OnboardingStep2Title" xml:space="preserve"><value>Select text, then press</value></data>
+  <data name="OnboardingStep2Body" xml:space="preserve"><value>Works in any app: browsers, PDFs, Word, Zotero, terminals. The explanation appears next to your text.</value></data>
+  <data name="OnboardingStep3Title" xml:space="preserve"><value>More ways to look things up</value></data>
+  <data name="OnboardingQuickSearch" xml:space="preserve"><value>Type a word or phrase to look up</value></data>
+  <data name="OnboardingScreenshot" xml:space="preserve"><value>Explain part of the screen (charts, formulas, images)</value></data>
+  <data name="OnboardingClipboard" xml:space="preserve"><value>Explain text you copied, in any app</value></data>
+  <data name="OnboardingInAnswer" xml:space="preserve"><value>In the answer: press 1–9 to switch between Explain, Simplify and Summarize, Enter to ask a follow-up, Esc to close.</value></data>
+  <data name="OnboardingTray" xml:space="preserve"><value>Clarify runs in the tray, near the clock. Right-click its icon for Settings, History and this guide.</value></data>
+  <data name="OnboardingGotIt" xml:space="preserve"><value>Got it</value></data>
+  <data name="OnboardingLater" xml:space="preserve"><value>Later</value></data>
+  <data name="TrayHowTo" xml:space="preserve"><value>How to use Clarify</value></data>
+  <data name="SettingsHowToHint" xml:space="preserve"><value>A one-page guide to the shortcuts.</value></data>
+  <data name="SettingsShowGuide" xml:space="preserve"><value>Show</value></data>
 </root>

@@ -55,6 +55,7 @@ public sealed class AppViewModelTests : IDisposable
     [InlineData("The committee postponed the vote until every member had read the full report.", true, null)]
     [InlineData("entropy", false, null)]
     [InlineData("entropy", true, "no-context")]
+    [InlineData("entropy", true, "title-only")] // no note: the answer fits the document named
     public async Task ConfidenceHint_ShowsOnlyForShortSelections_WithContextOn(string selected, bool useContext, string? expected)
     {
         Directory.CreateDirectory(_tempDirectory);
@@ -62,7 +63,8 @@ public sealed class AppViewModelTests : IDisposable
             CaptureKind: CaptureKind.TextSelection,
             SelectedText: selected,
             AppName: "Edge",
-            WindowTitle: "Article",
+            // A document's title says what kind of text it is; the app's name alone doesn't.
+            WindowTitle: expected == "title-only" ? "Article" : "Edge",
             SurroundingTextBefore: null,
             SurroundingTextAfter: null,
             CaptureMethod: CaptureMethod.Clipboard,
@@ -81,8 +83,13 @@ public sealed class AppViewModelTests : IDisposable
 
         await viewModel.HandleHotkeyAsync();
 
-        Assert.Equal(expected is null ? null : Strings.OverlayHintNoContext, viewModel.ConfidenceHint);
-        Assert.Equal(expected is null ? null : Strings.OverlayHintNoContextLabel, viewModel.ConfidenceHintLabel);
+        var (label, detail) = expected switch
+        {
+            null or "title-only" => ((string?)null, (string?)null),
+            _ => (Strings.OverlayHintNoContextLabel, Strings.OverlayHintNoContext)
+        };
+        Assert.Equal(detail, viewModel.ConfidenceHint);
+        Assert.Equal(label, viewModel.ConfidenceHintLabel);
     }
 
     private static ContextInfo Captured(string selected, string? before, string? after) => new(
@@ -242,6 +249,51 @@ public sealed class AppViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task Hotkey_SignalsTheCapture_AndEndsIt()
+    {
+        var (viewModel, _, _, _) = await CreateAsync(Captured("serendipity", "a", "b"));
+        var startedWhileCapturing = false;
+        viewModel.CaptureStarting += (_, _) => startedWhileCapturing = viewModel.IsCapturing;
+
+        await viewModel.HandleHotkeyAsync();
+
+        Assert.True(startedWhileCapturing);
+        Assert.False(viewModel.IsCapturing);
+    }
+
+    [Fact]
+    public void PartOfAPassage_IsExplainedWithTheRestAsContext()
+    {
+        var passage = "Most growth stocks seldom trade at a low P/E ratio before they advance.";
+        var context = new ContextInfo(CaptureKind.TextSelection, passage, "chrome", "Article", "Chapter 3.", "Next paragraph.",
+            CaptureMethod.UiAutomation, ContextConfidence.SelectionOnly, 0, 0);
+        var start = passage.IndexOf("P/E ratio", StringComparison.Ordinal);
+
+        var part = AppViewModel.WithPartSelected(context, passage, start, "P/E ratio".Length)!;
+
+        Assert.Equal("P/E ratio", part.SelectedText);
+        Assert.Equal("Chapter 3. Most growth stocks seldom trade at a low", part.SurroundingTextBefore);
+        Assert.Equal("before they advance. Next paragraph.", part.SurroundingTextAfter);
+        Assert.Equal(ContextConfidence.Full, part.ContextConfidence);
+        Assert.Null(AppViewModel.WithPartSelected(context, passage, 3, 0));
+        Assert.Null(AppViewModel.WithPartSelected(context, passage, passage.Length - 1, 5));
+    }
+
+    [Fact]
+    public async Task ExplainPartOfPassage_SendsThePartWithItsContext()
+    {
+        var passage = "Most growth stocks seldom trade at a low P/E ratio before they advance in price.";
+        var (viewModel, client, _, _) = await CreateAsync(Captured(passage, "", ""));
+        await viewModel.HandleHotkeyAsync();
+
+        await viewModel.ExplainPartOfPassageAsync(passage, passage.IndexOf("P/E", StringComparison.Ordinal), 3);
+
+        Assert.Equal(2, client.Requests.Count);
+        Assert.Equal("P/E", viewModel.SelectedFullText);
+        Assert.Contains("before they advance", client.Requests[1].Input);
+    }
+
+    [Fact]
     public async Task Retry_AfterNothingCopied_ReadsTheClipboardAgain_WithoutCapturing()
     {
         var (viewModel, client, capture, _) = await CreateAsync(Captured("selected", "some", "page text"));
@@ -360,7 +412,7 @@ public sealed class AppViewModelTests : IDisposable
 
         await viewModel.HandleHotkeyAsync();
 
-        Assert.Equal(Strings.OverlayHintNoContext, viewModel.ConfidenceHint);
+        Assert.Null(viewModel.ConfidenceHint); // a document title is known: no note
         Assert.Contains("Edge", viewModel.SourceBadge);
         Assert.True(viewModel.CanSpeakSelection);
     }
@@ -562,7 +614,7 @@ public sealed class AppViewModelTests : IDisposable
         viewModel.ChatInput = "what kind?";
         await viewModel.SendChatMessageAsync();
 
-        var user = viewModel.Messages.Single(m => m.Role == ConversationRole.User);
+        var user = viewModel.Messages.Single(m => m.Role == ConversationRole.User && m.Quote is not null);
         Assert.Equal("challenging situations", user.Quote);
         Assert.Equal("what kind?", user.Content);
         var sent = client.LastChatRequest[^2];
@@ -579,7 +631,7 @@ public sealed class AppViewModelTests : IDisposable
         viewModel.QuotedText = "hardship";
         await viewModel.SendChatMessageAsync();
 
-        var user = viewModel.Messages.Single(m => m.Role == ConversationRole.User);
+        var user = viewModel.Messages.Single(m => m.Role == ConversationRole.User && m.Quote is not null);
         Assert.Equal("hardship", user.Quote);
         Assert.False(string.IsNullOrWhiteSpace(user.Content));
         Assert.Contains("hardship", client.LastChatRequest[^2]);
@@ -593,7 +645,17 @@ public sealed class AppViewModelTests : IDisposable
         await viewModel.SendChatMessageAsync();
 
         Assert.Empty(client.LastChatRequest);
-        Assert.DoesNotContain(viewModel.Messages, m => m.Role == ConversationRole.User);
+        Assert.Single(viewModel.Messages, m => m.Role == ConversationRole.User); // just the looked-up text
+    }
+
+    [Fact]
+    public async Task EnterChatMode_ShowsTheLookedUpTextAsTheFirstMessage()
+    {
+        var (viewModel, _) = await StartChatAsync();
+
+        Assert.Equal(ConversationRole.User, viewModel.Messages[0].Role);
+        Assert.Equal(viewModel.SelectedFullText.Trim(), viewModel.Messages[0].Content);
+        Assert.Equal(ConversationRole.Assistant, viewModel.Messages[1].Role);
     }
 
     [Fact]

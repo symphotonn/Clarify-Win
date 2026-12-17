@@ -5,14 +5,12 @@ namespace Clarify.Windows.Services;
 public static class Logger
 {
     private static readonly object Lock = new();
-    private static readonly string LogDirectory;
 
-    static Logger()
-    {
-        LogDirectory = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "Clarify", "logs");
-    }
+    /// <summary>Where logs go: %LOCALAPPDATA%\Clarify\logs. The tests point it elsewhere, so a test
+    /// run doesn't fill the real log with made-up lookups and errors.</summary>
+    public static string LogDirectory { get; set; } = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "Clarify", "logs");
 
     public static void Info(string message) => Write("INFO", message);
     public static void Warn(string message) => Write("WARN", message);
