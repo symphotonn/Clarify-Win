@@ -1,3 +1,5 @@
+<img src="docs/images/icon.png" width="96" alt="Clarify icon: a white cat whose head is a speech bubble, above a highlighted word">
+
 # Clarify for Windows
 
 Select text in any app, press a shortcut, and get a plain-language explanation in a small

@@ -1,5 +1,4 @@
 using System.Drawing;
-using System.Drawing.Drawing2D;
 using System.IO;
 using System.Net.Http;
 using System.Windows;
@@ -157,12 +156,9 @@ public partial class App : Application
 
     private void SetupTrayIcon()
     {
-        // Generate a .ico file in temp, then load as Icon
-        var icoPath = CreateTrayIconFile();
-
         _trayIcon = new TaskbarIcon
         {
-            Icon = new Icon(icoPath),
+            Icon = LoadTrayIcon(),
             ToolTipText = DefaultTrayTooltip(),
             ContextMenu = CreateTrayContextMenu(),
         };
@@ -230,53 +226,14 @@ public partial class App : Application
         }
     }
 
-    private static string CreateTrayIconFile()
+    /// <summary>The app icon at the tray's size (16 px at 100 % scaling, larger at higher scaling).</summary>
+    private static Icon LoadTrayIcon()
     {
-        var dir = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "Clarify");
-        Directory.CreateDirectory(dir);
-        var icoPath = Path.Combine(dir, "tray.ico");
-
-        using var bitmap = new Bitmap(32, 32, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
-        using (var g = Graphics.FromImage(bitmap))
-        {
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            g.Clear(System.Drawing.Color.Transparent);
-
-            using var bgBrush = new SolidBrush(System.Drawing.Color.FromArgb(255, 127, 90, 240));
-            g.FillEllipse(bgBrush, 0, 0, 31, 31);
-
-            using var font = new Font("Segoe UI", 14, System.Drawing.FontStyle.Bold);
-            using var textBrush = new SolidBrush(System.Drawing.Color.White);
-            var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
-            g.DrawString("C", font, textBrush, new RectangleF(0, 0, 32, 32), sf);
-        }
-
-        // Save as .ico via PNG-in-ICO format
-        using var pngStream = new MemoryStream();
-        bitmap.Save(pngStream, System.Drawing.Imaging.ImageFormat.Png);
-        var pngBytes = pngStream.ToArray();
-
-        using var fs = new FileStream(icoPath, FileMode.Create);
-        using var bw = new BinaryWriter(fs);
-        // ICONDIR
-        bw.Write((short)0);       // Reserved
-        bw.Write((short)1);       // Type: icon
-        bw.Write((short)1);       // Count
-        // ICONDIRENTRY
-        bw.Write((byte)32);       // Width
-        bw.Write((byte)32);       // Height
-        bw.Write((byte)0);        // Color count
-        bw.Write((byte)0);        // Reserved
-        bw.Write((short)1);       // Planes
-        bw.Write((short)32);      // Bit count
-        bw.Write(pngBytes.Length); // Size
-        bw.Write(22);             // Offset (6 + 16)
-        // PNG data
-        bw.Write(pngBytes);
-
-        return icoPath;
+        var resource = GetResourceStream(new Uri("pack://application:,,,/Assets/clarify.ico"))
+                       ?? throw new InvalidOperationException("The app icon resource is missing.");
+        using var stream = resource.Stream;
+        var size = NativeMethods.GetSystemMetrics(NativeMethods.SM_CXSMICON);
+        return new Icon(stream, size > 0 ? size : 16, size > 0 ? size : 16);
     }
 
     private System.Windows.Controls.ContextMenu CreateTrayContextMenu()

@@ -9,8 +9,6 @@
 *.suo
 *.userprefs
 
-# Generated at build time by Clarify.csproj (_GenerateAppIcon target)
-Clarify/clarify.ico
 
 # Scratch / driver screenshots (see .claude/skills/run-clarify-windows)
 tmp_*

@@ -66,6 +66,12 @@ internal static class NativeMethods
     }
 
     // Hotkey
+    public const int SM_CXSMICON = 49;
+
+    /// <summary>System sizes, e.g. <see cref="SM_CXSMICON"/>: the small (tray) icon's width in pixels.</summary>
+    [DllImport("user32.dll")]
+    public static extern int GetSystemMetrics(int index);
+
     [DllImport("user32.dll", SetLastError = true)]
     internal static extern bool RegisterHotKey(IntPtr hWnd, int id, uint fsModifiers, uint vk);
 
