@@ -32,6 +32,9 @@ AppSupportURL={#MyAppURL}/issues
 AppUpdatesURL={#MyAppURL}/releases
 VersionInfoVersion={#MyAppVersion}
 WizardStyle=modern
+; The app icon on the installer and in Settings > Apps.
+SetupIconFile=..\Clarify\Assets\clarify.ico
+UninstallDisplayIcon={app}\{#MyAppExeName}
 
 ; Per-user install: no admin rights, no UAC prompt.
 PrivilegesRequired=lowest
