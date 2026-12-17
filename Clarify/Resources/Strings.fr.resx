@@ -443,5 +443,5 @@ Ouvrir les paramètres maintenant ?</value></data>
   <data name="OnboardingTryLocked" xml:space="preserve"><value>Ajoutez d’abord votre clé.</value></data>
   <data name="OnboardingTrySentence" xml:space="preserve"><value>Les smartphones sont devenus omniprésents, même dans les villages les plus reculés.</value></data>
   <data name="OnboardingTryWord" xml:space="preserve"><value>omniprésents</value></data>
-  <data name="OnboardingBetterModel" xml:space="preserve"><value>Pour de meilleures réponses, choisissez un autre modèle.</value></data>
+  <data name="OnboardingBetterModel" xml:space="preserve"><value>Pour des réponses meilleures et plus rapides, choisissez un autre modèle.</value></data>
 </root>

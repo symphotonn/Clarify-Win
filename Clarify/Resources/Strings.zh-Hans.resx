@@ -443,5 +443,5 @@
   <data name="OnboardingTryLocked" xml:space="preserve"><value>请先填入密钥。</value></data>
   <data name="OnboardingTrySentence" xml:space="preserve"><value>如今，智能手机在最偏远的村庄里也已司空见惯。</value></data>
   <data name="OnboardingTryWord" xml:space="preserve"><value>司空见惯</value></data>
-  <data name="OnboardingBetterModel" xml:space="preserve"><value>想要更好的回答，可以换一个模型。</value></data>
+  <data name="OnboardingBetterModel" xml:space="preserve"><value>想要更好、更快的回答，可以换一个模型。</value></data>
 </root>

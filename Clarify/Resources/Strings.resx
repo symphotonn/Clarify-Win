@@ -447,5 +447,5 @@ Open Settings now?</value></data>
   <data name="OnboardingTryLocked" xml:space="preserve"><value>Add your key first.</value></data>
   <data name="OnboardingTrySentence" xml:space="preserve"><value>Smartphones have become ubiquitous, even in the most remote villages.</value></data>
   <data name="OnboardingTryWord" xml:space="preserve"><value>ubiquitous</value></data>
-  <data name="OnboardingBetterModel" xml:space="preserve"><value>For better answers, choose another model.</value></data>
+  <data name="OnboardingBetterModel" xml:space="preserve"><value>For better and faster answers, choose another model.</value></data>
 </root>

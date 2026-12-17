@@ -443,5 +443,5 @@
   <data name="OnboardingTryLocked" xml:space="preserve"><value>先にキーを入れてください。</value></data>
   <data name="OnboardingTrySentence" xml:space="preserve"><value>スマートフォンは今や、辺境の村にまで遍在している。</value></data>
   <data name="OnboardingTryWord" xml:space="preserve"><value>遍在</value></data>
-  <data name="OnboardingBetterModel" xml:space="preserve"><value>より良い回答には、別のモデルを選べます。</value></data>
+  <data name="OnboardingBetterModel" xml:space="preserve"><value>より良く速い回答には、別のモデルを選べます。</value></data>
 </root>
