@@ -448,4 +448,19 @@ Open Settings now?</value></data>
   <data name="OnboardingTrySentence" xml:space="preserve"><value>Smartphones have become ubiquitous, even in the most remote villages.</value></data>
   <data name="OnboardingTryWord" xml:space="preserve"><value>ubiquitous</value></data>
   <data name="OnboardingBetterModel" xml:space="preserve"><value>For better and faster answers, choose another model.</value></data>
+  <data name="ApiErrorKey" xml:space="preserve"><value>Your API key didn’t work. Check it in Settings → AI.</value></data>
+  <data name="ApiErrorForbidden" xml:space="preserve"><value>The AI service refused access. Check your key and the model in Settings → AI.</value></data>
+  <data name="ApiErrorNotFound" xml:space="preserve"><value>Not found. Check the model name and address in Settings → AI.</value></data>
+  <data name="ApiErrorQuota" xml:space="preserve"><value>Too many requests, or your quota is used up. Wait a minute and try again, or check your plan with the AI service.</value></data>
+  <data name="ApiErrorBusy" xml:space="preserve"><value>The AI service is busy right now. Try again in a moment, or choose another model in Settings → AI.</value></data>
+  <data name="ApiErrorOther" xml:space="preserve"><value>The AI service returned an error ({0}).</value></data>
+  <data name="ApiErrorConnection" xml:space="preserve"><value>Couldn’t connect. Check your internet connection and try again.</value></data>
+  <data name="ApiErrorTimeout" xml:space="preserve"><value>The AI service took too long to answer. Try again.</value></data>
+  <data name="ApiErrorConnectionLost" xml:space="preserve"><value>The connection dropped. Try again.</value></data>
+  <data name="ApiErrorGeneric" xml:space="preserve"><value>The AI service reported an error.</value></data>
+  <data name="ApiKeyMissing" xml:space="preserve"><value>No API key yet. Right-click the Clarify icon in the tray, then Settings → AI.</value></data>
+  <data name="ApiNoAnswer" xml:space="preserve"><value>No answer came back. Try again, or check your key and model in Settings → AI.</value></data>
+  <data name="CaptureNoAccess" xml:space="preserve"><value>Clarify couldn’t read the current window.</value></data>
+  <data name="CaptureUnsupported" xml:space="preserve"><value>This app doesn’t let Clarify read the selection. Copy the text and use the clipboard shortcut, or type it above.</value></data>
+  <data name="CaptureClipboardBusy" xml:space="preserve"><value>The clipboard is in use by another app. Close any clipboard manager and try again.</value></data>
 </root>

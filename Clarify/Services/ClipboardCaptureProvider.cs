@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text;
 using Clarify.Windows.Models;
+using Clarify.Windows.Resources;
 using Clarify.Windows.Utilities;
 
 namespace Clarify.Windows.Services;
@@ -22,7 +23,7 @@ public sealed class ClipboardCaptureProvider : ITextCaptureProvider
                 CaptureMethod: CaptureMethod.Clipboard,
                 ContextConfidence: ContextConfidence.SelectionOnly,
                 FailureKind: CaptureErrorKind.ClipboardLocked,
-                FailureMessage: "Clipboard is in use by another app. Close any clipboard managers and try again.");
+                FailureMessage: Strings.CaptureClipboardBusy);
         }
 
         // Ctrl+C will overwrite whatever the user had copied (an image, files, formatted text…), so
@@ -62,7 +63,7 @@ public sealed class ClipboardCaptureProvider : ITextCaptureProvider
                 CaptureMethod: CaptureMethod.Clipboard,
                 ContextConfidence: ContextConfidence.SelectionOnly,
                 FailureKind: CaptureErrorKind.ClipboardLocked,
-                FailureMessage: "Clipboard is in use by another app. Close any clipboard managers and try again.");
+                FailureMessage: Strings.CaptureClipboardBusy);
         }
 
         if (clipboardUpdated)

@@ -952,7 +952,7 @@ public sealed class AppViewModel : ObservableObject
             if (string.IsNullOrWhiteSpace(apiKey))
             {
                 Phase = OverlayPhase.Error;
-                ErrorMessage = "API key is missing. Right-click the tray icon -> Settings to add it.";
+                ErrorMessage = Strings.ApiKeyMissing;
                 return;
             }
 
@@ -1025,7 +1025,7 @@ public sealed class AppViewModel : ObservableObject
         if (string.IsNullOrWhiteSpace(ExplanationText))
         {
             Phase = OverlayPhase.Error;
-            ErrorMessage = "No explanation returned. Verify API key, model, and network access.";
+            ErrorMessage = Strings.ApiNoAnswer;
             return;
         }
 
@@ -1209,9 +1209,9 @@ public sealed class AppViewModel : ObservableObject
 
     private static string FriendlyErrorMessage(Exception ex) => ex switch
     {
-        HttpRequestException => "Connection failed. Check your network and try again.",
-        TaskCanceledException => "Request timed out. Try again.",
-        IOException => "Connection lost. Check your network and try again.",
+        HttpRequestException => Strings.ApiErrorConnection,
+        TaskCanceledException => Strings.ApiErrorTimeout,
+        IOException => Strings.ApiErrorConnectionLost,
         _ => ex.Message
     };
 
